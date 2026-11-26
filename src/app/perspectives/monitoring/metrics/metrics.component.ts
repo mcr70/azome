@@ -45,10 +45,6 @@ export class MetricsComponent implements OnChanges {
     if (changes['initialResource']) {
       const currentResourceId = this.initialResource?.id.toLocaleLowerCase() ?? null;
 
-      if (this.initialResource && currentResourceId !== this.lastInitialResourceId) {
-        this.metricView = 'explorer';
-      }
-
       this.lastInitialResourceId = currentResourceId;
     }
   }
