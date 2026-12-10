@@ -17,6 +17,9 @@ by Terraform.
 - `GET /log-analytics-proxy/v1/workspaces/{workspaceId}/metadata` lists workspace
   tables and columns; `POST .../query` runs KQL against that workspace. Requests
   use the signed-in user's bearer token and forward to `api.loganalytics.azure.com`.
+- Local Azure CLI mode also enables `GET|POST /arm-proxy/{subscriptions|providers}/...`
+  and `GET /graph-proxy/v1.0/me`. The CLI token is attached by the proxy and is
+  not exposed to the browser.
 - `OPTIONS` handles browser CORS preflight requests.
 
 The proxy permits browser CORS requests only from `ALLOWED_ORIGIN`. This is a
@@ -58,16 +61,22 @@ az webapp deploy \
 ## Local development
 
 `npm start` runs the proxy on `127.0.0.1:4201` and Angular on
-`http://localhost:4100`. Angular's `proxy.conf.json` routes the data-plane paths
-to the local process. Local CORS allows the configured website origin only;
+`http://localhost:4100`. Angular's `proxy.conf.json` routes proxy requests to
+the local process. Local CORS allows the configured website origin only;
 requests proxied through Angular's development server are same-origin.
+
+The local proxy uses the `authMode` from `config/local/app-config.json`. The
+default `msal` mode forwards the browser's bearer tokens. `azureCli` mode
+obtains tokens from the local Azure CLI for ARM, Graph, Cosmos DB, and Log
+Analytics. It is rejected by production configuration and cannot be enabled by
+the Azure App Service process.
 
 ## Log Analytics queries
 
-The Entra app needs the Log Analytics API delegated `Data.Read` permission and
-user or administrator consent. The signed-in user also needs permission to query
-the workspace, for example through the Log Analytics Reader role. The client uses
-the `https://api.loganalytics.io/Data.Read` scope. No secrets or API keys are used.
+With MSAL, the Entra app needs the Log Analytics API delegated `Data.Read`
+permission and user or administrator consent. With either authentication mode,
+the signed-in user also needs permission to query the workspace, for example
+through the Log Analytics Reader role. No secrets or API keys are used.
 
 Restart `npm start` after updating proxy routes or the proxy script. Published
 installations must deploy the updated proxy script as well as the frontend,

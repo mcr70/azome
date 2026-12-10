@@ -1,4 +1,5 @@
-import { MSALInstanceFactory } from './app.config';
+import { createAppConfig, MSALInstanceFactory } from './app.config';
+import { MsalService } from '@azure/msal-angular';
 import { environment } from '../environments/environment';
 
 describe('MSALInstanceFactory', () => {
@@ -17,5 +18,18 @@ describe('MSALInstanceFactory', () => {
     } finally {
       Object.assign(environment.azure, original);
     }
+  });
+
+  describe('createAppConfig', () => {
+    it('does not register MSAL services in local Azure CLI mode', () => {
+      const originalAuthMode = environment.authMode;
+      environment.authMode = 'azureCli';
+
+      try {
+        expect(createAppConfig().providers).not.toContain(MsalService);
+      } finally {
+        environment.authMode = originalAuthMode;
+      }
+    });
   });
 });

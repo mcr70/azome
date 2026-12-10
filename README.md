@@ -83,18 +83,65 @@ cp config/local/app-config.example.json config/local/app-config.json
 cp config/azure/app-config.example.json config/azure/app-config.json
 ```
 
-Fill in the Entra application `clientId`, `subscriptionId`, and `tenantId` in
-each JSON file. These files are ignored by Git. Keep `production: false` for
-local development and `production: true` for Azure. No secrets belong in these
-files: the deployed JSON is publicly readable.
+Fill in the Entra application `clientId`, `subscriptionId`, and `tenantId` for
+MSAL authentication. These files are ignored by Git. Keep `production: false`
+for local development and `production: true` for Azure. No secrets belong in
+these files: the deployed JSON is publicly readable.
 
 - `npm start` serves `config/local/app-config.json` as `/app-config.json`.
 - `npm run build` copies `config/azure/app-config.json` to the production output
   as `/app-config.json`.
-- Angular loads and validates this file before bootstrapping MSAL or services.
+- Angular loads and validates this file before bootstrapping application services.
   Missing or invalid configuration stops startup with a visible error.
+- `authMode` defaults to `msal`, preserving the existing sign-in behavior for
+  configuration files that do not contain this setting.
 - `src/environments/environment.ts` is only a compatibility export. Do not edit
   it or switch TypeScript environments between local development and Azure.
+
+#### Use the local Azure CLI identity
+
+To use your signed-in Azure CLI account instead of an Entra app registration,
+set `authMode` in `config/local/app-config.json`:
+
+```json
+{
+  "production": false,
+  "authMode": "azureCli",
+  "azure": {
+    "clientId": "",
+    "subscriptionId": "22222222-2222-2222-2222-222222222222",
+    "tenantId": "33333333-3333-3333-3333-333333333333",
+    "resourceManagerUrl": "https://management.azure.com",
+    "proxyUrl": "",
+    "apiVersion": "2021-04-01"
+  }
+}
+```
+
+Replace the sample tenant and subscription IDs with the target IDs. Keep the
+other existing `azure` settings in the file. The `clientId` can be empty in
+this mode. The local proxy reads the same config when it starts, so restart
+`npm start` after changing `authMode`.
+
+Before opening Azome, sign in to the target tenant with Azure CLI:
+
+```bash
+az login --tenant 33333333-3333-3333-3333-333333333333
+```
+
+The configured subscription and tenant are used when the proxy requests
+short-lived tokens with `az account get-access-token`. Tokens stay in the local
+Node.js proxy and are cached until they approach expiry; they are not returned
+to the browser. The app routes ARM and Microsoft Graph calls through this proxy,
+and the existing governance, Cosmos DB, and Log Analytics routes use it as well.
+Storage continues to use its existing SAS-token flow.
+
+The signed-in user still needs appropriate permissions in the target tenant;
+for read-only browsing, grant only the required read roles. Tenant policies and
+the target API's delegated permissions may also limit access. Use `az logout`
+in the terminal to sign out. Azure CLI mode is restricted to local development
+and is rejected by production configuration; Azure deployments continue using
+MSAL.
 
 Restart `npm start` after changing asset settings in `angular.json`. An already
 running development server can hot-reload the application code without picking
@@ -105,7 +152,7 @@ data-plane requests to the local Node.js proxy. In Azure, set it to the proxy's
 HTTPS origin when the proxy is ready. An empty Azure proxy URL is allowed for
 the initial UI-only release, but Storage, Cosmos DB and Log Analytics browsing
 will not work until a proxy is configured. ARM and Graph requests go directly
-to Azure and do not need the proxy.
+to Azure in the MSAL deployment.
 
 Sign-in and sign-out return to the current website origin. Register
 `http://localhost:4100/` and the production website URL, including its trailing

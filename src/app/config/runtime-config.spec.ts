@@ -8,6 +8,7 @@ describe('Runtime configuration', () => {
     original = { ...environment, azure: { ...environment.azure } };
     config = {
       production: false,
+      authMode: 'msal',
       azure: {
         clientId: '11111111-1111-1111-1111-111111111111',
         subscriptionId: '22222222-2222-2222-2222-222222222222',
@@ -21,11 +22,45 @@ describe('Runtime configuration', () => {
 
   afterEach(() => {
     environment.production = original.production;
+    environment.authMode = original.authMode;
     Object.assign(environment.azure, original.azure);
   });
 
   it('keeps local data-plane requests on the Angular development origin', () => {
     expect(parseRuntimeConfig(config)).toEqual(config);
+  });
+
+  it('defaults older configuration files to MSAL', () => {
+    const legacyConfig = {
+      production: config.production,
+      azure: config.azure
+    };
+
+    expect(parseRuntimeConfig(legacyConfig).authMode).toBe('msal');
+  });
+
+  it('allows local Azure CLI authentication without an app registration', () => {
+    config.authMode = 'azureCli';
+    config.azure.clientId = '';
+
+    expect(parseRuntimeConfig(config)).toEqual(config);
+  });
+
+  it('requires local proxy routing in Azure CLI mode', () => {
+    config.authMode = 'azureCli';
+    config.azure.proxyUrl = 'https://proxy.example.com';
+
+    expect(() => parseRuntimeConfig(config)).toThrowError(/proxyUrl must be empty/);
+  });
+
+  it('rejects Azure CLI authentication in production and unknown modes', () => {
+    config.authMode = 'azureCli';
+    config.production = true;
+    expect(() => parseRuntimeConfig(config)).toThrowError(/only available locally/);
+
+    config.production = false;
+    const invalidConfig = { ...config, authMode: 'unknown' };
+    expect(() => parseRuntimeConfig(invalidConfig)).toThrowError(/authMode/);
   });
 
   it('normalizes an Azure proxy origin for all data-plane services', () => {

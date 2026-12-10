@@ -41,13 +41,15 @@
           >
             Preferences
           </button>
-          <button
-            type="button"
-            (click)="auth.logout()"
-            class="header-menu-item sign-out-button"
-          >
-            Sign out
-          </button>
+          @if (auth.authMode === 'msal') {
+            <button
+              type="button"
+              (click)="auth.logout()"
+              class="header-menu-item sign-out-button"
+            >
+              Sign out
+            </button>
+          }
         </div>
       </details>
     </div>

@@ -4,6 +4,7 @@ out-tsc/
 .angular/
 .vscode/
 config/local/app-config.json
+config/local/app-config-*.json
 config/azure/app-config.json
 .DS_Store
 .copilot-azure/

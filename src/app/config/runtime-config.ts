@@ -1,5 +1,6 @@
 export interface RuntimeConfig {
   production: boolean;
+  authMode: 'msal' | 'azureCli';
   azure: {
     clientId: string;
     subscriptionId: string;
@@ -12,6 +13,7 @@ export interface RuntimeConfig {
 
 export const environment: RuntimeConfig = {
   production: false,
+  authMode: 'msal',
   azure: {
     clientId: '',
     subscriptionId: '',
@@ -57,7 +59,19 @@ export function parseRuntimeConfig(value: unknown): RuntimeConfig {
     throw new Error('Invalid app-config.json: production and azure settings are required.');
   }
 
+  const authMode = value['authMode'] ?? 'msal';
+  if (authMode !== 'msal' && authMode !== 'azureCli') {
+    throw new Error('Invalid app-config.json: authMode must be "msal" or "azureCli".');
+  }
+  if (value['production'] && authMode !== 'msal') {
+    throw new Error('Invalid app-config.json: Azure CLI authentication is only available locally.');
+  }
+
   const azure = value['azure'];
+  if (authMode === 'azureCli' && azure['proxyUrl'] !== '') {
+    throw new Error('Invalid app-config.json: azure.proxyUrl must be empty in Azure CLI mode.');
+  }
+
   const apiVersion = azure['apiVersion'];
 
   if (typeof apiVersion !== 'string' || !/^\d{4}-\d{2}-\d{2}(-preview)?$/.test(apiVersion)) {
@@ -66,8 +80,12 @@ export function parseRuntimeConfig(value: unknown): RuntimeConfig {
 
   return {
     production: value['production'],
+    authMode,
     azure: {
-      clientId: requireGuid(azure['clientId'], 'clientId'),
+      clientId: authMode === 'msal'
+        || (typeof azure['clientId'] === 'string' && azure['clientId'] !== '')
+        ? requireGuid(azure['clientId'], 'clientId')
+        : '',
       subscriptionId: requireGuid(azure['subscriptionId'], 'subscriptionId'),
       tenantId: requireGuid(azure['tenantId'], 'tenantId'),
       resourceManagerUrl: requireOrigin(azure['resourceManagerUrl'], 'resourceManagerUrl'),
@@ -94,5 +112,6 @@ export async function loadRuntimeConfig(): Promise<void> {
   const value: unknown = await response.json();
   const config = parseRuntimeConfig(value);
   environment.production = config.production;
+  environment.authMode = config.authMode;
   Object.assign(environment.azure, config.azure);
 }

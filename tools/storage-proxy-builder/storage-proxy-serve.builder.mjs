@@ -1,5 +1,7 @@
 import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import net from 'node:net';
+import { resolve } from 'node:path';
 import { createBuilder } from '@angular-devkit/architect';
 import { Observable } from 'rxjs';
 
@@ -34,11 +36,40 @@ function parseTarget(specifier, defaultProject, configuration) {
   return { project, target, configuration: targetConfiguration };
 }
 
+async function readProxyAuthSettings(workspaceRoot) {
+  const configPath = resolve(workspaceRoot, 'config/local/app-config.json');
+  let config;
+
+  try {
+    config = JSON.parse(await readFile(configPath, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      return { authMode: 'msal' };
+    }
+    throw error;
+  }
+
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    throw new Error('config/local/app-config.json must contain a JSON object.');
+  }
+
+  const authMode = config.authMode ?? 'msal';
+  if (authMode !== 'msal' && authMode !== 'azureCli') {
+    throw new Error('config/local/app-config.json: authMode must be "msal" or "azureCli".');
+  }
+  if (config.production && authMode !== 'msal') {
+    throw new Error('Azure CLI proxy authentication can only be enabled for local development.');
+  }
+
+  return {
+    authMode,
+    tenantId: config.azure?.tenantId || '',
+    subscriptionId: config.azure?.subscriptionId || ''
+  };
+}
+
 export default createBuilder((options, context) => new Observable(subscriber => {
-  const proxy = spawn(process.execPath, [options.proxyScript], {
-    stdio: 'inherit',
-    env: { ...process.env, STORAGE_PROXY_PORT: String(options.proxyPort) }
-  });
+  let proxy;
   let angularRun;
   let angularSubscription;
   let stopped = false;
@@ -48,17 +79,37 @@ export default createBuilder((options, context) => new Observable(subscriber => 
     stopped = true;
     angularSubscription?.unsubscribe();
     void angularRun?.stop();
-    proxy.kill('SIGTERM');
+    proxy?.kill('SIGTERM');
   };
 
-  proxy.once('error', error => subscriber.error(error));
-  proxy.on('exit', code => {
-    if (!stopped) subscriber.error(new Error('The Storage proxy exited unexpectedly with code ' + code + '.'));
-  });
-
   const { proxyScript, proxyPort, delegateTarget, ...serveOverrides } = options;
-  void waitForPort(proxyPort, proxy).then(async () => {
+
+  const start = async () => {
+    const authSettings = await readProxyAuthSettings(context.workspaceRoot);
     if (stopped) return;
+
+    proxy = spawn(process.execPath, [proxyScript], {
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        STORAGE_PROXY_PORT: String(proxyPort),
+        AZOME_AUTH_MODE: authSettings.authMode,
+        AZOME_TENANT_ID: authSettings.tenantId || '',
+        AZOME_SUBSCRIPTION_ID: authSettings.subscriptionId || '',
+        AZOME_LOCAL_PROXY: 'true'
+      }
+    });
+
+    proxy.once('error', error => subscriber.error(error));
+    proxy.on('exit', code => {
+      if (!stopped) {
+        subscriber.error(new Error('The Storage proxy exited unexpectedly with code ' + code + '.'));
+      }
+    });
+
+    await waitForPort(proxyPort, proxy);
+    if (stopped) return;
+
     angularRun = await context.scheduleTarget(
       parseTarget(delegateTarget, context.target.project, context.target.configuration),
       serveOverrides
@@ -68,7 +119,9 @@ export default createBuilder((options, context) => new Observable(subscriber => 
       error: error => subscriber.error(error),
       complete: () => subscriber.complete()
     });
-  }).catch(error => subscriber.error(error));
+  };
+
+  void start().catch(error => subscriber.error(error));
 
   return stop;
 }));

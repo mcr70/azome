@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AuthService } from '@services/azome/auth.service';
 
 import { LoginComponent } from './login.component';
 
@@ -8,7 +9,15 @@ describe('LoginComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [LoginComponent]
+      imports: [LoginComponent],
+      providers: [{
+        provide: AuthService,
+        useValue: {
+          authMode: 'msal',
+          tenantId: '',
+          login: jasmine.createSpy('login')
+        }
+      }]
     })
     .compileComponents();
 

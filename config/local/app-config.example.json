@@ -1,5 +1,6 @@
 {
   "production": false,
+  "authMode": "msal",
   "azure": {
     "clientId": "YOUR_ENTRA_APPLICATION_CLIENT_ID",
     "subscriptionId": "YOUR_SUBSCRIPTION_ID",

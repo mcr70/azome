@@ -17,7 +17,7 @@ export class ProfileService {
 
   constructor(private http: HttpClient) {}
 
-  // MsalInterceptor automatically attaches the Bearer token to this request
+  // AuthInterceptor or the local proxy provides the token for this request.
   public getMyProfile(): Observable<UserProfile> {
     return this.http.get<UserProfile>(this.graphEndpoint);
   }

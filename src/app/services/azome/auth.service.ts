@@ -1,13 +1,17 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { MsalService, MsalBroadcastService } from '@azure/msal-angular';
 import { InteractionStatus, AccountInfo, EventMessage, EventType } from '@azure/msal-browser';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { filter, takeUntil } from 'rxjs/operators';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
+  public readonly authMode = environment.authMode;
+  public readonly tenantId = environment.azure.tenantId;
+
   private userSubject = new BehaviorSubject<AccountInfo | null>(null);
   public user$: Observable<AccountInfo | null> = this.userSubject.asObservable();
 
@@ -17,13 +21,25 @@ export class AuthService {
   private readonly destroy$ = new Subject<void>();
 
   constructor(
-    private msalService: MsalService,
-    private msalBroadcastService: MsalBroadcastService
+    @Optional() private msalService: MsalService | null,
+    @Optional() private msalBroadcastService: MsalBroadcastService | null
   ) {
+    if (this.authMode === 'azureCli') {
+      this.isAuthenticatedSubject.next(true);
+      return;
+    }
+
+    if (!this.msalService || !this.msalBroadcastService) {
+      throw new Error('MSAL services are required when authMode is "msal".');
+    }
+
     console.log('[MSAL-Auth] AuthService constructor triggered. Current URL:', window.location.href);
 
+    const msal = this.msalService;
+    const broadcast = this.msalBroadcastService;
+
     // 1. Monitor ALL MSAL events
-    this.msalBroadcastService.msalSubject$
+    broadcast.msalSubject$
       .pipe(
         filter((msg: EventMessage) => 
           msg.eventType === EventType.LOGIN_SUCCESS || 
@@ -37,7 +53,7 @@ export class AuthService {
       });
 
     // 2. Track when active interactions completely finish
-    this.msalBroadcastService.inProgress$
+    broadcast.inProgress$
       .pipe(
         filter((status: InteractionStatus) => status === InteractionStatus.None),
         takeUntil(this.destroy$)
@@ -49,16 +65,16 @@ export class AuthService {
 
     // 3. Trigger initial boot-up flow and evaluate incoming redirect URLs
     console.log('[MSAL-Auth] Launching msalService.initialize()...');
-    this.msalService.initialize().subscribe({
+    msal.initialize().subscribe({
       next: () => {
         console.log('[MSAL-Auth] msalService.initialize() SUCCESS');
         
-        this.msalService.handleRedirectObservable().subscribe({
+        msal.handleRedirectObservable().subscribe({
           next: (response) => {
             console.log('[MSAL-Auth] handleRedirectObservable completed. Response:', response);
             if (response) {
               console.log('[MSAL-Auth] Token found in redirect URL! Setting active account:', response.account.username);
-              this.msalService.instance.setActiveAccount(response.account);
+              msal.instance.setActiveAccount(response.account);
             }
             
             // CLEANUP URL: If there are auth parameters in the URL, wipe them clean now
@@ -87,16 +103,17 @@ export class AuthService {
   }
 
   private checkAccountStatus(): void {
-    const accounts = this.msalService.instance.getAllAccounts();
+    const msalService = this.requireMsalService();
+    const accounts = msalService.instance.getAllAccounts();
     console.log('[MSAL-Auth] checkAccountStatus called. Found accounts in cache:', accounts.length, accounts);
 
     if (accounts.length > 0) {
-      const activeAccount = this.msalService.instance.getActiveAccount() || accounts[0];
+      const activeAccount = msalService.instance.getActiveAccount() || accounts[0];
       console.log('[MSAL-Auth] Resolving active account:', activeAccount.username);
       
-      if (!this.msalService.instance.getActiveAccount()) {
+      if (!msalService.instance.getActiveAccount()) {
         console.log('[MSAL-Auth] No active account set in MSAL instance. Fixing it now...');
-        this.msalService.instance.setActiveAccount(activeAccount);
+        msalService.instance.setActiveAccount(activeAccount);
       }
       
       if (this.userSubject.value?.username !== activeAccount.username) {
@@ -116,22 +133,30 @@ export class AuthService {
   }
 
   public login(): void {
+    if (this.authMode === 'azureCli') {
+      return;
+    }
+
     console.log('[MSAL-Auth] login() called.');
     
-    this.msalService.loginRedirect({
+    this.requireMsalService().loginRedirect({
       scopes: ['user.read', 'https://management.azure.com/user_impersonation'],
       prompt: 'select_account' 
     });
   }
 
   public logout(): void {
+    if (this.authMode === 'azureCli') {
+      return;
+    }
+
     console.log('[MSAL-Auth] logout() called. Purging local states...');
 
-    this.msalService.instance.setActiveAccount(null);
+    this.requireMsalService().instance.setActiveAccount(null);
     this.userSubject.next(null);
     this.isAuthenticatedSubject.next(false);
 
-    this.msalService.logoutRedirect({
+    this.requireMsalService().logoutRedirect({
       postLogoutRedirectUri: `${window.location.origin}/`
     });
   }
@@ -139,5 +164,18 @@ export class AuthService {
   public dispose(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /**
+   * Returns the MSAL service for MSAL-authenticated operations.
+   *
+   * @returns The configured MSAL service.
+   */
+  private requireMsalService(): MsalService {
+    if (!this.msalService) {
+      throw new Error('MSAL service is unavailable for the selected authentication mode.');
+    }
+
+    return this.msalService;
   }
 }

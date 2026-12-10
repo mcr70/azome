@@ -29,7 +29,10 @@ describe('AppComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
-        { provide: AuthService, useValue: { isAuthenticated$: EMPTY, user$: EMPTY } },
+        {
+          provide: AuthService,
+          useValue: { authMode: 'msal', isAuthenticated$: EMPTY, user$: EMPTY }
+        },
         { provide: ProfileService, useValue: { getMyProfile: () => EMPTY } },
         { provide: GovernanceService, useValue: {} },
         { provide: ResourceGraphService, useValue: { executeQuery: () => EMPTY } },

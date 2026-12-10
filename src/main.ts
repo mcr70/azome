@@ -1,10 +1,10 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { appConfig } from './app/app.config';
+import { createAppConfig } from './app/app.config';
 import { AppComponent } from './app/app.component';
 import { loadRuntimeConfig } from './app/config/runtime-config';
 
 loadRuntimeConfig()
-  .then(() => bootstrapApplication(AppComponent, appConfig))
+  .then(() => bootstrapApplication(AppComponent, createAppConfig()))
   .catch((error: unknown) => {
     console.error('Azome startup failed:', error);
 

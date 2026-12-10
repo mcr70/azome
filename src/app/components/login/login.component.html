@@ -1,7 +1,19 @@
-<div class="login-container" style="text-align: center; margin-top: 100px;">
+<div
+  class="login-container"
+  style="text-align: center; margin-top: 100px;"
+>
   <h2>Welcome to Azome</h2>
-  <p>Please sign in with your Microsoft account to manage Azure resources.</p>
-  <button (click)="auth.login()" style="padding: 10px 20px; font-size: 16px; cursor: pointer;">
-    Sign In with Microsoft
-  </button>
+  @if (auth.authMode === 'azureCli') {
+    <p>Azure CLI authentication is enabled for local development.</p>
+    <p>Sign in in a terminal with <code>az login --tenant {{ auth.tenantId }}</code>.</p>
+    <a routerLink="/rg">Continue to Azure resources</a>
+  } @else {
+    <p>Please sign in with your Microsoft account to manage Azure resources.</p>
+    <button
+      (click)="auth.login()"
+      style="padding: 10px 20px; font-size: 16px; cursor: pointer;"
+    >
+      Sign In with Microsoft
+    </button>
+  }
 </div>

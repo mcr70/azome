@@ -1,9 +1,179 @@
 import http from 'node:http';
 import https from 'node:https';
+import { execFile } from 'node:child_process';
 
 const port = Number(process.env.STORAGE_PROXY_PORT || process.env.PORT || 8080);
 const allowedOrigin = process.env.ALLOWED_ORIGIN || 'http://localhost:4100';
 const allowedServices = new Set(['blob', 'file', 'queue', 'table']);
+const authMode = process.env.AZOME_AUTH_MODE || 'msal';
+const tenantId = process.env.AZOME_TENANT_ID || '';
+const subscriptionId = process.env.AZOME_SUBSCRIPTION_ID || '';
+const tokenCache = new Map();
+const pendingTokens = new Map();
+const resourceScopes = {
+  arm: 'https://management.azure.com/',
+  cosmos: 'https://cosmos.azure.com/',
+  graph: 'https://graph.microsoft.com/',
+  logAnalytics: 'https://api.loganalytics.io/'
+};
+
+if (authMode !== 'msal' && authMode !== 'azureCli') {
+  throw new Error('AZOME_AUTH_MODE must be "msal" or "azureCli".');
+}
+if (authMode === 'azureCli'
+  && (process.env.AZOME_LOCAL_PROXY !== 'true' || process.env.WEBSITES_PORT)) {
+  throw new Error('Azure CLI authentication is only supported by the local development proxy.');
+}
+if (authMode === 'azureCli'
+  && (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenantId)
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(subscriptionId))) {
+  throw new Error('Azure CLI mode requires valid tenantId and subscriptionId values in app-config.json.');
+}
+
+function getAzureCliToken(resource) {
+  const cachedToken = tokenCache.get(resource);
+  if (cachedToken && cachedToken.expiresAt > Date.now() + 120000) {
+    return Promise.resolve(cachedToken.accessToken);
+  }
+
+  const pendingToken = pendingTokens.get(resource);
+  if (pendingToken) {
+    return pendingToken;
+  }
+
+  if (!tenantId || !subscriptionId) {
+    return Promise.reject(new Error(
+      'Azure CLI authentication requires azure.tenantId and azure.subscriptionId in app-config.json.'
+    ));
+  }
+
+  const tokenRequest = new Promise((resolve, reject) => {
+    execFile('az', [
+      'account',
+      'get-access-token',
+      '--subscription',
+      subscriptionId,
+      '--resource',
+      resource,
+      '--output',
+      'json',
+      '--only-show-errors'
+    ], {
+      encoding: 'utf8',
+      maxBuffer: 1024 * 1024,
+      windowsHide: true
+    }, (error, stdout, stderr) => {
+      if (error) {
+        reject(new Error(
+          `Azure CLI token acquisition failed. Run az login for tenant ${tenantId}. `
+          + (stderr.trim() || error.message)
+        ));
+        return;
+      }
+
+      try {
+        const tokenResult = JSON.parse(stdout);
+        const expiresAt = Number(tokenResult.expires_on) * 1000;
+        if (typeof tokenResult.accessToken !== 'string'
+          || !tokenResult.accessToken
+          || !Number.isFinite(expiresAt)) {
+          throw new Error('Azure CLI returned a token without a valid expiry time.');
+        }
+        if (String(tokenResult.tenant).toLowerCase() !== tenantId.toLowerCase()
+          || String(tokenResult.subscription).toLowerCase() !== subscriptionId.toLowerCase()) {
+          throw new Error(
+            'Azure CLI returned a token for a different tenant or subscription. '
+            + 'Check the local app configuration and Azure CLI account context.'
+          );
+        }
+
+        tokenCache.set(resource, {
+          accessToken: tokenResult.accessToken,
+          expiresAt
+        });
+        resolve(tokenResult.accessToken);
+      } catch (parseError) {
+        reject(parseError);
+      }
+    });
+  });
+
+  pendingTokens.set(resource, tokenRequest);
+  tokenRequest.then(
+    () => pendingTokens.delete(resource),
+    () => pendingTokens.delete(resource)
+  );
+  return tokenRequest;
+}
+
+async function forwardAzureRequest(request, response, options) {
+  const {
+    hostname,
+    path,
+    method,
+    resource,
+    cosmosAuthorization = false,
+    requireAuthorization = false,
+    timeoutMessage = 'Azure request timed out.',
+    plainTextErrors = false
+  } = options;
+  const headers = { ...request.headers };
+  delete headers.host;
+  delete headers.origin;
+  delete headers.connection;
+  delete headers['proxy-authorization'];
+
+  if (authMode === 'azureCli') {
+    const token = await getAzureCliToken(resource);
+    headers.authorization = cosmosAuthorization
+      ? encodeURIComponent(`type=aad&ver=1.0&sig=${token}`)
+      : `Bearer ${token}`;
+  } else if (requireAuthorization && !headers.authorization?.startsWith('Bearer ')) {
+    response.writeHead(401, corsHeaders(request, { 'content-type': 'application/json' }));
+    response.end(JSON.stringify({
+      error: {
+        code: 'AuthorizationRequired',
+        message: 'Sign in through Azome and retry this request.'
+      }
+    }));
+    return;
+  }
+
+  headers.host = hostname;
+  const upstream = https.request({
+    hostname,
+    path,
+    method,
+    headers
+  }, upstreamResponse => {
+    const upstreamHeaders = { ...upstreamResponse.headers };
+    delete upstreamHeaders['access-control-allow-origin'];
+    response.writeHead(
+      upstreamResponse.statusCode || 502,
+      corsHeaders(request, upstreamHeaders)
+    );
+    upstreamResponse.pipe(response);
+  });
+
+  if (timeoutMessage) {
+    upstream.setTimeout(90000, () => upstream.destroy(new Error(timeoutMessage)));
+  }
+
+  upstream.on('error', error => {
+    if (!response.headersSent) {
+      response.writeHead(502, corsHeaders(request, {
+        'content-type': plainTextErrors
+          ? 'text/plain; charset=utf-8'
+          : 'application/json'
+      }));
+    }
+    response.end(plainTextErrors
+      ? error.message
+      : JSON.stringify({ error: { message: error.message } }));
+  });
+  upstream.on('close', () => upstream.destroy());
+  request.pipe(upstream);
+}
 
 function corsHeaders(request, headers = {}) {
   const responseHeaders = { ...headers, Vary: 'Origin' };
@@ -44,36 +214,67 @@ const server = http.createServer((request, response) => {
       return;
     }
 
-    const headers = { ...request.headers };
-    delete headers.origin;
-    delete headers.connection;
-    delete headers['proxy-authorization'];
-    headers.host = 'api.loganalytics.azure.com';
-    const upstream = https.request({
+    void forwardAzureRequest(request, response, {
       hostname: 'api.loganalytics.azure.com',
       path: logsMatch[1] + requestUrl.search,
       method: request.method,
-      headers
-    }, upstreamResponse => {
-      // Remove upstream CORS headers to prevent duplicate header conflicts
-      const upstreamHeaders = { ...upstreamResponse.headers };
-      delete upstreamHeaders['access-control-allow-origin'];
-
-      response.writeHead(
-        upstreamResponse.statusCode || 502,
-        corsHeaders(request, upstreamHeaders)
-      );
-      upstreamResponse.pipe(response);
-    });
-    upstream.setTimeout(90000, () => upstream.destroy(new Error('Log Analytics request timed out.')));
-    upstream.on('error', error => {
+      resource: resourceScopes.logAnalytics,
+      timeoutMessage: 'Log Analytics request timed out.'
+    }).catch(error => {
       if (!response.headersSent) {
         response.writeHead(502, corsHeaders(request, { 'content-type': 'application/json' }));
       }
       response.end(JSON.stringify({ error: { message: error.message } }));
     });
-    upstream.on('close', () => upstream.destroy());
-    request.pipe(upstream);
+    return;
+  }
+
+  const armMatch = requestUrl.pathname.match(
+    /^\/arm-proxy(\/(?:subscriptions|providers)(?:\/[^?#]*)?)$/i
+  );
+  if (armMatch) {
+    if (!['GET', 'POST'].includes(request.method || '')) {
+      response.writeHead(405, corsHeaders(request, { 'content-type': 'text/plain; charset=utf-8' }));
+      response.end('Only GET and POST requests are allowed for ARM routes.');
+      return;
+    }
+
+    void forwardAzureRequest(request, response, {
+      hostname: 'management.azure.com',
+      path: armMatch[1] + requestUrl.search,
+      method: request.method,
+      resource: resourceScopes.arm,
+      requireAuthorization: true,
+      timeoutMessage: 'Azure ARM request timed out.'
+    }).catch(error => {
+      if (!response.headersSent) {
+        response.writeHead(502, corsHeaders(request, { 'content-type': 'application/json' }));
+      }
+      response.end(JSON.stringify({ error: { message: error.message } }));
+    });
+    return;
+  }
+
+  const graphMatch = requestUrl.pathname.match(/^\/graph-proxy\/v1\.0\/me$/i);
+  if (graphMatch) {
+    if (request.method !== 'GET') {
+      response.writeHead(405, corsHeaders(request, { 'content-type': 'text/plain; charset=utf-8' }));
+      response.end('Only GET requests are allowed for this Graph route.');
+      return;
+    }
+
+    void forwardAzureRequest(request, response, {
+      hostname: 'graph.microsoft.com',
+      path: requestUrl.pathname.replace(/^\/graph-proxy/, '') + requestUrl.search,
+      method: request.method,
+      resource: resourceScopes.graph,
+      requireAuthorization: true
+    }).catch(error => {
+      if (!response.headersSent) {
+        response.writeHead(502, corsHeaders(request, { 'content-type': 'application/json' }));
+      }
+      response.end(JSON.stringify({ error: { message: error.message } }));
+    });
     return;
   }
 
@@ -88,7 +289,7 @@ const server = http.createServer((request, response) => {
       response.end('Only GET and POST requests are allowed for governance routes.');
       return;
     }
-    if (!request.headers.authorization?.startsWith('Bearer ')) {
+    if (authMode === 'msal' && !request.headers.authorization?.startsWith('Bearer ')) {
       response.writeHead(401, corsHeaders(request, { 'content-type': 'application/json' }));
       response.end(JSON.stringify({
         error: {
@@ -99,37 +300,18 @@ const server = http.createServer((request, response) => {
       return;
     }
 
-    const headers = { ...request.headers };
-    delete headers.host;
-    delete headers.origin;
-    delete headers.connection;
-    delete headers['proxy-authorization'];
-    headers.host = 'management.azure.com';
-    const upstream = https.request({
+    void forwardAzureRequest(request, response, {
       hostname: 'management.azure.com',
       path: governanceMatch[1] + requestUrl.search,
       method: request.method,
-      headers
-    }, upstreamResponse => {
-      // Remove upstream CORS headers to prevent duplicate header conflicts
-      const upstreamHeaders = { ...upstreamResponse.headers };
-      delete upstreamHeaders['access-control-allow-origin'];
-
-      response.writeHead(
-        upstreamResponse.statusCode || 502,
-        corsHeaders(request, upstreamHeaders)
-      );
-      upstreamResponse.pipe(response);
-    });
-    upstream.setTimeout(90000, () => upstream.destroy(new Error('Azure governance request timed out.')));
-    upstream.on('error', error => {
+      resource: resourceScopes.arm,
+      timeoutMessage: 'Azure governance request timed out.'
+    }).catch(error => {
       if (!response.headersSent) {
         response.writeHead(502, corsHeaders(request, { 'content-type': 'application/json' }));
       }
       response.end(JSON.stringify({ error: { message: error.message } }));
     });
-    upstream.on('close', () => upstream.destroy());
-    request.pipe(upstream);
     return;
   }
 
@@ -144,29 +326,15 @@ const server = http.createServer((request, response) => {
     }
 
     const account = cosmosMatch[1].toLowerCase();
-    const headers = { ...request.headers };
-    delete headers.host;
-    delete headers.origin;
-    delete headers.connection;
-    delete headers['proxy-authorization'];
-    headers.host = account + '.documents.azure.com';
-    const upstream = https.request({
+    void forwardAzureRequest(request, response, {
       hostname: account + '.documents.azure.com',
       path: (cosmosMatch[2] || '/') + requestUrl.search,
       method: request.method,
-      headers
-    }, upstreamResponse => {
-      // Remove upstream CORS headers to prevent duplicate header conflicts
-      const upstreamHeaders = { ...upstreamResponse.headers };
-      delete upstreamHeaders['access-control-allow-origin'];
-
-      response.writeHead(
-        upstreamResponse.statusCode || 502,
-        corsHeaders(request, upstreamHeaders)
-      );
-      upstreamResponse.pipe(response);
-    });
-    upstream.on('error', error => {
+      resource: resourceScopes.cosmos,
+      cosmosAuthorization: true,
+      timeoutMessage: null,
+      plainTextErrors: true
+    }).catch(error => {
       if (!response.headersSent) {
         response.writeHead(
           502,
@@ -175,7 +343,6 @@ const server = http.createServer((request, response) => {
       }
       response.end(error.message);
     });
-    request.pipe(upstream);
     return;
   }
 
