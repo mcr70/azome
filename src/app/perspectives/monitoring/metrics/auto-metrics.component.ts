@@ -41,8 +41,8 @@ const METRIC_PROFILES: Record<string, MetricProfileEntry[]> = {
   ],
   'microsoft.web/sites': [
     'Requests',
+    'HttpResponseTime',
     'Http5xx',
-    ['AverageResponseTime', 'CpuTime'],
     'MemoryWorkingSet'
   ],
   'microsoft.sql/servers/databases': [

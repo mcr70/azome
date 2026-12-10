@@ -7,6 +7,27 @@
       No Web App details are available.
     </div>
   } @else {
+    @if (canTestExternally && baseUrl) {
+      <div class="resource-detail-test-box">
+        <div class="test-box-header">
+          <label for="site-test-path">Path</label>
+          <input
+            id="site-test-path"
+            type="text"
+            [(ngModel)]="pathSuffix"
+            [placeholder]="isFunctionApp ? '/api/azomeTestFunc' : '/'"
+          />
+        </div>
+
+        <a [href]="`${baseUrl}${pathSuffix}`"
+            target="_blank" rel="noopener noreferrer">
+          {{ `${baseUrl}${pathSuffix}` }}
+          <svg [lucideIcon]="externalLinkIcon" [size]="18" aria-hidden="true"></svg>
+        </a>
+        <p>
+      </div>
+    }
+
     <div class="resource-detail-table-wrapper">
       <table class="resource-detail-table">
         <thead>
