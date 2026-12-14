@@ -22,6 +22,7 @@
     @if (view === 'overview') {
       <table class="resource-detail-table resource-summary-table">
         <tbody>
+          <tr><th>Type</th><td>{{ resource.type || 'N/A' }}</td></tr>
           <tr><th>Resource group</th><td>{{ resource.resourceGroup || 'N/A' }}</td></tr>
           <tr><th>Location</th><td>{{ resource.location || 'N/A' }}</td></tr>
         </tbody>
@@ -36,6 +37,17 @@
   </div>
 
   @if (view === 'json') {
+    <div class="json-actions">
+      <button
+        type="button"
+        class="icon-button"
+        (click)="copyJson()"
+        [attr.title]="jsonCopied ? 'Copied' : 'Copy JSON'"
+        [attr.aria-label]="jsonCopied ? 'Copied' : 'Copy JSON'">
+        <svg [lucideIcon]="copyIcon" [size]="16" aria-hidden="true"></svg>
+      </button>
+    </div>
+
     <pre class="resource-json">{{ resource | json }}</pre>
   }
 </app-details-panel>

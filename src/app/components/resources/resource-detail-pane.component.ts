@@ -1,5 +1,9 @@
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
+
+import { LucideCopy, LucideDynamicIcon } from '@lucide/angular';
+
+
 import { AzureResourceDetail } from '@services/azure/resource-graph.service';
 import { ResourcePanelConfig } from '@services/azome/resource-detail-panel.service';
 import { ResourceDetailRegistryService } from '@services/azome/resource-detail.registry';
@@ -9,7 +13,7 @@ import { ResourceDetailHostComponent } from './resource-detail-host.component';
 @Component({
   selector: 'app-resource-detail-pane',
   standalone: true,
-  imports: [CommonModule, DetailsPanelComponent, ResourceDetailHostComponent],
+  imports: [CommonModule, DetailsPanelComponent, ResourceDetailHostComponent, LucideDynamicIcon],
   templateUrl: './resource-detail-pane.component.html',
   styleUrl: './resource-detail-pane.component.scss',
   encapsulation: ViewEncapsulation.None
@@ -22,7 +26,10 @@ export class ResourceDetailPaneComponent implements OnChanges {
   @Output() togglePin = new EventEmitter<string>();
   @Output() duplicate = new EventEmitter<string>();
 
+  public readonly copyIcon = LucideCopy.icon;
   public view: 'overview' | 'json' = 'overview';
+  public jsonCopied = false;
+  private copyFeedbackTimeout?: ReturnType<typeof setTimeout>;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['panel']) this.view = 'overview';
@@ -48,4 +55,20 @@ export class ResourceDetailPaneComponent implements OnChanges {
     return component?.preferredVariant || 'default';
   }
 
+
+  /**
+   * Copies the resource JSON and briefly updates the button feedback.
+   */
+  copyJson(): void {
+    const json = JSON.stringify(this.resource, null, 2);
+    navigator.clipboard.writeText(json).then(() => {
+      this.jsonCopied = true;
+      clearTimeout(this.copyFeedbackTimeout);
+      this.copyFeedbackTimeout = setTimeout(() => {
+        this.jsonCopied = false;
+      }, 2000);
+    }).catch(err => {
+      console.error('Failed to copy JSON: ', err);
+    });
+  }
 }
