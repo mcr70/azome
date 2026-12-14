@@ -15,10 +15,23 @@
         (click)="view = 'overview'">
       Overview
     </button>
-    <button type="button" role="tab" [attr.aria-selected]="view === 'json'" [class.active]="view === 'json'" (click)="view = 'json'">JSON</button>
+    @if (tags.length > 0) {
+      <button type="button" role="tab"
+        [attr.aria-selected]="view === 'tags'"
+        [class.active]="view === 'tags'"
+        (click)="view = 'tags'">
+        Tags
+      </button>
+    }
+    <button type="button" role="tab"
+      [attr.aria-selected]="view === 'json'"
+      [class.active]="view === 'json'"
+      (click)="view = 'json'">
+      JSON
+    </button>
   </div>
 
-  <div class="resource-overview" [hidden]="view === 'json'">
+  <div class="resource-overview" [hidden]="view !== 'overview'">
     @if (view === 'overview') {
       <table class="resource-detail-table resource-summary-table">
         <tbody>
@@ -35,6 +48,25 @@
       </app-resource-detail-host>
     </section>
   </div>
+
+  @if (view === 'tags') {
+    <table class="resource-detail-table resource-summary-table">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (tag of tags; track tag.key) {
+          <tr>
+            <th scope="row">{{ tag.key }}</th>
+            <td>{{ tag.value }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
 
   @if (view === 'json') {
     <div class="json-actions">

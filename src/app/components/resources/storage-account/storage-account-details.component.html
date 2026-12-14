@@ -247,44 +247,6 @@
         </div>
       }
     </section>
-    <section class="storage-section">
-      <h3 class="resource-detail-heading">
-        Tags
-      </h3>
-      @if (tags.length === 0) {
-        <div class="resource-detail-empty">
-          No tags configured.
-        </div>
-      }
-      @if (tags.length > 0) {
-        <div class="resource-detail-table-wrapper">
-          <table class="resource-detail-table">
-            <thead>
-              <tr>
-                <th>
-                  Name
-                </th>
-                <th>
-                  Value
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (tag of tags; track tag.name) {
-                <tr>
-                  <td>
-                    {{ tag.name }}
-                  </td>
-                  <td>
-                    {{ tag.value }}
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </section>
   </div>
 }
 

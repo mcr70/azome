@@ -27,7 +27,7 @@ export class ResourceDetailPaneComponent implements OnChanges {
   @Output() duplicate = new EventEmitter<string>();
 
   public readonly copyIcon = LucideCopy.icon;
-  public view: 'overview' | 'json' = 'overview';
+  public view: 'overview' | 'tags' | 'json' = 'overview';
   public jsonCopied = false;
   private copyFeedbackTimeout?: ReturnType<typeof setTimeout>;
 
@@ -48,6 +48,15 @@ export class ResourceDetailPaneComponent implements OnChanges {
   public get subtitle(): string {
     const type = this.resource.type || 'Resource';
     return type.split('/').pop() || type;
+  }
+
+  /**
+   * Returns the resource tags as entries for display.
+   *
+   * @returns Tag keys and values for the resource.
+   */
+  public get tags(): { key: string; value: string }[] {
+    return Object.entries(this.resource.tags ?? {}).map(([key, value]) => ({ key, value }));
   }
 
   public get variant(): 'default' | 'wide' | 'content' {
