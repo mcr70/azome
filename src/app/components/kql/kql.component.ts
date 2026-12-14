@@ -1,6 +1,6 @@
 import {
   AfterViewInit, Component, ElementRef, EventEmitter,
-  HostListener, Input, OnChanges, OnDestroy,
+  HostListener, Input, OnChanges, OnDestroy, OnInit,
   Output, ViewChild
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -26,6 +26,7 @@ import {
   ResourceSelectionService,
   SelectedAzureResource
 } from '@services/azome/resource-selection.service';
+import { KqlTableDefaultsService } from '@services/azome/kql-table-defaults.service';
 import { TimeRangeSelectComponent } from '@components/time-range-select/time-range-select.component';
 
 const SAVED_KQL_QUERIES_KEY = 'azome.savedKqlQueries';
@@ -43,7 +44,7 @@ interface SavedKqlQuery {
   templateUrl: './kql.component.html',
   styleUrl: './kql.component.scss'
 })
-export class KqlComponent implements OnChanges, AfterViewInit, OnDestroy {
+export class KqlComponent implements OnChanges, OnInit, AfterViewInit, OnDestroy {
   @Input({ required: true }) workspaceId = '';
   @Input() workspaceName = '';
   @Input() targetResource: SelectedAzureResource | null = null;
@@ -96,9 +97,14 @@ export class KqlComponent implements OnChanges, AfterViewInit, OnDestroy {
 
   constructor(
     private readonly logAnalytics: LogAnalyticsService,
-    private readonly resourceSelection: ResourceSelectionService
+    private readonly resourceSelection: ResourceSelectionService,
+    private readonly kqlTableDefaults: KqlTableDefaultsService
   ) {
     this.loadSavedQueries();
+  }
+
+  ngOnInit(): void {
+    this.kqlTableDefaults.preload().subscribe();
   }
 
   ngAfterViewInit(): void {
@@ -268,10 +274,9 @@ export class KqlComponent implements OnChanges, AfterViewInit, OnDestroy {
     this.selectedResourceQueryLabel = '';
     this.lastAppliedResourceQuery = '';
     this.queryName = '';
-    const hasCategory = table.columns.some((column) => column.name === 'Category');
-    this.query = hasCategory
-      ? `${table.name}\n| summarize Count = count() by Category\n| order by Count desc`
-      : `${table.name}\n| take 10`;
+    this.kqlTableDefaults.getDefaultQueryForTable(table).subscribe((query) => {
+      this.query = query;
+    });
   }
 
   public onSourceTablesToggle(open: boolean): void {

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "tables": {
+    "FunctionAppLogs": {
+      "defaultQuery": "FunctionAppLogs\n| where Category startswith 'Function'\n| project TimeGenerated, FunctionName, Message, EventName\n| order by TimeGenerated desc"
+    },
+    "AppServiceConsoleLogs": {
+      "defaultQuery": "AppServiceConsoleLogs\n| project TimeGenerated, ResultDescription, Host\n| order by TimeGenerated desc"
+    },
+    "AzureDiagnostics": {
+      "defaultQuery": "AzureDiagnostics\n| project TimeGenerated, ResourceType, Category, OperationName, ResultType\n| order by TimeGenerated desc"
+    }
+  }
+}
