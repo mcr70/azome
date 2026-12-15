@@ -48,6 +48,26 @@ p {
   gap: 1rem;
 }
 
+.browser-overrides {
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.override-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+.override-row code {
+  overflow-wrap: anywhere;
+}
+
 .panel,
 .section-card,
 .field-card {

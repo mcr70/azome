@@ -17,11 +17,13 @@ export class OverviewBuilderComponent {
   @Input() initialConfig: ResourceOverviewConfig | null = null;
   @Output() saved = new EventEmitter<ResourceOverviewConfig>();
   @Output() cancelled = new EventEmitter<void>();
+  @Output() reset = new EventEmitter<ResourceOverviewConfig | null>();
 
   public readonly types: OverviewFieldType[] = ['text', 'number', 'date', 'boolean', 'badge', 'link', 'copyable', 'list', 'split-list', 'table', 'json'];
   public search = '';
   public copied = false;
   public config: ResourceOverviewConfig = { title: 'Overview', sections: [] };
+  public overrideTypes: string[] = [];
 
   constructor(private readonly configs: ResourceOverviewConfigService) {}
 
@@ -30,6 +32,7 @@ export class OverviewBuilderComponent {
   }
 
   hasSavedOverride(): boolean { return this.configs.hasOverride(this.resource?.type ?? ''); }
+  refreshOverrideTypes(): void { this.overrideTypes = this.configs.getOverriddenTypes(); }
 
   get candidates(): ExtractedFieldCandidate[] {
     const query = this.search.toLowerCase();
@@ -61,13 +64,23 @@ export class OverviewBuilderComponent {
     delete map[key];
     field.badgeMap = map;
   }
-  save(): void { this.configs.saveOverride(this.resource.type, this.config); this.saved.emit(this.config); }
-  reset(): void { this.configs.removeOverride(this.resource.type); this.cancelled.emit(); }
+  save(): void { this.configs.saveOverride(this.resource.type, this.config); this.refreshOverrideTypes(); this.saved.emit(this.config); }
+  resetToDefault(): void { this.configs.removeOverride(this.resource.type); this.refreshOverrideTypes(); this.reset.emit(this.configs.getConfig(this.resource.type)); }
+  removeOverride(type: string): void { this.configs.removeOverride(type); this.refreshOverrideTypes(); }
+  clearAllOverrides(): void { this.configs.clearAllOverrides(); this.refreshOverrideTypes(); this.reset.emit(this.configs.getConfig(this.resource.type)); }
   cancel(): void { this.cancelled.emit(); }
   async copyJson(): Promise<void> {
     await navigator.clipboard.writeText(this.configs.exportConfigJson(this.resource.type, this.config));
     this.copied = true;
     setTimeout(() => this.copied = false, 1500);
+  }
+  async copyAllOverridesJson(): Promise<void> {
+    const all: Record<string, ResourceOverviewConfig> = {};
+    for (const type of this.overrideTypes) {
+      const config = this.configs.getConfig(type);
+      if (config) all[type] = config;
+    }
+    await navigator.clipboard.writeText(JSON.stringify(all, null, 2));
   }
 
   private move<T>(items: T[], index: number, direction: number): void {

@@ -5,6 +5,7 @@ import { ResourceOverviewConfig, OverviewField, OverviewSection, OverviewTableCo
 import { ResourceDetailItem } from '@services/azome/resource-detail.registry';
 import { resolveOverviewPath } from './resolve-overview-path';
 import { OverviewBuilderComponent } from './overview-builder.component';
+import { ResourceOverviewConfigService } from '@services/azome/resource-overview-config.service';
 
 @Component({
   selector: 'app-generic-overview',
@@ -17,6 +18,18 @@ export class GenericOverviewComponent implements ResourceDetailItem {
   @Input() resource: any;
   @Input() config: ResourceOverviewConfig | null = null;
   public isEditing = false;
+  constructor(private readonly resourceOverviewConfigService: ResourceOverviewConfigService) {}
+
+  public hasOverride(): boolean {
+    return this.resourceOverviewConfigService.hasOverride(this.resource?.type ?? '');
+  }
+
+  /** Removes the current browser override and immediately restores the static config. */
+  public resetOverride(): void {
+    this.resourceOverviewConfigService.removeOverride(this.resource.type);
+    this.config = this.resourceOverviewConfigService.getConfig(this.resource.type);
+    this.isEditing = false;
+  }
 
   /** Applies a saved overview and closes the builder. */
   public onConfigSaved(config: ResourceOverviewConfig): void {

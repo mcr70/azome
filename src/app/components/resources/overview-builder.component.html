@@ -7,12 +7,21 @@
     <div class="actions">
       <button type="button" class="quiet" (click)="cancel()">Cancel</button>
       @if (hasSavedOverride()) {
-        <button type="button" class="quiet" (click)="reset()">Reset to default</button>
+        <button type="button" class="quiet" (click)="resetToDefault()">Reset to default</button>
       }
       <button type="button" class="quiet" (click)="copyJson()">{{ copied ? 'Copied!' : 'Copy JSON' }}</button>
       <button type="button" class="primary" (click)="save()">Save to browser</button>
     </div>
   </header>
+
+  @if (overrideTypes.length > 0) {
+    <section class="browser-overrides">
+      <div class="sub-heading"><strong>Browser overrides ({{ overrideTypes.length }})</strong><div><button type="button" class="quiet" (click)="copyAllOverridesJson()">Copy all overrides JSON</button><button type="button" class="quiet danger" (click)="clearAllOverrides()">Clear all browser overrides</button></div></div>
+      @for (type of overrideTypes; track type) {
+        <div class="override-row"><code>{{ type }}</code><button type="button" class="quiet" (click)="removeOverride(type)">Remove</button></div>
+      }
+    </section>
+  }
 
   <div class="workspace">
     <section class="panel available">

@@ -5,12 +5,17 @@
         [resource]="resource"
         [initialConfig]="config"
         (saved)="onConfigSaved($event)"
+        (reset)="config = $event; isEditing = false"
         (cancelled)="isEditing = false">
       </app-overview-builder>
     </section>
   </div>
 } @else if (config) {
   <div class="overview-actions">
+    @if (hasOverride()) {
+      <span class="customized-badge">Customized</span>
+      <button type="button" class="edit-overview" (click)="resetOverride()">Reset</button>
+    }
     <button type="button" class="edit-overview" (click)="isEditing = true">Edit overview</button>
   </div>
   <div class="resource-detail-table-wrapper generic-overview">

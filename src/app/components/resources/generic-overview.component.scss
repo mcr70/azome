@@ -4,8 +4,18 @@
 
 .overview-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 0.5rem;
   padding: 0.5rem 0.75rem 0;
+}
+
+.customized-badge {
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 0.75rem;
 }
 
 .edit-overview {
