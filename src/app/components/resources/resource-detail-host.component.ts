@@ -2,6 +2,8 @@ import { Component, Input, OnChanges, SimpleChanges, Type } from '@angular/core'
 import { CommonModule } from '@angular/common';
 import { PanelVariant, ResourceDetailItem, ResourceDetailRegistryService } from '@services/azome/resource-detail.registry';
 import { DefaultResourceDetailComponent } from './default-resource-detail.component';
+import { GenericOverviewComponent } from './generic-overview.component';
+import { ResourceOverviewConfigService } from '@services/azome/resource-overview-config.service';
 
 @Component({
   selector: 'app-resource-detail-host',
@@ -18,17 +20,19 @@ export class ResourceDetailHostComponent implements OnChanges {
   public componentInputs: { [key: string]: any } = {};
   public hasCustomComponent: boolean = false;
 
-  constructor(private registryService: ResourceDetailRegistryService) {
+  constructor(private registryService: ResourceDetailRegistryService, private overviewConfigService: ResourceOverviewConfigService) {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['resource'] && this.resource) {
       const targetComponent = this.registryService.getComponent(this.resource.type);
-
-      this.hasCustomComponent = !!targetComponent;
-      this.currentComponent = targetComponent || DefaultResourceDetailComponent;
+      const config = targetComponent ? null : this.overviewConfigService.getConfig(this.resource.type);
+      this.hasCustomComponent = !!targetComponent || !!config;
+      this.currentComponent = targetComponent || (config ? GenericOverviewComponent : DefaultResourceDetailComponent);
       this.activeTab = 'overview';
-      this.componentInputs = { resource: this.resource };
+      this.componentInputs = config && !targetComponent
+        ? { resource: this.resource, config }
+        : { resource: this.resource };
     }
   }
 

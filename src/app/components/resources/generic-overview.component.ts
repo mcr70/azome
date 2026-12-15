@@ -1,0 +1,63 @@
+import { Component, Input } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { LucideCopy, LucideDynamicIcon } from '@lucide/angular';
+import { ResourceOverviewConfig, OverviewField, OverviewSection, OverviewTableColumn } from '@app/models/overview-config.model';
+import { ResourceDetailItem } from '@services/azome/resource-detail.registry';
+import { resolveOverviewPath } from './resolve-overview-path';
+
+@Component({
+  selector: 'app-generic-overview',
+  standalone: true,
+  imports: [CommonModule, LucideDynamicIcon],
+  templateUrl: './generic-overview.component.html',
+  styleUrl: './generic-overview.component.scss'
+})
+export class GenericOverviewComponent implements ResourceDetailItem {
+  @Input() resource: any;
+  @Input({ required: true }) config!: ResourceOverviewConfig;
+  public readonly copyIcon = LucideCopy.icon;
+
+  value(field: OverviewField): unknown { return resolveOverviewPath(this.resource, field); }
+  dateValue(field: OverviewField): string | number | Date | null | undefined {
+    const value = this.value(field);
+    if (value === null || value === undefined || typeof value === 'string' || typeof value === 'number' || value instanceof Date) {
+      return value;
+    }
+    return String(value);
+  }
+  tableRows(field: OverviewField): any[] {
+    const value = this.value(field);
+    return Array.isArray(value) ? value : [];
+  }
+  cellValue(row: any, column: OverviewTableColumn): unknown {
+    return resolveOverviewPath(row, column);
+  }
+  cellBadgeClass(row: any, column: OverviewTableColumn): string {
+    return column.badgeMap?.[String(this.cellValue(row, column))] ?? 'neutral';
+  }
+  cellDateValue(row: any, column: OverviewTableColumn): string | number | Date | null | undefined {
+    const value = this.cellValue(row, column);
+    if (value === null || value === undefined || typeof value === 'string' || typeof value === 'number' || value instanceof Date) {
+      return value;
+    }
+    return String(value);
+  }
+  visible(field: OverviewField): boolean {
+    if (field.when) {
+      const actual = resolveOverviewPath(this.resource, field.when);
+      if (field.when.equals !== undefined && actual !== field.when.equals) return false;
+      if (field.when.notEquals !== undefined && actual === field.when.notEquals) return false;
+    }
+    const value = this.value(field);
+    return field.hideIfEmpty === false || !(value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0));
+  }
+  sectionVisible(section: OverviewSection): boolean { return section.fields.some(field => this.visible(field)); }
+  display(value: unknown): string { return value instanceof Date ? value.toLocaleString() : String(value ?? ''); }
+  items(value: unknown, field: OverviewField): unknown[] {
+    if (Array.isArray(value)) return value;
+    return String(value ?? '').split(field.separator ?? ',').map(item => item.trim()).filter(Boolean);
+  }
+  badgeClass(field: OverviewField): string { return field.badgeMap?.[String(this.value(field))] ?? 'neutral'; }
+  json(value: unknown): string { return JSON.stringify(value, null, 2); }
+  copy(value: unknown): void { void navigator.clipboard.writeText(String(value ?? '')); }
+}

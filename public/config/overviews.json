@@ -1,0 +1,133 @@
+{
+  "Microsoft.Web/sites": {
+    "title": "Web app overview",
+    "variant": "default",
+    "sections": [{
+      "title": "App settings",
+      "fields": [
+        { "label": "State", "path": "properties.state", "type": "badge", "badgeMap": { "Running": "success", "Stopped": "neutral" } },
+        { "label": "Host names", "path": "properties.hostNames", "type": "list" },
+        { "label": "HTTPS only", "path": "properties.httpsOnly", "type": "boolean" },
+        { "label": "Default host name", "path": "properties.defaultHostName", "type": "link", "prefix": "https://" }
+      ]
+    }]
+  },
+  "Microsoft.Storage/storageAccounts": {
+    "title": "Storage account overview",
+    "variant": "default",
+    "sections": [{
+      "title": "Account",
+      "fields": [
+        { "label": "Kind", "path": "kind", "type": "badge" },
+        { "label": "SKU", "path": "sku.name", "type": "text" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge" },
+        { "label": "Access tier", "path": "properties.accessTier", "type": "text" },
+        { "label": "Creation time", "path": "properties.creationTime", "type": "date" }
+      ]
+    }]
+  },
+  "Microsoft.Insights/actionGroups": {
+    "title": "Action group overview",
+    "variant": "default",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          { "label": "Short name", "path": "properties.groupShortName", "type": "text" },
+          { "label": "Enabled", "path": "properties.enabled", "type": "boolean" }
+        ]
+      },
+      {
+        "title": "Role receivers",
+        "fields": [
+          {
+            "label": "Role receivers",
+            "path": "properties.armRoleReceivers",
+            "type": "table",
+            "columns": [
+              { "label": "Name", "path": "name" },
+              { "label": "Role ID", "path": "roleId", "type": "copyable" },
+              { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Other receiver types",
+        "fields": [
+          { "label": "Email", "path": "properties.emailReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Email", "path": "emailAddress", "type": "copyable" }, { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }] },
+          { "label": "Webhooks", "path": "properties.webhookReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "URI", "path": "serviceUri", "type": "link", "prefix": "" }, { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }] },
+          { "label": "Azure Functions", "path": "properties.azureFunctionReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Function", "path": "functionAppResourceId" }, { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }] },
+          { "label": "Logic Apps", "path": "properties.logicAppReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Resource ID", "path": "resourceId" }, { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }] },
+          { "label": "Event Hubs", "path": "properties.eventHubReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Event Hub", "path": "eventHubName" }, { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }] },
+          { "label": "SMS", "path": "properties.smsReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Country code", "path": "countryCode" }, { "label": "Phone number", "path": "phoneNumber", "type": "copyable" }] },
+          { "label": "Voice", "path": "properties.voiceReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Country code", "path": "countryCode" }, { "label": "Phone number", "path": "phoneNumber", "type": "copyable" }] },
+          { "label": "ITSM", "path": "properties.itsmReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Workspace", "path": "workspaceId" }, { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }] },
+          { "label": "Automation runbooks", "path": "properties.automationRunbookReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Runbook", "path": "automationRunbookId" }, { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }] },
+          { "label": "App push", "path": "properties.azureAppPushReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Email", "path": "emailAddress", "type": "copyable" } ] }
+        ]
+      }
+    ]
+  },
+  "Microsoft.DBforMySQL/flexibleServers": {
+    "title": "MySQL Flexible Server overview",
+    "variant": "default",
+    "sections": [
+      {
+        "title": "Server",
+        "fields": [
+          { "label": "State", "path": "properties.state", "type": "badge", "badgeMap": { "Ready": "success", "Stopped": "neutral", "Disabled": "danger" } },
+          { "label": "Version", "path": "properties.fullVersion", "fallbackPath": "properties.version", "type": "text" },
+          { "label": "Administrator", "path": "properties.administratorLogin", "type": "text" },
+          { "label": "SKU", "path": "sku.name", "type": "text" },
+          { "label": "Tier", "path": "sku.tier", "type": "text" },
+          { "label": "Availability zone", "path": "properties.availabilityZone", "type": "text" },
+          { "label": "Port", "path": "properties.databasePort", "type": "number" },
+          { "label": "Fully qualified domain name", "path": "properties.fullyQualifiedDomainName", "type": "copyable" }
+        ]
+      },
+      {
+        "title": "Storage",
+        "fields": [
+          { "label": "Size (GB)", "path": "properties.storage.storageSizeGB", "type": "number" },
+          { "label": "IOPS", "path": "properties.storage.iops", "type": "number" },
+          { "label": "Storage SKU", "path": "properties.storage.storageSku", "type": "text" },
+          { "label": "Auto grow", "path": "properties.storage.autoGrow", "type": "badge", "badgeMap": { "Enabled": "success", "Disabled": "neutral" } },
+          { "label": "Auto IO scaling", "path": "properties.storage.autoIoScaling", "type": "badge", "badgeMap": { "Enabled": "success", "Disabled": "neutral" } },
+          { "label": "Redundancy", "path": "properties.storage.storageRedundancy", "type": "text" },
+          { "label": "Throughput (Mbps)", "path": "properties.storage.storageThroughputMbps", "type": "number" }
+        ]
+      },
+      {
+        "title": "Availability and replication",
+        "fields": [
+          { "label": "High availability", "path": "properties.highAvailability.state", "type": "badge", "badgeMap": { "Healthy": "success", "NotEnabled": "neutral", "FailingOver": "warning" } },
+          { "label": "HA mode", "path": "properties.highAvailability.mode", "type": "text" },
+          { "label": "Standby availability zone", "path": "properties.highAvailability.standbyAvailabilityZone", "type": "text" },
+          { "label": "Replication role", "path": "properties.replicationRole", "type": "text" },
+          { "label": "Replica capacity", "path": "properties.replicaCapacity", "type": "number" }
+        ]
+      },
+      {
+        "title": "Backup and network",
+        "fields": [
+          { "label": "Retention (days)", "path": "properties.backup.backupRetentionDays", "type": "number" },
+          { "label": "Geo-redundant backup", "path": "properties.backup.geoRedundantBackup", "type": "badge", "badgeMap": { "Enabled": "success", "Disabled": "neutral" } },
+          { "label": "Earliest restore date", "path": "properties.backup.earliestRestoreDate", "type": "date" },
+          { "label": "Public network access", "path": "properties.network.publicNetworkAccess", "type": "badge", "badgeMap": { "Enabled": "warning", "Disabled": "success" } },
+          { "label": "Private endpoint connections", "path": "properties.privateEndpointConnections", "type": "number" }
+        ]
+      },
+      {
+        "title": "Maintenance",
+        "fields": [
+          { "label": "Patch strategy", "path": "properties.maintenancePolicy.patchStrategy", "type": "text" },
+          { "label": "Custom window", "path": "properties.maintenanceWindow.customWindow", "type": "badge", "badgeMap": { "Enabled": "success", "Disabled": "neutral" } },
+          { "label": "Day of week", "path": "properties.maintenanceWindow.dayOfWeek", "type": "number" },
+          { "label": "Start hour (UTC)", "path": "properties.maintenanceWindow.startHour", "type": "number" },
+          { "label": "Start minute", "path": "properties.maintenanceWindow.startMinute", "type": "number" }
+        ]
+      }
+    ]
+  }
+}

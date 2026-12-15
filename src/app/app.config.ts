@@ -35,6 +35,8 @@ import { AuthInterceptor } from './interceptors/auth.interceptor';
 
 import { HttpInterceptor, HttpRequest, HttpHandler, HttpEvent } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { provideAppInitializer, inject } from '@angular/core';
+import { ResourceOverviewConfigService } from '@services/azome/resource-overview-config.service';
 
 
 class DebugInterceptor implements HttpInterceptor {
@@ -87,6 +89,7 @@ export function createAppConfig(): ApplicationConfig {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideHttpClient(withInterceptorsFromDi()),
+    provideAppInitializer(() => inject(ResourceOverviewConfigService).load()),
     { provide: HTTP_INTERCEPTORS, useClass: DebugInterceptor, multi: true },
     { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true }
   ];

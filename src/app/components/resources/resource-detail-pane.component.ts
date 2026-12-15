@@ -9,6 +9,7 @@ import { ResourcePanelConfig } from '@services/azome/resource-detail-panel.servi
 import { ResourceDetailRegistryService } from '@services/azome/resource-detail.registry';
 import { DetailsPanelComponent } from '../details-panel/details-panel.component';
 import { ResourceDetailHostComponent } from './resource-detail-host.component';
+import { ResourceOverviewConfigService } from '@services/azome/resource-overview-config.service';
 
 @Component({
   selector: 'app-resource-detail-pane',
@@ -35,7 +36,7 @@ export class ResourceDetailPaneComponent implements OnChanges {
     if (changes['panel']) this.view = 'overview';
   }
 
-  constructor(private readonly registry: ResourceDetailRegistryService) {}
+  constructor(private readonly registry: ResourceDetailRegistryService, private readonly overviewConfigs: ResourceOverviewConfigService) {}
 
   public get resource(): AzureResourceDetail {
     return this.panel.resource;
@@ -61,7 +62,7 @@ export class ResourceDetailPaneComponent implements OnChanges {
 
   public get variant(): 'default' | 'wide' | 'content' {
     const component = this.registry.getComponent(this.resource.type);
-    return component?.preferredVariant || 'default';
+    return component?.preferredVariant || this.overviewConfigs.getConfig(this.resource.type)?.variant || 'default';
   }
 
 

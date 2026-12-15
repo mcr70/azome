@@ -1,0 +1,64 @@
+<div class="resource-detail-table-wrapper generic-overview">
+  @for (section of config.sections; track $index) {
+    @if (sectionVisible(section)) {
+      @if (section.title) {
+        <h3>{{ section.title }}</h3>
+      }
+      <table class="resource-detail-table resource-summary-table">
+        <tbody>
+          @for (field of section.fields; track field.label) {
+            @if (visible(field)) {
+              <tr>
+                <th scope="row">{{ field.label }}</th>
+                <td>
+                  @switch (field.type ?? 'text') {
+                    @case ('boolean') { {{ value(field) ? (field.trueLabel ?? 'Yes') : (field.falseLabel ?? 'No') }} }
+                    @case ('date') { {{ dateValue(field) | date:'medium' }} }
+                    @case ('badge') { <span class="overview-badge" [class]="'overview-badge ' + badgeClass(field)">{{ display(value(field)) }}</span> }
+                    @case ('link') { <a [href]="(field.prefix ?? '') + display(value(field))" target="_blank" rel="noopener">{{ display(value(field)) }}</a> }
+                    @case ('copyable') { {{ display(value(field)) }} <button type="button" class="overview-copy-btn" (click)="copy(value(field))" aria-label="Copy"><svg [lucideIcon]="copyIcon" [size]="14"></svg></button> }
+                    @case ('list') { @for (item of items(value(field), field); track $index) { <span class="overview-tag">{{ display(item) }}</span> } }
+                    @case ('split-list') { @for (item of items(value(field), field); track $index) { <span class="overview-tag">{{ display(item) }}</span> } }
+                    @case ('json') { <pre>{{ json(value(field)) }}</pre> }
+                    @case ('table') {
+                      @if (tableRows(field).length > 0 && field.columns) {
+                        <table class="overview-subtable">
+                          <thead>
+                            <tr>
+                              @for (column of field.columns; track column.label) {
+                                <th scope="col">{{ column.label }}</th>
+                              }
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (row of tableRows(field); track $index) {
+                              <tr>
+                                @for (column of field.columns; track column.label) {
+                                  <td>
+                                    @switch (column.type ?? 'text') {
+                                      @case ('boolean') { {{ cellValue(row, column) ? (column.trueLabel ?? 'Yes') : (column.falseLabel ?? 'No') }} }
+                                      @case ('date') { {{ cellDateValue(row, column) | date:'medium' }} }
+                                      @case ('badge') { <span class="overview-badge" [class]="'overview-badge ' + cellBadgeClass(row, column)">{{ display(cellValue(row, column)) }}</span> }
+                                      @case ('link') { <a [href]="(column.prefix ?? '') + display(cellValue(row, column))" target="_blank" rel="noopener">{{ display(cellValue(row, column)) }}</a> }
+                                      @case ('copyable') { {{ display(cellValue(row, column)) }} <button type="button" class="overview-copy-btn" (click)="copy(cellValue(row, column))" aria-label="Copy"><svg [lucideIcon]="copyIcon" [size]="14"></svg></button> }
+                                      @default { {{ display(cellValue(row, column)) }} }
+                                    }
+                                  </td>
+                                }
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      }
+                    }
+                    @default { {{ display(value(field)) }} }
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    }
+  }
+</div>

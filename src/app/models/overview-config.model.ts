@@ -1,0 +1,39 @@
+export type OverviewFieldType = 'text' | 'number' | 'date' | 'boolean' | 'badge' | 'link' | 'copyable' | 'list' | 'split-list' | 'json' | 'table';
+export type OverviewVariant = 'default' | 'wide' | 'content';
+
+export interface OverviewField {
+  label: string;
+  path: string;
+  fallbackPath?: string;
+  type?: OverviewFieldType;
+  prefix?: string;
+  trueLabel?: string;
+  falseLabel?: string;
+  badgeMap?: Record<string, string>;
+  separator?: string;
+  hideIfEmpty?: boolean;
+  when?: { path: string; equals?: unknown; notEquals?: unknown };
+  columns?: OverviewTableColumn[];
+}
+
+export interface OverviewTableColumn {
+  label: string;
+  path: string;
+  fallbackPath?: string;
+  type?: 'text' | 'number' | 'date' | 'boolean' | 'badge' | 'link' | 'copyable';
+  prefix?: string;
+  trueLabel?: string;
+  falseLabel?: string;
+  badgeMap?: Record<string, string>;
+}
+
+export interface OverviewSection {
+  title?: string;
+  fields: OverviewField[];
+}
+
+export interface ResourceOverviewConfig {
+  title: string;
+  variant?: OverviewVariant;
+  sections: OverviewSection[];
+}

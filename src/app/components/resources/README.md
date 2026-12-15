@@ -19,7 +19,102 @@ resources/
 └── vnet/details/
 ```
 
-`ResourceDetailHostComponent` selects a resource-specific view through `ResourceDetailRegistryService`. If no view is registered for a resource type, it uses `DefaultResourceDetailComponent`.
+`ResourceDetailHostComponent` selects a view in this order:
+
+1. A custom component registered in `ResourceDetailRegistryService`.
+2. A `GenericOverviewComponent` driven by `public/config/overviews.json`.
+3. `DefaultResourceDetailComponent` when neither option matches.
+
+The registry and JSON resource type keys are matched case-insensitively. The overview
+configuration is loaded at application startup from `/config/overviews.json`.
+
+## Configurable resource overviews
+
+Add an entry to `public/config/overviews.json` using the Azure resource type as its key.
+Each entry has a title, an optional panel `variant` (`default`, `wide`, or `content`),
+and an array of sections. Sections may have a heading and contain fields. Field paths
+are relative to the resource object and support nested properties and array indices.
+`fallbackPath` is used when the primary path is missing or null.
+
+For example, this definition shows common MySQL Flexible Server information:
+
+```json
+{
+  "Microsoft.DBforMySQL/flexibleServers": {
+    "title": "MySQL Flexible Server overview",
+    "variant": "default",
+    "sections": [
+      {
+        "title": "Server",
+        "fields": [
+          {
+            "label": "State",
+            "path": "properties.state",
+            "type": "badge",
+            "badgeMap": {
+              "Ready": "success",
+              "Stopped": "neutral"
+            }
+          },
+          {
+            "label": "Version",
+            "path": "properties.fullVersion",
+            "fallbackPath": "properties.version",
+            "type": "text"
+          },
+          {
+            "label": "Domain name",
+            "path": "properties.fullyQualifiedDomainName",
+            "type": "copyable"
+          },
+          {
+            "label": "Storage size (GB)",
+            "path": "properties.storage.storageSizeGB",
+            "type": "number"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Supported field types are `text`, `number`, `date`, `boolean`, `badge`, `link`,
+`copyable`, `list`, `split-list`, `json`, and `table`. Fields with null, undefined,
+empty-string, or empty-array values are hidden by default. Set `hideIfEmpty` to `false`
+to keep such a field visible. A `when` condition can show a field only when another
+resource path matches `equals` or `notEquals`.
+
+Use `link` with an optional `prefix` for a clickable URL. Boolean fields accept
+`trueLabel` and `falseLabel`; badges accept a `badgeMap` from values to style names
+(`success`, `warning`, `danger`, or `neutral`). `split-list` splits a string using
+`separator` (comma by default), while `list` expects an array. `json` formats a nested
+value as readable JSON.
+
+Use `table` for arrays of objects. Define `columns` with labels and paths relative to
+each row. Table columns support `text`, `number`, `date`, `boolean`, `badge`, `link`,
+and `copyable`. For example, Action Group ARM role receivers are shown as a table:
+
+```json
+{
+  "label": "Role receivers",
+  "path": "properties.armRoleReceivers",
+  "type": "table",
+  "columns": [
+    { "label": "Name", "path": "name" },
+    { "label": "Role ID", "path": "roleId", "type": "copyable" },
+    {
+      "label": "Common schema",
+      "path": "useCommonAlertSchema",
+      "type": "boolean"
+    }
+  ]
+}
+```
+
+The generic overview only formats resource data already supplied to the detail pane;
+it does not fetch additional resource or data-plane information. If a custom component
+is registered for a type, that component takes precedence over its JSON overview entry.
 
 Register resource detail components in `src/app/services/azome/resource-detail.registry.ts`.
 
