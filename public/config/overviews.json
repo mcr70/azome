@@ -1,4 +1,72 @@
 {
+  "microsoft.network/bastionhosts": {
+    "title": "Azure Bastion",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "SKU",
+            "path": "sku.name",
+            "type": "badge"
+          },
+          {
+            "label": "Scale units",
+            "path": "properties.scaleUnits",
+            "type": "number"
+          },
+          {
+            "label": "DNS name",
+            "path": "properties.dnsName",
+            "type": "copyable"
+          }
+        ]
+      },
+      {
+        "title": "IP configurations",
+        "fields": [
+          {
+            "label": "Configurations",
+            "path": "properties.ipConfigurations",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Allocation",
+                "path": "properties.privateIPAllocationMethod",
+                "type": "text"
+              },
+              {
+                "label": "Subnet ID",
+                "path": "properties.subnet.id",
+                "type": "copyable"
+              },
+              {
+                "label": "Public IP ID",
+                "path": "properties.publicIPAddress.id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
   "Microsoft.Web/sites": {
     "title": "Web app overview",
     "variant": "default",
@@ -129,5 +197,5237 @@
         ]
       }
     ]
+  },
+  "microsoft.network/networkwatchers": {
+    "title": "Overview",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Provisioning State",
+            "path": "properties.provisioningState",
+            "type": "text"
+          },
+          {
+            "label": "Running Operation Ids",
+            "path": "properties.runningOperationIds",
+            "type": "list"
+          }
+        ]
+      }
+    ]
+  },
+  "microsoft.network/networkwatchers/connectionmonitors": {
+    "title": "Overview",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Monitoring Status",
+            "path": "properties.monitoringStatus",
+            "type": "text"
+          },
+          {
+            "label": "Connection Monitor Type",
+            "path": "properties.connectionMonitorType",
+            "type": "text"
+          },
+          {
+            "label": "Endpoints",
+            "path": "properties.endpoints",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name"
+              },
+              {
+                "label": "Type",
+                "path": "type"
+              },
+              {
+                "label": "Resource Id",
+                "path": "resourceId"
+              }
+            ]
+          },
+          {
+            "label": "Test Groups",
+            "path": "properties.testGroups",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name"
+              },
+              {
+                "label": "Destinations",
+                "path": "destinations"
+              },
+              {
+                "label": "Sources",
+                "path": "sources"
+              },
+              {
+                "label": "Test Configurations",
+                "path": "testConfigurations"
+              },
+              {
+                "label": "Disable",
+                "path": "disable"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "microsoft.network/dnszones": {
+    "title": "Overview",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Zone Type",
+            "path": "properties.zoneType",
+            "type": "text"
+          },
+          {
+            "label": "Name Servers",
+            "path": "properties.nameServers",
+            "type": "list"
+          },
+          {
+            "label": "Max Number Of Record Sets",
+            "path": "properties.maxNumberOfRecordSets",
+            "type": "number"
+          },
+          {
+            "label": "Number Of Record Sets",
+            "path": "properties.numberOfRecordSets",
+            "type": "number"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.appconfiguration/configurationstores": {
+    "title": "Overview",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Creation Date",
+            "path": "properties.creationDate",
+            "type": "date"
+          },
+          {
+            "label": "Disable Local Auth",
+            "path": "properties.disableLocalAuth",
+            "type": "boolean"
+          },
+          {
+            "label": "Enable Purge Protection",
+            "path": "properties.enablePurgeProtection",
+            "type": "boolean"
+          },
+          {
+            "label": "Endpoint",
+            "path": "properties.endpoint",
+            "type": "link"
+          },
+          {
+            "label": "Default Key Value Revision Retention Period In Seconds",
+            "path": "properties.defaultKeyValueRevisionRetentionPeriodInSeconds",
+            "type": "number"
+          }
+        ]
+      },
+      {
+        "title": "Dataplane proxy",
+        "fields": [
+          {
+            "label": "Authentication Mode",
+            "path": "properties.dataPlaneProxy.authenticationMode",
+            "type": "text"
+          },
+          {
+            "label": "Private Link Delegation",
+            "path": "properties.dataPlaneProxy.privateLinkDelegation",
+            "type": "text"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.containerregistry/registries": {
+    "title": "Overview",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Tier",
+            "path": "sku.tier",
+            "type": "text"
+          },
+          {
+            "label": "Public Network Access",
+            "path": "properties.publicNetworkAccess",
+            "type": "text"
+          },
+          {
+            "label": "Status",
+            "path": "properties.encryption.status",
+            "type": "text"
+          },
+          {
+            "label": "Data Endpoint Enabled",
+            "path": "properties.dataEndpointEnabled",
+            "type": "boolean"
+          },
+          {
+            "label": "Anonymous Pull Enabled",
+            "path": "properties.anonymousPullEnabled",
+            "type": "boolean"
+          },
+          {
+            "label": "Writable Cache Repos",
+            "path": "properties.writableCacheRepos",
+            "type": "text"
+          },
+          {
+            "label": "Admin User Enabled",
+            "path": "properties.adminUserEnabled",
+            "type": "boolean"
+          },
+          {
+            "label": "Zone Redundancy",
+            "path": "properties.zoneRedundancy",
+            "type": "text"
+          },
+          {
+            "label": "Metadata Search",
+            "path": "properties.metadataSearch",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "title": "Policies",
+        "fields": [
+          {
+            "label": "Retention Policy",
+            "path": "properties.policies.retentionPolicy.status",
+            "type": "text"
+          },
+          {
+            "label": "Soft Delete Policy",
+            "path": "properties.policies.softDeletePolicy.status",
+            "type": "text"
+          },
+          {
+            "label": "Quarantine Policy",
+            "path": "properties.policies.quarantinePolicy.status",
+            "type": "text"
+          },
+          {
+            "label": "Export Policy",
+            "path": "properties.policies.exportPolicy.status",
+            "type": "text"
+          },
+          {
+            "label": "Trust Policy",
+            "path": "properties.policies.trustPolicy.status",
+            "type": "text"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.insights/components": {
+    "title": "Application Insights",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Application type",
+            "path": "properties.Application_Type",
+            "type": "text"
+          },
+          {
+            "label": "Ingestion mode",
+            "path": "properties.IngestionMode",
+            "type": "badge"
+          },
+          {
+            "label": "Retention (days)",
+            "path": "properties.RetentionInDays",
+            "type": "number"
+          },
+          {
+            "label": "Sampling (%)",
+            "path": "properties.SamplingPercentage",
+            "type": "number"
+          },
+          {
+            "label": "Created",
+            "path": "properties.CreationDate",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "title": "Instrumentation & IDs",
+        "fields": [
+          {
+            "label": "App ID",
+            "path": "properties.AppId",
+            "type": "copyable"
+          },
+          {
+            "label": "Instrumentation key",
+            "path": "properties.InstrumentationKey",
+            "type": "copyable"
+          },
+          {
+            "label": "Connection string",
+            "path": "properties.ConnectionString",
+            "type": "copyable"
+          },
+          {
+            "label": "Log Analytics workspace",
+            "path": "properties.WorkspaceResourceId",
+            "type": "copyable"
+          }
+        ]
+      },
+      {
+        "title": "Network access",
+        "fields": [
+          {
+            "label": "Public ingestion",
+            "path": "properties.publicNetworkAccessForIngestion",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "warning"
+            }
+          },
+          {
+            "label": "Public query",
+            "path": "properties.publicNetworkAccessForQuery",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "warning"
+            }
+          }
+        ]
+      }
+    ]
+  }, 
+
+  "microsoft.alertsmanagement/smartdetectoralertrules": {
+    "title": "Smart Detector Alert Rule",
+    "sections": [
+      {
+        "title": "Rule configuration",
+        "fields": [
+          {
+            "label": "State",
+            "path": "properties.state",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "warning"
+            }
+          },
+          {
+            "label": "Severity",
+            "path": "properties.severity",
+            "type": "badge",
+            "badgeMap": {
+              "Sev0": "danger",
+              "Sev1": "danger",
+              "Sev2": "warning",
+              "Sev3": "neutral",
+              "Sev4": "neutral"
+            }
+          },
+          {
+            "label": "Frequency",
+            "path": "properties.frequency",
+            "type": "text"
+          },
+          {
+            "label": "Description",
+            "path": "properties.description",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "title": "Detector",
+        "fields": [
+          {
+            "label": "Detector name",
+            "path": "properties.detector.name",
+            "type": "text"
+          },
+          {
+            "label": "Detector ID",
+            "path": "properties.detector.id",
+            "type": "copyable"
+          },
+          {
+            "label": "Supported resource types",
+            "path": "properties.detector.supportedResourceTypes",
+            "type": "list"
+          }
+        ]
+      },
+      {
+        "title": "Target & notifications",
+        "fields": [
+          {
+            "label": "Scope",
+            "path": "properties.scope",
+            "type": "list"
+          },
+          {
+            "label": "Action groups",
+            "path": "properties.actionGroups.groupIds",
+            "type": "list"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.managedidentity/userassignedidentities": {
+    "title": "User Assigned Managed Identity",
+    "sections": [
+      {
+        "title": "Identity details",
+        "fields": [
+          {
+            "label": "Client ID",
+            "path": "properties.clientId",
+            "type": "copyable"
+          },
+          {
+            "label": "Principal (Object) ID",
+            "path": "properties.principalId",
+            "type": "copyable"
+          },
+          {
+            "label": "Tenant ID",
+            "path": "properties.tenantId",
+            "type": "copyable"
+          },
+          {
+            "label": "Isolation scope",
+            "path": "properties.isolationScope",
+            "type": "badge",
+            "badgeMap": {
+              "None": "neutral",
+              "Regional": "success"
+            }
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.compute/disks": {
+    "title": "Managed Disk",
+    "sections": [
+      {
+        "title": "Status & capacity",
+        "fields": [
+          {
+            "label": "Disk state",
+            "path": "properties.diskState",
+            "type": "badge",
+            "badgeMap": {
+              "Attached": "success",
+              "Reserved": "warning",
+              "Unattached": "neutral"
+            }
+          },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "SKU",
+            "path": "sku.name",
+            "type": "text"
+          },
+          {
+            "label": "Size (GB)",
+            "path": "properties.diskSizeGB",
+            "type": "number"
+          },
+          {
+            "label": "OS type",
+            "path": "properties.osType",
+            "type": "text"
+          },
+          {
+            "label": "Hyper-V generation",
+            "path": "properties.hyperVGeneration",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "title": "Performance",
+        "fields": [
+          {
+            "label": "Max IOPS",
+            "path": "properties.diskIOPSReadWrite",
+            "type": "number"
+          },
+          {
+            "label": "Max throughput (MB/s)",
+            "path": "properties.diskMBpsReadWrite",
+            "type": "number"
+          }
+        ]
+      },
+      {
+        "title": "Security & creation",
+        "fields": [
+          {
+            "label": "Public network access",
+            "path": "properties.publicNetworkAccess",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "warning",
+              "Disabled": "success"
+            }
+          },
+          {
+            "label": "Network access policy",
+            "path": "properties.networkAccessPolicy",
+            "type": "text"
+          },
+          {
+            "label": "Encryption",
+            "path": "properties.encryption.type",
+            "type": "text"
+          },
+          {
+            "label": "Create option",
+            "path": "properties.creationData.createOption",
+            "type": "text"
+          },
+          {
+            "label": "Created",
+            "path": "properties.timeCreated",
+            "type": "date"
+          },
+          {
+            "label": "Unique ID",
+            "path": "properties.uniqueId",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.network/publicipaddresses": {
+    "title": "Public IP Address",
+    "sections": [
+      {
+        "title": "IP configuration",
+        "fields": [
+          {
+            "label": "IP address",
+            "path": "properties.ipAddress",
+            "type": "copyable"
+          },
+          {
+            "label": "DNS name",
+            "path": "properties.dnsSettings.fqdn",
+            "type": "copyable"
+          },
+          {
+            "label": "Allocation method",
+            "path": "properties.publicIPAllocationMethod",
+            "type": "badge",
+            "badgeMap": {
+              "Static": "success",
+              "Dynamic": "warning"
+            }
+          },
+          {
+            "label": "IP version",
+            "path": "properties.publicIPAddressVersion",
+            "type": "text"
+          },
+          {
+            "label": "Idle timeout (min)",
+            "path": "properties.idleTimeoutInMinutes",
+            "type": "number"
+          }
+        ]
+      },
+      {
+        "title": "SKU & association",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "SKU",
+            "path": "sku.name",
+            "type": "text"
+          },
+          {
+            "label": "Tier",
+            "path": "sku.tier",
+            "type": "text"
+          },
+          {
+            "label": "Associated to",
+            "path": "properties.ipConfiguration.id",
+            "type": "copyable"
+          },
+          {
+            "label": "Resource GUID",
+            "path": "properties.resourceGuid",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.sql/servers/databases": {
+    "title": "Azure SQL Database",
+    "sections": [
+      {
+        "title": "Status & compute",
+        "fields": [
+          {
+            "label": "Status",
+            "path": "properties.status",
+            "type": "badge",
+            "badgeMap": {
+              "Online": "success",
+              "Paused": "warning",
+              "Offline": "danger"
+            }
+          },
+          {
+            "label": "Kind",
+            "path": "kind",
+            "type": "text"
+          },
+          {
+            "label": "SKU",
+            "path": "sku.name",
+            "type": "text"
+          },
+          {
+            "label": "Tier",
+            "path": "sku.tier",
+            "type": "text"
+          },
+          {
+            "label": "Capacity (vCores / DTU)",
+            "path": "sku.capacity",
+            "type": "number"
+          },
+          {
+            "label": "Min capacity (serverless)",
+            "path": "properties.minCapacity",
+            "type": "number"
+          },
+          {
+            "label": "Service objective",
+            "path": "properties.currentServiceObjectiveName",
+            "type": "text"
+          },
+          {
+            "label": "Read scale-out",
+            "path": "properties.readScale",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          }
+        ]
+      },
+      {
+        "title": "High availability & backup",
+        "fields": [
+          {
+            "label": "Backup redundancy",
+            "path": "properties.currentBackupStorageRedundancy",
+            "type": "badge",
+            "badgeMap": {
+              "Geo": "success",
+              "GeoZone": "success",
+              "Zone": "warning",
+              "Local": "neutral"
+            }
+          },
+          {
+            "label": "Zone redundant",
+            "path": "properties.zoneRedundant",
+            "type": "boolean"
+          },
+          {
+            "label": "Availability zone",
+            "path": "properties.availabilityZone",
+            "type": "text"
+          },
+          {
+            "label": "Secondary location",
+            "path": "properties.defaultSecondaryLocation",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "title": "Database properties",
+        "fields": [
+          {
+            "label": "Collation",
+            "path": "properties.collation",
+            "type": "text"
+          },
+          {
+            "label": "Infra encryption",
+            "path": "properties.isInfraEncryptionEnabled",
+            "type": "boolean"
+          },
+          {
+            "label": "Ledger enabled",
+            "path": "properties.isLedgerOn",
+            "type": "boolean"
+          },
+          {
+            "label": "Created",
+            "path": "properties.creationDate",
+            "type": "date"
+          },
+          {
+            "label": "Database ID",
+            "path": "properties.databaseId",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.sql/servers": {
+    "title": "Azure SQL Server",
+    "sections": [
+      {
+        "title": "Server details",
+        "fields": [
+          {
+            "label": "State",
+            "path": "properties.state",
+            "type": "badge",
+            "badgeMap": {
+              "Ready": "success",
+              "Disabled": "danger"
+            }
+          },
+          {
+            "label": "Server name (FQDN)",
+            "path": "properties.fullyQualifiedDomainName",
+            "type": "copyable"
+          },
+          {
+            "label": "Admin login",
+            "path": "properties.administratorLogin",
+            "type": "copyable"
+          },
+          {
+            "label": "Version",
+            "path": "properties.version",
+            "type": "text"
+          },
+          {
+            "label": "Deleted DB retention (days)",
+            "path": "properties.retentionDays",
+            "type": "number"
+          }
+        ]
+      },
+      {
+        "title": "Networking & security",
+        "fields": [
+          {
+            "label": "Public network access",
+            "path": "properties.publicNetworkAccess",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "warning",
+              "Disabled": "success"
+            }
+          },
+          {
+            "label": "Minimum TLS version",
+            "path": "properties.minimalTlsVersion",
+            "type": "badge",
+            "badgeMap": {
+              "1.2": "success",
+              "1.1": "warning",
+              "1.0": "danger"
+            }
+          },
+          {
+            "label": "Restrict outbound network",
+            "path": "properties.restrictOutboundNetworkAccess",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "External governance",
+            "path": "properties.externalGovernanceStatus",
+            "type": "text"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.network/networkinterfaces": {
+    "title": "Network Interface",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General & performance",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "NIC type",
+            "path": "properties.nicType",
+            "type": "text"
+          },
+          {
+            "label": "MAC address",
+            "path": "properties.macAddress",
+            "type": "copyable"
+          },
+          {
+            "label": "Accelerated networking",
+            "path": "properties.enableAcceleratedNetworking",
+            "type": "boolean"
+          },
+          {
+            "label": "IP forwarding",
+            "path": "properties.enableIPForwarding",
+            "type": "boolean"
+          },
+          {
+            "label": "Default outbound",
+            "path": "properties.defaultOutboundConnectivityEnabled",
+            "type": "boolean"
+          },
+          {
+            "label": "Allow port 25 out",
+            "path": "properties.allowPort25Out",
+            "type": "boolean"
+          },
+          {
+            "label": "Network security group",
+            "path": "properties.networkSecurityGroup.id",
+            "type": "copyable"
+          },
+          {
+            "label": "Custom DNS servers",
+            "path": "properties.dnsSettings.dnsServers",
+            "type": "list"
+          }
+        ]
+      },
+      {
+        "title": "IP configurations",
+        "fields": [
+          {
+            "label": "Configurations",
+            "path": "properties.ipConfigurations",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Primary",
+                "path": "properties.primary",
+                "type": "boolean"
+              },
+              {
+                "label": "Private IP",
+                "path": "properties.privateIPAddress",
+                "type": "copyable"
+              },
+              {
+                "label": "Allocation",
+                "path": "properties.privateIPAllocationMethod",
+                "type": "text"
+              },
+              {
+                "label": "Subnet ID",
+                "path": "properties.subnet.id",
+                "type": "copyable"
+              },
+              {
+                "label": "Public IP ID",
+                "path": "properties.publicIPAddress.id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.web/staticsites": {
+    "title": "Azure Static Web App",
+    "sections": [
+      {
+        "title": "Hosting & domains",
+        "fields": [
+          {
+            "label": "Default hostname",
+            "path": "properties.defaultHostname",
+            "type": "copyable"
+          },
+          {
+            "label": "Custom domains",
+            "path": "properties.customDomains",
+            "type": "list"
+          },
+          {
+            "label": "Stable inbound IP",
+            "path": "properties.stableInboundIP",
+            "type": "copyable"
+          },
+          {
+            "label": "SKU",
+            "path": "sku.name",
+            "type": "badge",
+            "badgeMap": {
+              "Standard": "success",
+              "Free": "neutral"
+            }
+          },
+          {
+            "label": "Enterprise-grade CDN",
+            "path": "properties.enterpriseGradeCdnStatus",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "Content distribution endpoint",
+            "path": "properties.contentDistributionEndpoint",
+            "type": "copyable"
+          }
+        ]
+      },
+      {
+        "title": "Deployment & environments",
+        "fields": [
+          {
+            "label": "Provider",
+            "path": "properties.provider",
+            "type": "text"
+          },
+          {
+            "label": "Deployment auth policy",
+            "path": "properties.deploymentAuthPolicy",
+            "type": "text"
+          },
+          {
+            "label": "Repository URL",
+            "path": "properties.repositoryUrl",
+            "type": "link"
+          },
+          {
+            "label": "Branch",
+            "path": "properties.branch",
+            "type": "text"
+          },
+          {
+            "label": "Staging environments",
+            "path": "properties.stagingEnvironmentPolicy",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "Allow config file updates",
+            "path": "properties.allowConfigFileUpdates",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "title": "Security & access",
+        "fields": [
+          {
+            "label": "Public network access",
+            "path": "properties.publicNetworkAccess",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "warning"
+            }
+          },
+          {
+            "label": "Key Vault reference identity",
+            "path": "properties.keyVaultReferenceIdentity",
+            "type": "text"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.logic/workflows": {
+    "title": "Logic App (Consumption)",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "State",
+            "path": "properties.state",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "warning"
+            }
+          },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Version",
+            "path": "properties.version",
+            "type": "copyable"
+          },
+          {
+            "label": "Created",
+            "path": "properties.createdTime",
+            "type": "date"
+          },
+          {
+            "label": "Last modified",
+            "path": "properties.changedTime",
+            "type": "date"
+          },
+          {
+            "label": "Access endpoint",
+            "path": "properties.accessEndpoint",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.automation/automationaccounts/runbooks": {
+    "title": "Automation Runbook",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "State",
+            "path": "properties.state",
+            "type": "badge",
+            "badgeMap": {
+              "Published": "success",
+              "Edit": "warning",
+              "New": "neutral"
+            }
+          },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Runbook type",
+            "path": "properties.runbookType",
+            "type": "badge"
+          },
+          {
+            "label": "Description",
+            "path": "properties.description",
+            "type": "text"
+          },
+          {
+            "label": "Job count",
+            "path": "properties.jobCount",
+            "type": "number"
+          },
+          {
+            "label": "Created",
+            "path": "properties.creationTime",
+            "type": "date"
+          },
+          {
+            "label": "Last modified",
+            "path": "properties.lastModifiedTime",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "title": "Logging & tracing",
+        "fields": [
+          {
+            "label": "Log verbose",
+            "path": "properties.logVerbose",
+            "type": "boolean"
+          },
+          {
+            "label": "Log progress",
+            "path": "properties.logProgress",
+            "type": "boolean"
+          },
+          {
+            "label": "Activity trace level",
+            "path": "properties.logActivityTrace",
+            "type": "number"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.insights/scheduledqueryrules": {
+    "title": "Log Search Alert Rule",
+    "sections": [
+      {
+        "title": "Rule configuration",
+        "fields": [
+          {
+            "label": "Enabled",
+            "path": "properties.enabled",
+            "type": "boolean"
+          },
+          {
+            "label": "Display name",
+            "path": "properties.displayName",
+            "type": "text"
+          },
+          {
+            "label": "Severity",
+            "path": "properties.severity",
+            "type": "badge",
+            "badgeMap": {
+              "0": "danger",
+              "1": "danger",
+              "2": "warning",
+              "3": "neutral",
+              "4": "neutral"
+            }
+          },
+          {
+            "label": "Evaluation frequency",
+            "path": "properties.evaluationFrequency",
+            "type": "text"
+          },
+          {
+            "label": "Window size",
+            "path": "properties.windowSize",
+            "type": "text"
+          },
+          {
+            "label": "Description",
+            "path": "properties.description",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "title": "Target & notifications",
+        "fields": [
+          {
+            "label": "Scopes",
+            "path": "properties.scopes",
+            "type": "list"
+          },
+          {
+            "label": "Action groups",
+            "path": "properties.actions.actionGroups",
+            "type": "list"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.operationsmanagement/solutions": {
+    "title": "Monitoring Solution",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Log Analytics workspace",
+            "path": "properties.workspaceResourceId",
+            "type": "copyable"
+          },
+          {
+            "label": "Created",
+            "path": "properties.creationTime",
+            "type": "date"
+          },
+          {
+            "label": "Last modified",
+            "path": "properties.lastModifiedTime",
+            "type": "date"
+          },
+          {
+            "label": "Contained resources",
+            "path": "properties.containedResources",
+            "type": "list"
+          },
+          {
+            "label": "Workbook templates",
+            "path": "properties.workbookTemplates",
+            "type": "list"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.automation/automationaccounts": {
+    "title": "Automation Account",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "State",
+            "path": "properties.state",
+            "type": "badge",
+            "badgeMap": {
+              "Ok": "success",
+              "Unavailable": "danger"
+            }
+          },
+          {
+            "label": "SKU",
+            "path": "properties.sku.name",
+            "type": "badge",
+            "badgeMap": {
+              "Basic": "neutral",
+              "Free": "neutral"
+            }
+          },
+          {
+            "label": "Encryption key source",
+            "path": "properties.encryption.keySource",
+            "type": "text"
+          },
+          {
+            "label": "Created",
+            "path": "properties.creationTime",
+            "type": "date"
+          },
+          {
+            "label": "Last modified",
+            "path": "properties.lastModifiedTime",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "title": "Hybrid Worker & endpoints",
+        "fields": [
+          {
+            "label": "Registration URL",
+            "path": "properties.RegistrationUrl",
+            "type": "copyable"
+          },
+          {
+            "label": "Hybrid service URL",
+            "path": "properties.automationHybridServiceUrl",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.compute/restorepointcollections": {
+    "title": "Restore Point Collection",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Source VM",
+            "path": "properties.source.id",
+            "type": "copyable"
+          },
+          {
+            "label": "Collection ID",
+            "path": "properties.restorePointCollectionId",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.web/certificates": {
+    "title": "App Service Certificate",
+    "sections": [
+      {
+        "title": "Certificate details",
+        "fields": [
+          {
+            "label": "Subject name",
+            "path": "properties.subjectName",
+            "type": "copyable"
+          },
+          {
+            "label": "Host names",
+            "path": "properties.hostNames",
+            "type": "list"
+          },
+          {
+            "label": "Issuer",
+            "path": "properties.issuer",
+            "type": "text"
+          },
+          {
+            "label": "Issued",
+            "path": "properties.issueDate",
+            "type": "date"
+          },
+          {
+            "label": "Expires",
+            "path": "properties.expirationDate",
+            "type": "date"
+          },
+          {
+            "label": "Thumbprint",
+            "path": "properties.thumbprint",
+            "type": "copyable"
+          },
+          {
+            "label": "Web space",
+            "path": "properties.webSpace",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "title": "Key Vault integration",
+        "fields": [
+          {
+            "label": "Key Vault status",
+            "path": "properties.keyVaultSecretStatus",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Key Vault ID",
+            "path": "properties.keyVaultId",
+            "type": "copyable"
+          },
+          {
+            "label": "Key Vault secret name",
+            "path": "properties.keyVaultSecretName",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.cdn/profiles/endpoints": {
+    "title": "CDN Endpoint",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "Endpoint & caching",
+        "fields": [
+          {
+            "label": "Resource state",
+            "path": "properties.resourceState",
+            "type": "badge",
+            "badgeMap": {
+              "Running": "success",
+              "Stopped": "warning",
+              "Starting": "neutral",
+              "Stopping": "neutral"
+            }
+          },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Endpoint hostname",
+            "path": "properties.hostName",
+            "type": "copyable"
+          },
+          {
+            "label": "Origin host header",
+            "path": "properties.originHostHeader",
+            "type": "copyable"
+          },
+          {
+            "label": "Custom domains",
+            "path": "properties.customDomains",
+            "type": "list"
+          },
+          {
+            "label": "Query string caching",
+            "path": "properties.queryStringCachingBehavior",
+            "type": "text"
+          },
+          {
+            "label": "Compression enabled",
+            "path": "properties.isCompressionEnabled",
+            "type": "boolean"
+          },
+          {
+            "label": "HTTPS allowed",
+            "path": "properties.isHttpsAllowed",
+            "type": "boolean"
+          },
+          {
+            "label": "HTTP allowed",
+            "path": "properties.isHttpAllowed",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "title": "Origins",
+        "fields": [
+          {
+            "label": "Configured origins",
+            "path": "properties.origins",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Enabled",
+                "path": "properties.enabled",
+                "type": "boolean"
+              },
+              {
+                "label": "Host name",
+                "path": "properties.hostName",
+                "type": "copyable"
+              },
+              {
+                "label": "HTTP port",
+                "path": "properties.httpPort",
+                "type": "number"
+              },
+              {
+                "label": "HTTPS port",
+                "path": "properties.httpsPort",
+                "type": "number"
+              },
+              {
+                "label": "Priority",
+                "path": "properties.priority",
+                "type": "number"
+              },
+              {
+                "label": "Weight",
+                "path": "properties.weight",
+                "type": "number"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.signalrservice/signalr": {
+    "title": "Azure SignalR Service",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "Service & SKU",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Resource stopped",
+            "path": "properties.resourceStopped",
+            "type": "badge",
+            "badgeMap": {
+              "false": "success",
+              "true": "warning"
+            }
+          },
+          {
+            "label": "Host name",
+            "path": "properties.hostName",
+            "type": "copyable"
+          },
+          {
+            "label": "External IP",
+            "path": "properties.externalIP",
+            "type": "copyable"
+          },
+          {
+            "label": "SKU",
+            "path": "sku.name",
+            "type": "text"
+          },
+          {
+            "label": "Tier",
+            "path": "sku.tier",
+            "type": "text"
+          },
+          {
+            "label": "Capacity (units)",
+            "path": "sku.capacity",
+            "type": "number"
+          },
+          {
+            "label": "Public port",
+            "path": "properties.publicPort",
+            "type": "number"
+          },
+          {
+            "label": "Server port",
+            "path": "properties.serverPort",
+            "type": "number"
+          },
+          {
+            "label": "Serverless timeout (s)",
+            "path": "properties.serverless.connectionTimeoutInSeconds",
+            "type": "number"
+          },
+          {
+            "label": "CORS allowed origins",
+            "path": "properties.cors.allowedOrigins",
+            "type": "list"
+          }
+        ]
+      },
+      {
+        "title": "Security & network",
+        "fields": [
+          {
+            "label": "Public network access",
+            "path": "properties.publicNetworkAccess",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "warning"
+            }
+          },
+          {
+            "label": "Default ACL action",
+            "path": "properties.networkACLs.defaultAction",
+            "type": "badge",
+            "badgeMap": {
+              "Deny": "success",
+              "Allow": "warning"
+            }
+          },
+          {
+            "label": "Public network allow",
+            "path": "properties.networkACLs.publicNetwork.allow",
+            "type": "list"
+          },
+          {
+            "label": "Disable local auth (keys)",
+            "path": "properties.disableLocalAuth",
+            "type": "boolean"
+          },
+          {
+            "label": "Disable Entra ID auth",
+            "path": "properties.disableAadAuth",
+            "type": "boolean"
+          },
+          {
+            "label": "TLS client cert enabled",
+            "path": "properties.tls.clientCertEnabled",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "title": "Features & IP rules",
+        "fields": [
+          {
+            "label": "Feature flags",
+            "path": "properties.features",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Flag",
+                "path": "flag",
+                "type": "text"
+              },
+              {
+                "label": "Value",
+                "path": "value",
+                "type": "text"
+              }
+            ]
+          },
+          {
+            "label": "IP rules",
+            "path": "properties.networkACLs.ipRules",
+            "type": "table",
+            "columns": [
+              {
+                "label": "IP / CIDR",
+                "path": "value",
+                "type": "copyable"
+              },
+              {
+                "label": "Action",
+                "path": "action",
+                "type": "badge",
+                "badgeMap": {
+                  "Allow": "success",
+                  "Deny": "danger"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.servicebus/namespaces": {
+    "title": "Service Bus Namespace",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General & SKU",
+        "fields": [
+          {
+            "label": "Status",
+            "path": "properties.status",
+            "type": "badge",
+            "badgeMap": {
+              "Active": "success",
+              "Disabled": "warning",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Service Bus endpoint",
+            "path": "properties.serviceBusEndpoint",
+            "type": "copyable"
+          },
+          {
+            "label": "SKU",
+            "path": "sku.name",
+            "type": "badge",
+            "badgeMap": {
+              "Premium": "success",
+              "Standard": "neutral",
+              "Basic": "neutral"
+            }
+          },
+          {
+            "label": "Premium partitions",
+            "path": "properties.premiumMessagingPartitions",
+            "type": "number"
+          },
+          {
+            "label": "Zone redundant",
+            "path": "properties.zoneRedundant",
+            "type": "boolean"
+          },
+          {
+            "label": "Created",
+            "path": "properties.createdAt",
+            "type": "date"
+          },
+          {
+            "label": "Last updated",
+            "path": "properties.updatedAt",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "title": "Security & network",
+        "fields": [
+          {
+            "label": "Public network access",
+            "path": "properties.publicNetworkAccess",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "warning",
+              "Disabled": "success"
+            }
+          },
+          {
+            "label": "Minimum TLS version",
+            "path": "properties.minimumTlsVersion",
+            "type": "badge",
+            "badgeMap": {
+              "1.2": "success",
+              "1.1": "warning",
+              "1.0": "danger"
+            }
+          },
+          {
+            "label": "Disable local auth (SAS keys)",
+            "path": "properties.disableLocalAuth",
+            "type": "boolean"
+          },
+          {
+            "label": "IP address type",
+            "path": "properties.ipAddressType",
+            "type": "text"
+          },
+          {
+            "label": "Confidential compute",
+            "path": "properties.platformCapabilities.confidentialCompute.mode",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "title": "Geo-replication",
+        "fields": [
+          {
+            "label": "Max replication lag (s)",
+            "path": "properties.geoDataReplication.maxReplicationLagDurationInSeconds",
+            "type": "number"
+          },
+          {
+            "label": "Locations",
+            "path": "properties.geoDataReplication.locations",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Location",
+                "path": "locationName",
+                "type": "text"
+              },
+              {
+                "label": "Role",
+                "path": "roleType",
+                "type": "badge",
+                "badgeMap": {
+                  "Primary": "success",
+                  "Secondary": "neutral"
+                }
+              },
+              {
+                "label": "State",
+                "path": "replicaState",
+                "type": "badge",
+                "badgeMap": {
+                  "Ready": "success",
+                  "Failed": "danger"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.azurearcdata/sqlserverinstances/databases": {
+    "title": "Azure Arc SQL Database",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General & storage",
+        "fields": [
+          {
+            "label": "State",
+            "path": "properties.state",
+            "type": "badge",
+            "badgeMap": {
+              "Online": "success",
+              "Offline": "danger",
+              "Restoring": "warning"
+            }
+          },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Recovery mode",
+            "path": "properties.recoveryMode",
+            "type": "text"
+          },
+          {
+            "label": "Compatibility level",
+            "path": "properties.compatibilityLevel",
+            "type": "number"
+          },
+          {
+            "label": "Collation",
+            "path": "properties.collationName",
+            "type": "text"
+          },
+          {
+            "label": "Total size (MB)",
+            "path": "properties.sizeMB",
+            "type": "number"
+          },
+          {
+            "label": "Data file size (MB)",
+            "path": "properties.dataFileSizeMB",
+            "type": "number"
+          },
+          {
+            "label": "Log file size (MB)",
+            "path": "properties.logFileSizeMB",
+            "type": "number"
+          },
+          {
+            "label": "Space available (MB)",
+            "path": "properties.spaceAvailableMB",
+            "type": "number"
+          },
+          {
+            "label": "Read-only",
+            "path": "properties.isReadOnly",
+            "type": "boolean"
+          },
+          {
+            "label": "Created",
+            "path": "properties.databaseCreationDate",
+            "type": "date"
+          },
+          {
+            "label": "Last telemetry upload",
+            "path": "properties.lastDatabaseUploadTime",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "title": "Database options",
+        "fields": [
+          {
+            "label": "Encrypted (TDE)",
+            "path": "properties.databaseOptions.isEncrypted",
+            "type": "boolean"
+          },
+          {
+            "label": "Auto create stats",
+            "path": "properties.databaseOptions.isAutoCreateStatsOn",
+            "type": "boolean"
+          },
+          {
+            "label": "Auto update stats",
+            "path": "properties.databaseOptions.isAutoUpdateStatsOn",
+            "type": "boolean"
+          },
+          {
+            "label": "Auto shrink",
+            "path": "properties.databaseOptions.isAutoShrinkOn",
+            "type": "boolean"
+          },
+          {
+            "label": "Auto close",
+            "path": "properties.databaseOptions.isAutoCloseOn",
+            "type": "boolean"
+          },
+          {
+            "label": "Memory optimization",
+            "path": "properties.databaseOptions.isMemoryOptimizationEnabled",
+            "type": "boolean"
+          },
+          {
+            "label": "Trustworthy",
+            "path": "properties.databaseOptions.isTrustworthyOn",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "title": "Azure migration assessment",
+        "fields": [
+          {
+            "label": "Assessment uploaded",
+            "path": "properties.migration.assessment.assessmentUploadTime",
+            "type": "date"
+          },
+          {
+            "label": "Azure SQL Managed Instance",
+            "path": "properties.migration.assessment.targetReadiness.azureSqlManagedInstance.recommendationStatus",
+            "type": "badge",
+            "badgeMap": {
+              "Ready": "success",
+              "NotReady": "danger"
+            }
+          },
+          {
+            "label": "Azure SQL Database",
+            "path": "properties.migration.assessment.targetReadiness.azureSqlDatabase.recommendationStatus",
+            "type": "badge",
+            "badgeMap": {
+              "Ready": "success",
+              "NotReady": "danger"
+            }
+          },
+          {
+            "label": "Azure SQL Virtual Machine",
+            "path": "properties.migration.assessment.targetReadiness.azureSqlVirtualMachine.recommendationStatus",
+            "type": "badge",
+            "badgeMap": {
+              "Ready": "success",
+              "NotReady": "danger"
+            }
+          },
+          {
+            "label": "Assessment issues",
+            "path": "properties.migration.assessment.databaseAssessments",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Target platform",
+                "path": "appliesToMigrationTargetPlatform",
+                "type": "text"
+              },
+              {
+                "label": "Category",
+                "path": "issueCategory",
+                "type": "badge",
+                "badgeMap": {
+                  "Issue": "danger",
+                  "Warning": "warning"
+                }
+              },
+              {
+                "label": "Feature",
+                "path": "featureId",
+                "type": "text"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.hybridcompute/machines": {
+    "title": "Azure Arc-enabled Server",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "Status & agent",
+        "fields": [
+          {
+            "label": "Status",
+            "path": "properties.status",
+            "type": "badge",
+            "badgeMap": {
+              "Connected": "success",
+              "Disconnected": "warning",
+              "Expired": "danger",
+              "Error": "danger"
+            }
+          },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Last status change",
+            "path": "properties.lastStatusChange",
+            "type": "date"
+          },
+          {
+            "label": "Agent version",
+            "path": "properties.agentVersion",
+            "type": "text"
+          },
+          {
+            "label": "Config mode",
+            "path": "properties.agentConfiguration.configMode",
+            "type": "badge"
+          },
+          {
+            "label": "Auto upgrade",
+            "path": "properties.agentUpgrade.enableAutomaticUpgrade",
+            "type": "boolean"
+          },
+          {
+            "label": "Extension service",
+            "path": "properties.serviceStatuses.extensionService.status",
+            "type": "badge",
+            "badgeMap": {
+              "running": "success",
+              "stopped": "danger"
+            }
+          },
+          {
+            "label": "Guest config service",
+            "path": "properties.serviceStatuses.guestConfigurationService.status",
+            "type": "badge",
+            "badgeMap": {
+              "running": "success",
+              "stopped": "danger"
+            }
+          },
+          {
+            "label": "Identity cert expires",
+            "path": "properties.detectedProperties.managedIdentityCertificateExpiration",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "title": "Operating system & hardware",
+        "fields": [
+          {
+            "label": "Computer name",
+            "path": "properties.osProfile.computerName",
+            "type": "copyable"
+          },
+          {
+            "label": "Domain / workgroup",
+            "path": "properties.domainName",
+            "type": "text"
+          },
+          {
+            "label": "OS SKU",
+            "path": "properties.osSku",
+            "type": "text"
+          },
+          {
+            "label": "OS version",
+            "path": "properties.osVersion",
+            "type": "text"
+          },
+          {
+            "label": "License status",
+            "path": "properties.licenseProfile.licenseStatus",
+            "type": "badge",
+            "badgeMap": {
+              "Licensed": "success",
+              "Unlicensed": "warning"
+            }
+          },
+          {
+            "label": "Manufacturer",
+            "path": "properties.detectedProperties.manufacturer",
+            "type": "text"
+          },
+          {
+            "label": "Model",
+            "path": "properties.detectedProperties.model",
+            "type": "text"
+          },
+          {
+            "label": "Serial number",
+            "path": "properties.detectedProperties.serialNumber",
+            "type": "copyable"
+          },
+          {
+            "label": "Processor",
+            "path": "properties.detectedProperties.processorNames",
+            "type": "text"
+          },
+          {
+            "label": "Cores / Logical",
+            "path": "properties.detectedProperties.logicalCoreCount",
+            "type": "text"
+          },
+          {
+            "label": "Memory (GB)",
+            "path": "properties.detectedProperties.totalPhysicalMemoryInGigabytes",
+            "type": "text"
+          },
+          {
+            "label": "VM UUID",
+            "path": "properties.vmUuid",
+            "type": "copyable"
+          }
+        ]
+      },
+      {
+        "title": "Discovered workloads & storage",
+        "fields": [
+          {
+            "label": "SQL Server discovered",
+            "path": "properties.mssqlDiscovered",
+            "type": "badge",
+            "badgeMap": {
+              "true": "success",
+              "false": "neutral"
+            }
+          },
+          {
+            "label": "MySQL discovered",
+            "path": "properties.detectedProperties.mysqldiscovered",
+            "type": "badge",
+            "badgeMap": {
+              "true": "success",
+              "false": "neutral"
+            }
+          },
+          {
+            "label": "PostgreSQL discovered",
+            "path": "properties.detectedProperties.pgsqldiscovered",
+            "type": "badge",
+            "badgeMap": {
+              "true": "success",
+              "false": "neutral"
+            }
+          },
+          {
+            "label": "Physical disks",
+            "path": "properties.storageProfile.disks",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Model",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Device path",
+                "path": "path",
+                "type": "text"
+              },
+              {
+                "label": "Type",
+                "path": "diskType",
+                "type": "text"
+              },
+              {
+                "label": "Size (bytes)",
+                "path": "maxSizeInBytes",
+                "type": "number"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.azurearcdata/sqlserverinstances": {
+    "title": "Azure Arc SQL Server Instance",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "Instance & licensing",
+        "fields": [
+          {
+            "label": "Status",
+            "path": "properties.status",
+            "type": "badge",
+            "badgeMap": {
+              "Connected": "success",
+              "Disconnected": "warning",
+              "Offline": "danger"
+            }
+          },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Instance name",
+            "path": "properties.instanceName",
+            "type": "copyable"
+          },
+          {
+            "label": "Version",
+            "path": "properties.version",
+            "type": "text"
+          },
+          {
+            "label": "Edition",
+            "path": "properties.edition",
+            "type": "text"
+          },
+          {
+            "label": "Build / patch level",
+            "path": "properties.patchLevel",
+            "type": "text"
+          },
+          {
+            "label": "License type",
+            "path": "properties.licenseType",
+            "type": "badge"
+          },
+          {
+            "label": "Cores / vCores",
+            "path": "properties.vCore",
+            "type": "text"
+          },
+          {
+            "label": "Collation",
+            "path": "properties.collation",
+            "type": "text"
+          },
+          {
+            "label": "Host machine",
+            "path": "properties.containerResourceId",
+            "type": "copyable"
+          },
+          {
+            "label": "Last inventory upload",
+            "path": "properties.lastInventoryUploadTime",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "title": "Configuration & availability",
+        "fields": [
+          {
+            "label": "Monitoring enabled",
+            "path": "properties.monitoring.enabled",
+            "type": "boolean"
+          },
+          {
+            "label": "Defender status",
+            "path": "properties.azureDefenderStatus",
+            "type": "text"
+          },
+          {
+            "label": "Always On HADR",
+            "path": "properties.isHadrEnabled",
+            "type": "boolean"
+          },
+          {
+            "label": "Always On role",
+            "path": "properties.alwaysOnRole",
+            "type": "text"
+          },
+          {
+            "label": "TCP static ports",
+            "path": "properties.tcpStaticPorts",
+            "type": "text"
+          },
+          {
+            "label": "TCP dynamic ports",
+            "path": "properties.tcpDynamicPorts",
+            "type": "text"
+          },
+          {
+            "label": "DB master key exists",
+            "path": "properties.dbMasterKeyExists",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "title": "Azure migration assessment",
+        "fields": [
+          {
+            "label": "Assessment enabled",
+            "path": "properties.migration.assessment.enabled",
+            "type": "boolean"
+          },
+          {
+            "label": "Assessment uploaded",
+            "path": "properties.migration.assessment.assessmentUploadTime",
+            "type": "date"
+          },
+          {
+            "label": "Azure SQL Managed Instance",
+            "path": "properties.migration.assessment.skuRecommendationResults.azureSqlManagedInstance.recommendationStatus",
+            "type": "badge",
+            "badgeMap": {
+              "Ready": "success",
+              "NotReady": "danger"
+            }
+          },
+          {
+            "label": "Recommended MI SKU",
+            "path": "properties.migration.assessment.skuRecommendationResults.azureSqlManagedInstance.targetSku.category.sqlServiceTier",
+            "type": "text"
+          },
+          {
+            "label": "Azure SQL Database",
+            "path": "properties.migration.assessment.skuRecommendationResults.azureSqlDatabase.recommendationStatus",
+            "type": "badge",
+            "badgeMap": {
+              "Ready": "success",
+              "NotReady": "danger"
+            }
+          },
+          {
+            "label": "Azure SQL Virtual Machine",
+            "path": "properties.migration.assessment.skuRecommendationResults.azureSqlVirtualMachine.recommendationStatus",
+            "type": "badge",
+            "badgeMap": {
+              "Ready": "success",
+              "NotReady": "danger"
+            }
+          },
+          {
+            "label": "Recommended VM SKU",
+            "path": "properties.migration.assessment.skuRecommendationResults.azureSqlVirtualMachine.targetSku.virtualMachineSize.azureSkuName",
+            "type": "text"
+          },
+          {
+            "label": "Server assessment warnings",
+            "path": "properties.migration.assessment.serverAssessments",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Target platform",
+                "path": "appliesToMigrationTargetPlatform",
+                "type": "text"
+              },
+              {
+                "label": "Category",
+                "path": "issueCategory",
+                "type": "badge",
+                "badgeMap": {
+                  "Issue": "danger",
+                  "Warning": "warning"
+                }
+              },
+              {
+                "label": "Feature",
+                "path": "featureId",
+                "type": "text"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.hybridcompute/machines/extensions": {
+    "title": "Azure Arc Machine Extension",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "Extension details",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning"
+            }
+          },
+          {
+            "label": "Publisher",
+            "path": "properties.publisher",
+            "type": "text"
+          },
+          {
+            "label": "Extension type",
+            "path": "properties.type",
+            "type": "copyable"
+          },
+          {
+            "label": "Handler version",
+            "path": "properties.typeHandlerVersion",
+            "type": "text"
+          },
+          {
+            "label": "Auto upgrade",
+            "path": "properties.enableAutomaticUpgrade",
+            "type": "boolean"
+          },
+          {
+            "label": "Auto upgrade minor version",
+            "path": "properties.autoUpgradeMinorVersion",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "title": "Instance view status",
+        "fields": [
+          {
+            "label": "Status level",
+            "path": "properties.instanceView.status.level",
+            "type": "badge",
+            "badgeMap": {
+              "Information": "success",
+              "Warning": "warning",
+              "Error": "danger"
+            }
+          },
+          {
+            "label": "Status code",
+            "path": "properties.instanceView.status.code",
+            "type": "text"
+          },
+          {
+            "label": "Status message",
+            "path": "properties.instanceView.status.message",
+            "type": "text"
+          }
+        ]
+      }
+    ]
+  }, 
+
+  "microsoft.network/networkintentpolicies": {
+    "title": "Network Intent Policy",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General & policy settings",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Resource GUID",
+            "path": "properties.resourceGuid",
+            "type": "copyable"
+          },
+          {
+            "label": "Owner ID",
+            "path": "properties.ownerId",
+            "type": "copyable"
+          },
+          {
+            "label": "Private address space only",
+            "path": "properties.allowPrivateAddressSpaceOnly",
+            "type": "boolean"
+          },
+          {
+            "label": "Require exact route match",
+            "path": "properties.requireExactRouteMatch",
+            "type": "boolean"
+          },
+          {
+            "label": "Disable service endpoints",
+            "path": "properties.disableServiceEndpoints",
+            "type": "boolean"
+          },
+          {
+            "label": "Disable NAT gateway",
+            "path": "properties.disableNatGateway",
+            "type": "boolean"
+          },
+          {
+            "label": "Disable DNS exfiltration tags",
+            "path": "properties.disableDnsExfilTags",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "title": "Associated subnets",
+        "fields": [
+          {
+            "label": "Subnets",
+            "path": "properties.subnets",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Subnet ID",
+                "path": "id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Security rules",
+        "fields": [
+          {
+            "label": "Rules",
+            "path": "properties.securityRules",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Direction",
+                "path": "properties.direction",
+                "type": "badge"
+              },
+              {
+                "label": "Access",
+                "path": "properties.access",
+                "type": "badge",
+                "badgeMap": {
+                  "Allow": "success",
+                  "Deny": "danger"
+                }
+              },
+              {
+                "label": "Protocol",
+                "path": "properties.protocol",
+                "type": "text"
+              },
+              {
+                "label": "Source",
+                "path": "properties.sourceAddressPrefixes",
+                "type": "list"
+              },
+              {
+                "label": "Destination",
+                "path": "properties.destinationAddressPrefixes",
+                "type": "list"
+              },
+              {
+                "label": "Destination ports",
+                "path": "properties.destinationPortRanges",
+                "type": "list"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }, 
+
+  "microsoft.network/privatednszones/virtualnetworklinks": {
+    "title": "Private DNS Virtual Network Link",
+    "sections": [
+      {
+        "title": "Link configuration",
+        "fields": [
+          {
+            "label": "Link state",
+            "path": "properties.virtualNetworkLinkState",
+            "type": "badge",
+            "badgeMap": {
+              "Completed": "success",
+              "InProgress": "warning",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Auto-registration enabled",
+            "path": "properties.registrationEnabled",
+            "type": "boolean"
+          },
+          {
+            "label": "Resolution policy",
+            "path": "properties.resolutionPolicy",
+            "type": "text"
+          },
+          {
+            "label": "Virtual network",
+            "path": "properties.virtualNetwork.id",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.network/privatednszones": {
+    "title": "Private DNS Zone",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Internal ID",
+            "path": "properties.internalId",
+            "type": "copyable"
+          }
+        ]
+      },
+      {
+        "title": "Capacity & links",
+        "fields": [
+          {
+            "label": "Record sets",
+            "path": "properties.numberOfRecordSets",
+            "type": "number"
+          },
+          {
+            "label": "Max record sets",
+            "path": "properties.maxNumberOfRecordSets",
+            "type": "number"
+          },
+          {
+            "label": "Virtual network links",
+            "path": "properties.numberOfVirtualNetworkLinks",
+            "type": "number"
+          },
+          {
+            "label": "Max virtual network links",
+            "path": "properties.maxNumberOfVirtualNetworkLinks",
+            "type": "number"
+          },
+          {
+            "label": "Auto-registration links",
+            "path": "properties.numberOfVirtualNetworkLinksWithRegistration",
+            "type": "number"
+          },
+          {
+            "label": "Max auto-registration links",
+            "path": "properties.maxNumberOfVirtualNetworkLinksWithRegistration",
+            "type": "number"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.network/natgateways": {
+    "title": "NAT Gateway",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "SKU",
+            "path": "sku.name",
+            "type": "text"
+          },
+          {
+            "label": "Tier",
+            "path": "sku.tier",
+            "type": "text"
+          },
+          {
+            "label": "Scope",
+            "path": "properties.scope",
+            "type": "badge"
+          },
+          {
+            "label": "Idle timeout (min)",
+            "path": "properties.idleTimeoutInMinutes",
+            "type": "number"
+          },
+          {
+            "label": "Resource GUID",
+            "path": "properties.resourceGuid",
+            "type": "copyable"
+          }
+        ]
+      },
+      {
+        "title": "Outbound IP addresses",
+        "fields": [
+          {
+            "label": "Public IPs",
+            "path": "properties.publicIpAddresses",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Public IP ID",
+                "path": "id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Associated subnets",
+        "fields": [
+          {
+            "label": "Subnets",
+            "path": "properties.subnets",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Subnet ID",
+                "path": "id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.network/privateendpoints": {
+    "title": "Private Endpoint",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General & networking",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "IP version",
+            "path": "properties.ipVersionType",
+            "type": "text"
+          },
+          {
+            "label": "Billing SKU",
+            "path": "properties.billingSku",
+            "type": "text"
+          },
+          {
+            "label": "Subnet",
+            "path": "properties.subnet.id",
+            "type": "copyable"
+          },
+          {
+            "label": "Resource GUID",
+            "path": "properties.resourceGuid",
+            "type": "copyable"
+          }
+        ]
+      },
+      {
+        "title": "Private Link connections",
+        "fields": [
+          {
+            "label": "Connections",
+            "path": "properties.privateLinkServiceConnections",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Status",
+                "path": "properties.privateLinkServiceConnectionState.status",
+                "type": "badge",
+                "badgeMap": {
+                  "Approved": "success",
+                  "Pending": "warning",
+                  "Rejected": "danger",
+                  "Disconnected": "danger"
+                }
+              },
+              {
+                "label": "Sub-resources",
+                "path": "properties.groupIds",
+                "type": "list"
+              },
+              {
+                "label": "Target resource ID",
+                "path": "properties.privateLinkServiceId",
+                "type": "copyable"
+              },
+              {
+                "label": "Description",
+                "path": "properties.privateLinkServiceConnectionState.description",
+                "type": "text"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Network interfaces",
+        "fields": [
+          {
+            "label": "NICs",
+            "path": "properties.networkInterfaces",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Network interface ID",
+                "path": "id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.communication/emailservices/domains": {
+    "title": "Email Communication Domain",
+    "sections": [
+      {
+        "title": "Domain configuration",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Domain management",
+            "path": "properties.domainManagement",
+            "type": "badge",
+            "badgeMap": {
+              "AzureManaged": "neutral",
+              "CustomerManaged": "success"
+            }
+          },
+          {
+            "label": "From sender domain",
+            "path": "properties.fromSenderDomain",
+            "type": "copyable"
+          },
+          {
+            "label": "MailFrom sender domain",
+            "path": "properties.mailFromSenderDomain",
+            "type": "copyable"
+          },
+          {
+            "label": "Data location",
+            "path": "properties.dataLocation",
+            "type": "text"
+          },
+          {
+            "label": "Engagement tracking",
+            "path": "properties.userEngagementTracking",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          }
+        ]
+      },
+      {
+        "title": "DNS verification states",
+        "fields": [
+          {
+            "label": "Domain",
+            "path": "properties.verificationStates.Domain.status",
+            "type": "badge",
+            "badgeMap": {
+              "Verified": "success",
+              "NotStarted": "neutral",
+              "VerificationRequested": "warning",
+              "VerificationFailed": "danger"
+            }
+          },
+          {
+            "label": "SPF",
+            "path": "properties.verificationStates.SPF.status",
+            "type": "badge",
+            "badgeMap": {
+              "Verified": "success",
+              "NotStarted": "neutral",
+              "VerificationRequested": "warning",
+              "VerificationFailed": "danger"
+            }
+          },
+          {
+            "label": "DKIM",
+            "path": "properties.verificationStates.DKIM.status",
+            "type": "badge",
+            "badgeMap": {
+              "Verified": "success",
+              "NotStarted": "neutral",
+              "VerificationRequested": "warning",
+              "VerificationFailed": "danger"
+            }
+          },
+          {
+            "label": "DKIM2",
+            "path": "properties.verificationStates.DKIM2.status",
+            "type": "badge",
+            "badgeMap": {
+              "Verified": "success",
+              "NotStarted": "neutral",
+              "VerificationRequested": "warning",
+              "VerificationFailed": "danger"
+            }
+          },
+          {
+            "label": "DMARC",
+            "path": "properties.verificationStates.DMARC.status",
+            "type": "badge",
+            "badgeMap": {
+              "Verified": "success",
+              "NotStarted": "neutral",
+              "VerificationRequested": "warning",
+              "VerificationFailed": "danger"
+            }
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.insights/datacollectionendpoints": {
+    "title": "Data Collection Endpoint",
+    "sections": [
+      {
+        "title": "General & network",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Immutable ID",
+            "path": "properties.immutableId",
+            "type": "copyable"
+          },
+          {
+            "label": "Public network access",
+            "path": "properties.networkAcls.publicNetworkAccess",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "warning",
+              "Disabled": "success"
+            }
+          }
+        ]
+      },
+      {
+        "title": "Ingestion & configuration endpoints",
+        "fields": [
+          {
+            "label": "Logs ingestion endpoint",
+            "path": "properties.logsIngestion.endpoint",
+            "type": "copyable"
+          },
+          {
+            "label": "Metrics ingestion endpoint",
+            "path": "properties.metricsIngestion.endpoint",
+            "type": "copyable"
+          },
+          {
+            "label": "Configuration access endpoint",
+            "path": "properties.configurationAccess.endpoint",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.web/connections": {
+    "title": "API Connection",
+    "sections": [
+      {
+        "title": "Connection status",
+        "fields": [
+          {
+            "label": "Overall status",
+            "path": "properties.overallStatus",
+            "type": "badge",
+            "badgeMap": {
+              "Connected": "success",
+              "Error": "danger",
+              "Unauthenticated": "warning"
+            }
+          },
+          {
+            "label": "Connection state",
+            "path": "properties.connectionState",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "warning"
+            }
+          },
+          {
+            "label": "Display name",
+            "path": "properties.displayName",
+            "type": "text"
+          },
+          {
+            "label": "Kind",
+            "path": "kind",
+            "type": "badge"
+          },
+          {
+            "label": "Created",
+            "path": "properties.createdTime",
+            "type": "date"
+          },
+          {
+            "label": "Last modified",
+            "path": "properties.changedTime",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "title": "Managed API & authentication",
+        "fields": [
+          {
+            "label": "Connector",
+            "path": "properties.api.displayName",
+            "type": "text"
+          },
+          {
+            "label": "Category",
+            "path": "properties.api.category",
+            "type": "badge"
+          },
+          {
+            "label": "Description",
+            "path": "properties.api.description",
+            "type": "text"
+          },
+          {
+            "label": "Authenticated object ID",
+            "path": "properties.authenticatedUser.objectId",
+            "type": "copyable"
+          },
+          {
+            "label": "Tenant ID",
+            "path": "properties.authenticatedUser.tenantId",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.communication/emailservices": {
+    "title": "Overview",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Provisioning State",
+            "path": "properties.provisioningState",
+            "type": "text"
+          },
+          {
+            "label": "Data Location",
+            "path": "properties.dataLocation",
+            "type": "text"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.compute/virtualmachines/extensions": {
+    "title": "VM Extension",
+    "sections": [
+      {
+        "title": "Extension details",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning",
+              "Creating": "warning"
+            }
+          },
+          {
+            "label": "Publisher",
+            "path": "properties.publisher",
+            "type": "text"
+          },
+          {
+            "label": "Extension type",
+            "path": "properties.type",
+            "type": "copyable"
+          },
+          {
+            "label": "Handler version",
+            "path": "properties.typeHandlerVersion",
+            "type": "text"
+          },
+          {
+            "label": "Auto upgrade",
+            "path": "properties.enableAutomaticUpgrade",
+            "type": "boolean"
+          },
+          {
+            "label": "Auto upgrade minor version",
+            "path": "properties.autoUpgradeMinorVersion",
+            "type": "boolean"
+          },
+          {
+            "label": "Suppress failures",
+            "path": "properties.suppressFailures",
+            "type": "boolean"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.network/azurefirewalls": {
+    "title": "Azure Firewall",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General & policy",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning"
+            }
+          },
+          {
+            "label": "SKU",
+            "path": "properties.sku.name",
+            "type": "text"
+          },
+          {
+            "label": "Tier",
+            "path": "properties.sku.tier",
+            "type": "badge",
+            "badgeMap": {
+              "Premium": "success",
+              "Standard": "neutral",
+              "Basic": "neutral"
+            }
+          },
+          {
+            "label": "Threat intelligence mode",
+            "path": "properties.threatIntelMode",
+            "type": "badge",
+            "badgeMap": {
+              "Deny": "success",
+              "Alert": "warning",
+              "Off": "danger"
+            }
+          },
+          {
+            "label": "Firewall policy",
+            "path": "properties.firewallPolicy.id",
+            "type": "copyable"
+          }
+        ]
+      },
+      {
+        "title": "IP configurations",
+        "fields": [
+          {
+            "label": "Frontend IP configurations",
+            "path": "properties.ipConfigurations",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Private IP",
+                "path": "properties.privateIPAddress",
+                "type": "copyable"
+              },
+              {
+                "label": "Allocation",
+                "path": "properties.privateIPAllocationMethod",
+                "type": "text"
+              },
+              {
+                "label": "Subnet ID",
+                "path": "properties.subnet.id",
+                "type": "copyable"
+              },
+              {
+                "label": "Public IP ID",
+                "path": "properties.publicIPAddress.id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Management IP configuration",
+        "fields": [
+          {
+            "label": "Name",
+            "path": "properties.managementIpConfiguration.name",
+            "type": "text"
+          },
+          {
+            "label": "Allocation",
+            "path": "properties.managementIpConfiguration.properties.privateIPAllocationMethod",
+            "type": "text"
+          },
+          {
+            "label": "Management subnet",
+            "path": "properties.managementIpConfiguration.properties.subnet.id",
+            "type": "copyable"
+          },
+          {
+            "label": "Management public IP",
+            "path": "properties.managementIpConfiguration.properties.publicIPAddress.id",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.network/firewallpolicies": {
+    "title": "Azure Firewall Policy",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General & DNS settings",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning"
+            }
+          },
+          {
+            "label": "Tier",
+            "path": "properties.sku.tier",
+            "type": "badge",
+            "badgeMap": {
+              "Premium": "success",
+              "Standard": "neutral",
+              "Basic": "neutral"
+            }
+          },
+          {
+            "label": "Threat intelligence mode",
+            "path": "properties.threatIntelMode",
+            "type": "badge",
+            "badgeMap": {
+              "Deny": "success",
+              "Alert": "warning",
+              "Off": "danger"
+            }
+          },
+          {
+            "label": "Policy size",
+            "path": "properties.size",
+            "type": "text"
+          },
+          {
+            "label": "DNS proxy enabled",
+            "path": "properties.dnsSettings.enableProxy",
+            "type": "boolean"
+          },
+          {
+            "label": "Custom DNS servers",
+            "path": "properties.dnsSettings.servers",
+            "type": "list"
+          }
+        ]
+      },
+      {
+        "title": "Rule collection groups",
+        "fields": [
+          {
+            "label": "Groups",
+            "path": "properties.ruleCollectionGroups",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Rule collection group ID",
+                "path": "id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Associated firewalls",
+        "fields": [
+          {
+            "label": "Firewalls",
+            "path": "properties.firewalls",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Firewall ID",
+                "path": "id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.compute/virtualmachines": {
+    "title": "Virtual Machine",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "Compute & status",
+        "fields": [
+          {
+            "label": "Power state",
+            "path": "properties.extended.instanceView.powerState.displayStatus",
+            "type": "badge",
+            "badgeMap": {
+              "VM running": "success",
+              "VM deallocated": "neutral",
+              "VM stopped": "warning",
+              "VM starting": "warning",
+              "VM stopping": "warning"
+            }
+          },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning"
+            }
+          },
+          {
+            "label": "VM size",
+            "path": "properties.hardwareProfile.vmSize",
+            "type": "badge"
+          },
+          {
+            "label": "Priority",
+            "path": "properties.priority",
+            "type": "text"
+          },
+          {
+            "label": "Hyper-V generation",
+            "path": "properties.extended.instanceView.hyperVGeneration",
+            "type": "text"
+          },
+          {
+            "label": "VM ID",
+            "path": "properties.vmId",
+            "type": "copyable"
+          },
+          {
+            "label": "Created",
+            "path": "properties.timeCreated",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "title": "Operating system & image",
+        "fields": [
+          {
+            "label": "OS type",
+            "path": "properties.storageProfile.osDisk.osType",
+            "type": "text"
+          },
+          {
+            "label": "Computer name",
+            "path": "properties.osProfile.computerName",
+            "type": "copyable"
+          },
+          {
+            "label": "Admin username",
+            "path": "properties.osProfile.adminUsername",
+            "type": "copyable"
+          },
+          {
+            "label": "Image publisher",
+            "path": "properties.storageProfile.imageReference.publisher",
+            "type": "text"
+          },
+          {
+            "label": "Image offer",
+            "path": "properties.storageProfile.imageReference.offer",
+            "type": "text"
+          },
+          {
+            "label": "Image SKU",
+            "path": "properties.storageProfile.imageReference.sku",
+            "type": "text"
+          },
+          {
+            "label": "Image version",
+            "path": "properties.storageProfile.imageReference.exactVersion",
+            "fallbackPath": "properties.storageProfile.imageReference.version",
+            "type": "text"
+          },
+          {
+            "label": "Patch mode",
+            "path": "properties.osProfile.windowsConfiguration.patchSettings.patchMode",
+            "fallbackPath": "properties.osProfile.linuxConfiguration.patchSettings.patchMode",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "title": "Storage & diagnostics",
+        "fields": [
+          {
+            "label": "OS disk name",
+            "path": "properties.storageProfile.osDisk.name",
+            "type": "text"
+          },
+          {
+            "label": "OS disk caching",
+            "path": "properties.storageProfile.osDisk.caching",
+            "type": "text"
+          },
+          {
+            "label": "OS disk ID",
+            "path": "properties.storageProfile.osDisk.managedDisk.id",
+            "type": "copyable"
+          },
+          {
+            "label": "Boot diagnostics",
+            "path": "properties.diagnosticsProfile.bootDiagnostics.enabled",
+            "type": "boolean"
+          },
+          {
+            "label": "Boot diagnostics storage",
+            "path": "properties.diagnosticsProfile.bootDiagnostics.storageUri",
+            "type": "copyable"
+          },
+          {
+            "label": "Data disks",
+            "path": "properties.storageProfile.dataDisks",
+            "type": "table",
+            "columns": [
+              {
+                "label": "LUN",
+                "path": "lun",
+                "type": "number"
+              },
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Size (GB)",
+                "path": "diskSizeGB",
+                "type": "number"
+              },
+              {
+                "label": "Caching",
+                "path": "caching",
+                "type": "text"
+              },
+              {
+                "label": "Managed disk ID",
+                "path": "managedDisk.id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Networking",
+        "fields": [
+          {
+            "label": "Network interfaces",
+            "path": "properties.networkInterfaces",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Primary",
+                "path": "properties.primary",
+                "type": "boolean"
+              },
+              {
+                "label": "NIC ID",
+                "path": "id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.network/dnsresolvers": {
+    "title": "Azure DNS Private Resolver",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "DNS resolver state",
+            "path": "properties.dnsResolverState",
+            "type": "badge",
+            "badgeMap": {
+              "Connected": "success",
+              "Disconnected": "warning",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Virtual network",
+            "path": "properties.virtualNetwork.id",
+            "type": "copyable"
+          },
+          {
+            "label": "Resource GUID",
+            "path": "properties.resourceGuid",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.network/dnsresolvers/inboundendpoints": {
+    "title": "DNS Private Resolver Inbound Endpoint",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning"
+            }
+          },
+          {
+            "label": "Resource GUID",
+            "path": "properties.resourceGuid",
+            "type": "copyable"
+          }
+        ]
+      },
+      {
+        "title": "IP configurations",
+        "fields": [
+          {
+            "label": "Endpoints",
+            "path": "properties.ipConfigurations",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Private IP",
+                "path": "privateIpAddress",
+                "type": "copyable"
+              },
+              {
+                "label": "Allocation",
+                "path": "privateIpAllocationMethod",
+                "type": "text"
+              },
+              {
+                "label": "Subnet ID",
+                "path": "subnet.id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.eventgrid/systemtopics": {
+    "title": "Event Grid System Topic",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning",
+              "Creating": "warning"
+            }
+          },
+          {
+            "label": "Topic type",
+            "path": "properties.topicType",
+            "type": "badge"
+          },
+          {
+            "label": "Source resource",
+            "path": "properties.source",
+            "type": "copyable"
+          },
+          {
+            "label": "Metric resource ID",
+            "path": "properties.metricResourceId",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.containerinstance/containergroups": {
+    "title": "Container Instance Group",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General & runtime",
+        "fields": [
+          {
+            "label": "Instance state",
+            "path": "properties.instanceView.state",
+            "type": "badge",
+            "badgeMap": {
+              "Running": "success",
+              "Succeeded": "success",
+              "Stopped": "neutral",
+              "Pending": "warning",
+              "Failed": "danger"
+            }
+          },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Creating": "warning",
+              "Updating": "warning"
+            }
+          },
+          {
+            "label": "OS type",
+            "path": "properties.osType",
+            "type": "text"
+          },
+          {
+            "label": "SKU",
+            "path": "properties.sku",
+            "type": "text"
+          },
+          {
+            "label": "Restart policy",
+            "path": "properties.restartPolicy",
+            "type": "text"
+          },
+          {
+            "label": "IP address",
+            "path": "properties.ipAddress.ip",
+            "type": "copyable"
+          },
+          {
+            "label": "FQDN",
+            "path": "properties.ipAddress.fqdn",
+            "type": "copyable"
+          }
+        ]
+      },
+      {
+        "title": "Containers",
+        "fields": [
+          {
+            "label": "Container instances",
+            "path": "properties.containers",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "State",
+                "path": "properties.instanceView.currentState.state",
+                "type": "badge",
+                "badgeMap": {
+                  "Running": "success",
+                  "Terminated": "neutral",
+                  "Waiting": "warning"
+                }
+              },
+              {
+                "label": "Image",
+                "path": "properties.image",
+                "type": "copyable"
+              },
+              {
+                "label": "CPU",
+                "path": "properties.resources.requests.cpu",
+                "type": "number"
+              },
+              {
+                "label": "Memory (GB)",
+                "path": "properties.resources.requests.memoryInGB",
+                "type": "number"
+              },
+              {
+                "label": "Restarts",
+                "path": "properties.instanceView.restartCount",
+                "type": "number"
+              },
+              {
+                "label": "Status detail",
+                "path": "properties.instanceView.currentState.detailStatus",
+                "type": "text"
+              },
+              {
+                "label": "Finished",
+                "path": "properties.instanceView.currentState.finishTime",
+                "type": "date"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.datafactory/factories": {
+    "title": "Azure Data Factory",
+    "sections": [
+      {
+        "title": "General & security",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning",
+              "Creating": "warning"
+            }
+          },
+          {
+            "label": "Public network access",
+            "path": "properties.publicNetworkAccess",
+            "type": "badge",
+            "badgeMap": {
+              "Disabled": "success",
+              "Enabled": "warning"
+            }
+          },
+          {
+            "label": "Factory version",
+            "path": "properties.version",
+            "type": "text"
+          },
+          {
+            "label": "Trust mode claim for MI",
+            "path": "properties.trustModeClaimForMi.value",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "Created",
+            "path": "properties.createTime",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "title": "Factory statistics & Git",
+        "fields": [
+          {
+            "label": "Total resource count",
+            "path": "properties.factoryStatistics.totalResourceCount",
+            "type": "number"
+          },
+          {
+            "label": "Factory size (GB units)",
+            "path": "properties.factoryStatistics.factorySizeInGbUnits",
+            "type": "number"
+          },
+          {
+            "label": "Git repository type",
+            "path": "properties.repoConfiguration.type",
+            "type": "text"
+          },
+          {
+            "label": "Git repository",
+            "path": "properties.repoConfiguration.repositoryName",
+            "type": "copyable"
+          },
+          {
+            "label": "Collaboration branch",
+            "path": "properties.repoConfiguration.collaborationBranch",
+            "type": "text"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.dataprotection/backupvaults": {
+    "title": "Backup Vault",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General & redundancy",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning",
+              "Creating": "warning"
+            }
+          },
+          {
+            "label": "BCDR security level",
+            "path": "properties.bcdrSecurityLevel",
+            "type": "badge",
+            "badgeMap": {
+              "Excellent": "success",
+              "Good": "success",
+              "Fair": "warning",
+              "Poor": "danger"
+            }
+          },
+          {
+            "label": "Cross-region restore",
+            "path": "properties.featureSettings.crossRegionRestoreSettings.state",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "Cross-subscription restore",
+            "path": "properties.featureSettings.crossSubscriptionRestoreSettings.state",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "Job failure alerts",
+            "path": "properties.monitoringSettings.azureMonitorAlertSettings.alertsForAllJobFailures",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "warning"
+            }
+          },
+          {
+            "label": "Replicated regions",
+            "path": "properties.replicatedRegions",
+            "type": "list"
+          },
+          {
+            "label": "Storage settings",
+            "path": "properties.storageSettings",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Datastore type",
+                "path": "datastoreType",
+                "type": "text"
+              },
+              {
+                "label": "Redundancy",
+                "path": "type",
+                "type": "badge"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Data protection & immutability",
+        "fields": [
+          {
+            "label": "Soft delete",
+            "path": "properties.securitySettings.softDeleteSettings.state",
+            "type": "badge",
+            "badgeMap": {
+              "On": "success",
+              "AlwaysOn": "success",
+              "Off": "danger"
+            }
+          },
+          {
+            "label": "Soft delete retention (days)",
+            "path": "properties.securitySettings.softDeleteSettings.retentionDurationInDays",
+            "type": "number"
+          },
+          {
+            "label": "Immutability",
+            "path": "properties.securitySettings.immutabilitySettings.state",
+            "type": "badge",
+            "badgeMap": {
+              "Locked": "success",
+              "Unlocked": "warning",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "Protected by Resource Guard",
+            "path": "properties.isVaultProtectedByResourceGuard",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "title": "Encryption (CMK)",
+        "fields": [
+          {
+            "label": "CMK encryption",
+            "path": "properties.securitySettings.encryptionSettings.state",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "Infrastructure encryption",
+            "path": "properties.securitySettings.encryptionSettings.infrastructureEncryption",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "Key Vault key URI",
+            "path": "properties.securitySettings.encryptionSettings.keyVaultProperties.keyUri",
+            "type": "copyable"
+          },
+          {
+            "label": "Identity type",
+            "path": "properties.securitySettings.encryptionSettings.kekIdentity.identityType",
+            "type": "text"
+          },
+          {
+            "label": "Managed identity ID",
+            "path": "properties.securitySettings.encryptionSettings.kekIdentity.identityId",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.dbforpostgresql/flexibleservers": {
+    "title": "Azure Database for PostgreSQL Flexible Server",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "Server & compute",
+        "fields": [
+          {
+            "label": "State",
+            "path": "properties.state",
+            "type": "badge",
+            "badgeMap": {
+              "Ready": "success",
+              "Stopped": "neutral",
+              "Starting": "warning",
+              "Stopping": "warning",
+              "Updating": "warning",
+              "Disabled": "danger"
+            }
+          },
+          {
+            "label": "PostgreSQL version",
+            "path": "properties.version",
+            "type": "badge"
+          },
+          {
+            "label": "Minor version",
+            "path": "properties.minorVersion",
+            "type": "text"
+          },
+          {
+            "label": "SKU",
+            "path": "sku.name",
+            "type": "text"
+          },
+          {
+            "label": "Tier",
+            "path": "sku.tier",
+            "type": "badge"
+          },
+          {
+            "label": "Availability zone",
+            "path": "properties.availabilityZone",
+            "type": "text"
+          },
+          {
+            "label": "FQDN",
+            "path": "properties.fullyQualifiedDomainName",
+            "type": "copyable"
+          },
+          {
+            "label": "Admin login",
+            "path": "properties.administratorLogin",
+            "type": "copyable"
+          }
+        ]
+      },
+      {
+        "title": "Storage, HA & backup",
+        "fields": [
+          {
+            "label": "Storage size (GB)",
+            "path": "properties.storage.storageSizeGB",
+            "type": "number"
+          },
+          {
+            "label": "Storage type / tier",
+            "path": "properties.storage.type",
+            "type": "text"
+          },
+          {
+            "label": "IOPS",
+            "path": "properties.storage.iops",
+            "type": "number"
+          },
+          {
+            "label": "Auto-grow",
+            "path": "properties.storage.autoGrow",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "High availability",
+            "path": "properties.highAvailability.state",
+            "type": "badge",
+            "badgeMap": {
+              "Healthy": "success",
+              "Enabled": "success",
+              "NotEnabled": "neutral",
+              "FailingOver": "warning"
+            }
+          },
+          {
+            "label": "Replication role",
+            "path": "properties.replicationRole",
+            "type": "text"
+          },
+          {
+            "label": "Backup retention (days)",
+            "path": "properties.backup.backupRetentionDays",
+            "type": "number"
+          },
+          {
+            "label": "Geo-redundant backup",
+            "path": "properties.backup.geoRedundantBackup",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "Earliest restore point",
+            "path": "properties.backup.earliestRestoreDate",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "title": "Security & networking",
+        "fields": [
+          {
+            "label": "Public network access",
+            "path": "properties.network.publicNetworkAccess",
+            "type": "badge",
+            "badgeMap": {
+              "Disabled": "success",
+              "Enabled": "warning"
+            }
+          },
+          {
+            "label": "Entra ID auth",
+            "path": "properties.authConfig.activeDirectoryAuth",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "Password auth",
+            "path": "properties.authConfig.passwordAuth",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "neutral",
+              "Disabled": "success"
+            }
+          },
+          {
+            "label": "Encryption",
+            "path": "properties.dataEncryption.type",
+            "type": "text"
+          },
+          {
+            "label": "Private endpoint connections",
+            "path": "properties.privateEndpointConnections",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Status",
+                "path": "properties.privateLinkServiceConnectionState.status",
+                "type": "badge",
+                "badgeMap": {
+                  "Approved": "success",
+                  "Pending": "warning",
+                  "Rejected": "danger",
+                  "Disconnected": "danger"
+                }
+              },
+              {
+                "label": "Private endpoint ID",
+                "path": "properties.privateEndpoint.id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.databricks/workspaces": {
+    "title": "Azure Databricks Workspace",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "Workspace & compute",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Creating": "warning",
+              "Updating": "warning",
+              "Deleting": "warning"
+            }
+          },
+          {
+            "label": "Pricing tier",
+            "path": "sku.name",
+            "type": "badge",
+            "badgeMap": {
+              "premium": "success",
+              "standard": "neutral",
+              "trial": "warning"
+            }
+          },
+          {
+            "label": "Workspace URL",
+            "path": "properties.workspaceUrl",
+            "type": "copyable"
+          },
+          {
+            "label": "Workspace ID",
+            "path": "properties.workspaceId",
+            "type": "copyable"
+          },
+          {
+            "label": "Compute mode",
+            "path": "properties.computeMode",
+            "type": "text"
+          },
+          {
+            "label": "Unity Catalog enabled",
+            "path": "properties.isUcEnabled",
+            "type": "boolean"
+          },
+          {
+            "label": "Managed resource group",
+            "path": "properties.managedResourceGroupId",
+            "type": "copyable"
+          },
+          {
+            "label": "Access connector ID",
+            "path": "properties.accessConnector.id",
+            "type": "copyable"
+          },
+          {
+            "label": "Created",
+            "path": "properties.createdDateTime",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "title": "VNet injection & networking",
+        "fields": [
+          {
+            "label": "Public network access",
+            "path": "properties.publicNetworkAccess",
+            "type": "badge",
+            "badgeMap": {
+              "Disabled": "success",
+              "Enabled": "warning"
+            }
+          },
+          {
+            "label": "No public IP (NPIP)",
+            "path": "properties.parameters.enableNoPublicIp.value",
+            "type": "boolean"
+          },
+          {
+            "label": "Default storage firewall",
+            "path": "properties.defaultStorageFirewall",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "warning"
+            }
+          },
+          {
+            "label": "Required NSG rules",
+            "path": "properties.requiredNsgRules",
+            "type": "text"
+          },
+          {
+            "label": "Custom virtual network",
+            "path": "properties.parameters.customVirtualNetworkId.value",
+            "type": "copyable"
+          },
+          {
+            "label": "Private subnet",
+            "path": "properties.parameters.customPrivateSubnetName.value",
+            "type": "copyable"
+          },
+          {
+            "label": "Public subnet",
+            "path": "properties.parameters.customPublicSubnetName.value",
+            "type": "copyable"
+          },
+          {
+            "label": "Private endpoint connections",
+            "path": "properties.privateEndpointConnections",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Status",
+                "path": "properties.privateLinkServiceConnectionState.status",
+                "type": "badge",
+                "badgeMap": {
+                  "Approved": "success",
+                  "Pending": "warning",
+                  "Rejected": "danger",
+                  "Disconnected": "danger"
+                }
+              },
+              {
+                "label": "Private endpoint ID",
+                "path": "properties.privateEndpoint.id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Root storage & CMK encryption",
+        "fields": [
+          {
+            "label": "DBFS storage account",
+            "path": "properties.parameters.storageAccountName.value",
+            "type": "copyable"
+          },
+          {
+            "label": "DBFS storage SKU",
+            "path": "properties.parameters.storageAccountSkuName.value",
+            "type": "text"
+          },
+          {
+            "label": "Key source",
+            "path": "properties.parameters.encryption.value.keySource",
+            "type": "text"
+          },
+          {
+            "label": "Key Vault URI",
+            "path": "properties.parameters.encryption.value.keyvaulturi",
+            "type": "copyable"
+          },
+          {
+            "label": "Key name",
+            "path": "properties.parameters.encryption.value.KeyName",
+            "type": "copyable"
+          },
+          {
+            "label": "Infrastructure encryption",
+            "path": "properties.parameters.requireInfrastructureEncryption.value",
+            "type": "boolean"
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.network/serviceendpointpolicies": {
+    "title": "Service Endpoint Policy",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning",
+              "Deleting": "warning"
+            }
+          },
+          {
+            "label": "Resource GUID",
+            "path": "properties.resourceGuid",
+            "type": "copyable"
+          }
+        ]
+      },
+      {
+        "title": "Policy definitions",
+        "fields": [
+          {
+            "label": "Definitions",
+            "path": "properties.serviceEndpointPolicyDefinitions",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Service",
+                "path": "properties.service",
+                "type": "badge"
+              },
+              {
+                "label": "Allowed service resources",
+                "path": "properties.serviceResources",
+                "type": "list"
+              },
+              {
+                "label": "Description",
+                "path": "properties.description",
+                "type": "text"
+              },
+              {
+                "label": "State",
+                "path": "properties.provisioningState",
+                "type": "badge",
+                "badgeMap": {
+                  "Succeeded": "success",
+                  "Failed": "danger",
+                  "Updating": "warning"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Associated subnets",
+        "fields": [
+          {
+            "label": "Subnets",
+            "path": "properties.subnets",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Subnet ID",
+                "path": "id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.compute/virtualmachinescalesets": {
+    "title": "Virtual Machine Scale Set",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "Scale set & compute",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Creating": "warning",
+              "Updating": "warning",
+              "Deleting": "warning"
+            }
+          },
+          {
+            "label": "VM size",
+            "path": "sku.name",
+            "type": "badge"
+          },
+          {
+            "label": "Tier",
+            "path": "sku.tier",
+            "type": "text"
+          },
+          {
+            "label": "Instance capacity",
+            "path": "sku.capacity",
+            "type": "number"
+          },
+          {
+            "label": "Orchestration mode",
+            "path": "properties.orchestrationMode",
+            "type": "text"
+          },
+          {
+            "label": "Upgrade policy",
+            "path": "properties.upgradePolicy.mode",
+            "type": "text"
+          },
+          {
+            "label": "Overprovision",
+            "path": "properties.overprovision",
+            "type": "boolean"
+          },
+          {
+            "label": "Single placement group",
+            "path": "properties.singlePlacementGroup",
+            "type": "boolean"
+          },
+          {
+            "label": "Fault domains",
+            "path": "properties.platformFaultDomainCount",
+            "type": "number"
+          },
+          {
+            "label": "Unique ID",
+            "path": "properties.uniqueId",
+            "type": "copyable"
+          },
+          {
+            "label": "Created",
+            "path": "properties.timeCreated",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "title": "OS & storage profile",
+        "fields": [
+          {
+            "label": "OS type",
+            "path": "properties.virtualMachineProfile.storageProfile.osDisk.osType",
+            "type": "text"
+          },
+          {
+            "label": "Computer name prefix",
+            "path": "properties.virtualMachineProfile.osProfile.computerNamePrefix",
+            "type": "copyable"
+          },
+          {
+            "label": "Admin username",
+            "path": "properties.virtualMachineProfile.osProfile.adminUsername",
+            "type": "copyable"
+          },
+          {
+            "label": "OS disk size (GB)",
+            "path": "properties.virtualMachineProfile.storageProfile.osDisk.diskSizeGB",
+            "type": "number"
+          },
+          {
+            "label": "OS disk storage",
+            "path": "properties.virtualMachineProfile.storageProfile.osDisk.managedDisk.storageAccountType",
+            "type": "text"
+          },
+          {
+            "label": "OS disk caching",
+            "path": "properties.virtualMachineProfile.storageProfile.osDisk.caching",
+            "type": "text"
+          },
+          {
+            "label": "Image reference ID",
+            "path": "properties.virtualMachineProfile.storageProfile.imageReference.id",
+            "type": "copyable"
+          },
+          {
+            "label": "Image publisher",
+            "path": "properties.virtualMachineProfile.storageProfile.imageReference.publisher",
+            "type": "text"
+          },
+          {
+            "label": "Image offer",
+            "path": "properties.virtualMachineProfile.storageProfile.imageReference.offer",
+            "type": "text"
+          },
+          {
+            "label": "Image SKU",
+            "path": "properties.virtualMachineProfile.storageProfile.imageReference.sku",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "title": "Networking & extensions",
+        "fields": [
+          {
+            "label": "Network interfaces",
+            "path": "properties.virtualMachineProfile.networkProfile.networkInterfaceConfigurations",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Primary",
+                "path": "properties.primary",
+                "type": "boolean"
+              },
+              {
+                "label": "Accelerated networking",
+                "path": "properties.enableAcceleratedNetworking",
+                "type": "boolean"
+              },
+              {
+                "label": "Primary subnet ID",
+                "path": "properties.ipConfigurations.0.properties.subnet.id",
+                "type": "copyable"
+              },
+              {
+                "label": "NSG ID",
+                "path": "properties.networkSecurityGroup.id",
+                "type": "copyable"
+              }
+            ]
+          },
+          {
+            "label": "VM extensions",
+            "path": "properties.virtualMachineProfile.extensionProfile.extensions",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Publisher",
+                "path": "properties.publisher",
+                "type": "text"
+              },
+              {
+                "label": "Type",
+                "path": "properties.type",
+                "type": "text"
+              },
+              {
+                "label": "Version",
+                "path": "properties.typeHandlerVersion",
+                "type": "text"
+              },
+              {
+                "label": "Auto-upgrade minor",
+                "path": "properties.autoUpgradeMinorVersion",
+                "type": "boolean"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.network/loadbalancers": {
+    "title": "Load Balancer",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning",
+              "Deleting": "warning"
+            }
+          },
+          {
+            "label": "SKU",
+            "path": "sku.name",
+            "type": "badge",
+            "badgeMap": {
+              "Standard": "success",
+              "Basic": "neutral",
+              "Gateway": "neutral"
+            }
+          },
+          {
+            "label": "Tier",
+            "path": "sku.tier",
+            "type": "text"
+          },
+          {
+            "label": "Resource GUID",
+            "path": "properties.resourceGuid",
+            "type": "copyable"
+          }
+        ]
+      },
+      {
+        "title": "Frontend IP configurations",
+        "fields": [
+          {
+            "label": "Frontends",
+            "path": "properties.frontendIPConfigurations",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Private IP",
+                "path": "properties.privateIPAddress",
+                "type": "copyable"
+              },
+              {
+                "label": "Allocation",
+                "path": "properties.privateIPAllocationMethod",
+                "type": "text"
+              },
+              {
+                "label": "Zones",
+                "path": "zones",
+                "type": "list"
+              },
+              {
+                "label": "Subnet ID",
+                "path": "properties.subnet.id",
+                "type": "copyable"
+              },
+              {
+                "label": "Public IP ID",
+                "path": "properties.publicIPAddress.id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Load balancing rules & health probes",
+        "fields": [
+          {
+            "label": "Load balancing rules",
+            "path": "properties.loadBalancingRules",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Protocol",
+                "path": "properties.protocol",
+                "type": "badge"
+              },
+              {
+                "label": "Frontend port",
+                "path": "properties.frontendPort",
+                "type": "number"
+              },
+              {
+                "label": "Backend port",
+                "path": "properties.backendPort",
+                "type": "number"
+              },
+              {
+                "label": "Floating IP",
+                "path": "properties.enableFloatingIP",
+                "type": "boolean"
+              },
+              {
+                "label": "Disable outbound SNAT",
+                "path": "properties.disableOutboundSnat",
+                "type": "boolean"
+              }
+            ]
+          },
+          {
+            "label": "Health probes",
+            "path": "properties.probes",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Protocol",
+                "path": "properties.protocol",
+                "type": "badge"
+              },
+              {
+                "label": "Port",
+                "path": "properties.port",
+                "type": "number"
+              },
+              {
+                "label": "Path",
+                "path": "properties.requestPath",
+                "type": "copyable"
+              },
+              {
+                "label": "Interval (s)",
+                "path": "properties.intervalInSeconds",
+                "type": "number"
+              },
+              {
+                "label": "Threshold",
+                "path": "properties.numberOfProbes",
+                "type": "number"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Backend pools",
+        "fields": [
+          {
+            "label": "Backend address pools",
+            "path": "properties.backendAddressPools",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "State",
+                "path": "properties.provisioningState",
+                "type": "badge",
+                "badgeMap": {
+                  "Succeeded": "success",
+                  "Failed": "danger",
+                  "Updating": "warning"
+                }
+              },
+              {
+                "label": "Pool ID",
+                "path": "id",
+                "type": "copyable"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.recoveryservices/vaults": {
+    "title": "Recovery Services Vault",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General & redundancy",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning",
+              "Creating": "warning"
+            }
+          },
+          {
+            "label": "SKU",
+            "path": "sku.name",
+            "type": "text"
+          },
+          {
+            "label": "BCDR security level",
+            "path": "properties.bcdrSecurityLevel",
+            "type": "badge",
+            "badgeMap": {
+              "Excellent": "success",
+              "Good": "success",
+              "Fair": "warning",
+              "Poor": "danger"
+            }
+          },
+          {
+            "label": "Secure score",
+            "path": "properties.secureScore",
+            "type": "badge",
+            "badgeMap": {
+              "Maximum": "success",
+              "Adequate": "success",
+              "Minimum": "warning",
+              "None": "neutral"
+            }
+          },
+          {
+            "label": "Storage redundancy",
+            "path": "properties.redundancySettings.standardTierStorageRedundancy",
+            "type": "badge"
+          },
+          {
+            "label": "Cross-region restore",
+            "path": "properties.redundancySettings.crossRegionRestore",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "Cross-subscription restore",
+            "path": "properties.restoreSettings.crossSubscriptionRestoreSettings.crossSubscriptionRestoreState",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "Backup storage version",
+            "path": "properties.backupStorageVersion",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "title": "Security & networking",
+        "fields": [
+          {
+            "label": "Public network access",
+            "path": "properties.publicNetworkAccess",
+            "type": "badge",
+            "badgeMap": {
+              "Disabled": "success",
+              "Enabled": "warning"
+            }
+          },
+          {
+            "label": "Private endpoint (Backup)",
+            "path": "properties.privateEndpointStateForBackup",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "None": "neutral"
+            }
+          },
+          {
+            "label": "Private endpoint (Site Recovery)",
+            "path": "properties.privateEndpointStateForSiteRecovery",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "None": "neutral"
+            }
+          },
+          {
+            "label": "Soft delete",
+            "path": "properties.securitySettings.softDeleteSettings.softDeleteState",
+            "type": "badge",
+            "badgeMap": {
+              "AlwaysON": "success",
+              "On": "success",
+              "Off": "danger"
+            }
+          },
+          {
+            "label": "Soft delete retention (days)",
+            "path": "properties.securitySettings.softDeleteSettings.softDeleteRetentionPeriodInDays",
+            "type": "number"
+          },
+          {
+            "label": "Enhanced security",
+            "path": "properties.securitySettings.softDeleteSettings.enhancedSecurityState",
+            "type": "badge",
+            "badgeMap": {
+              "AlwaysON": "success",
+              "On": "success",
+              "Off": "danger"
+            }
+          },
+          {
+            "label": "Multi-user authorization",
+            "path": "properties.securitySettings.multiUserAuthorization",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          },
+          {
+            "label": "Malware scan",
+            "path": "properties.securitySettings.sourceScanConfiguration.state",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "neutral"
+            }
+          }
+        ]
+      }
+    ]
+  },
+
+  "microsoft.search/searchservices": {
+    "title": "Azure AI Search",
+    "sections": [
+      {
+        "title": "Service & scale",
+        "fields": [
+          {
+            "label": "Status",
+            "path": "properties.status",
+            "type": "badge",
+            "badgeMap": {
+              "running": "success",
+              "provisioning": "warning",
+              "updating": "warning",
+              "stopped": "neutral",
+              "failed": "danger",
+              "degraded": "warning"
+            }
+          },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "succeeded": "success",
+              "failed": "danger",
+              "provisioning": "warning"
+            }
+          },
+          {
+            "label": "SKU",
+            "path": "sku.name",
+            "type": "badge"
+          },
+          {
+            "label": "Replicas",
+            "path": "properties.replicaCount",
+            "type": "number"
+          },
+          {
+            "label": "Partitions",
+            "path": "properties.partitionCount",
+            "type": "number"
+          },
+          {
+            "label": "Hosting mode",
+            "path": "properties.hostingMode",
+            "type": "text"
+          },
+          {
+            "label": "Semantic search",
+            "path": "properties.semanticSearch",
+            "type": "badge",
+            "badgeMap": {
+              "free": "success",
+              "standard": "success",
+              "disabled": "neutral"
+            }
+          }
+        ]
+      },
+      {
+        "title": "Security & network",
+        "fields": [
+          {
+            "label": "Public network access",
+            "path": "properties.publicNetworkAccess",
+            "type": "badge",
+            "badgeMap": {
+              "Disabled": "success",
+              "Enabled": "warning",
+              "selectedNetworks": "warning"
+            }
+          },
+          {
+            "label": "Network bypass",
+            "path": "properties.networkRuleSet.bypass",
+            "type": "text"
+          },
+          {
+            "label": "Disable local auth (API keys)",
+            "path": "properties.disableLocalAuth",
+            "type": "boolean"
+          },
+          {
+            "label": "AAD auth failure mode",
+            "path": "properties.authOptions.aadOrApiKey.aadAuthFailureMode",
+            "type": "text"
+          },
+          {
+            "label": "CMK enforcement",
+            "path": "properties.encryptionWithCmk.enforcement",
+            "type": "text"
+          },
+          {
+            "label": "CMK compliance",
+            "path": "properties.encryptionWithCmk.encryptionComplianceStatus",
+            "type": "badge",
+            "badgeMap": {
+              "Compliant": "success",
+              "NonCompliant": "danger"
+            }
+          }
+        ]
+      }
+    ]
   }
+
 }
