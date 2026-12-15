@@ -1,0 +1,236 @@
+:host {
+  display: block;
+  color: #0f172a;
+}
+
+.builder {
+  padding: 1rem;
+}
+
+.toolbar,
+.panel-heading,
+.section-heading,
+.field-heading,
+.sub-heading,
+.actions,
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.toolbar {
+  margin-bottom: 1rem;
+}
+
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.toolbar p,
+.panel-heading p {
+  margin-top: 0.25rem;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.actions {
+  flex-wrap: wrap;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) minmax(420px, 1.4fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.panel,
+.section-card,
+.field-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.panel {
+  min-width: 0;
+  padding: 1rem;
+}
+
+.panel-heading {
+  margin-bottom: 1rem;
+}
+
+label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.4rem;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+}
+
+.search,
+.title-input {
+  margin-bottom: 0.75rem;
+}
+
+.candidate-list {
+  max-height: 65vh;
+  overflow: auto;
+}
+
+.candidate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.candidate-copy {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.candidate code {
+  overflow-wrap: anywhere;
+  color: #334155;
+}
+
+.candidate-copy span {
+  overflow: hidden;
+  color: #64748b;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-card {
+  margin-top: 0.75rem;
+  padding: 0.8rem;
+}
+
+.section-heading {
+  margin-bottom: 0.75rem;
+}
+
+.section-heading label {
+  flex: 1;
+}
+
+.field-card {
+  margin-top: 0.7rem;
+  padding: 0.75rem;
+  background: #f8fafc;
+}
+
+.field-heading {
+  margin-bottom: 0.65rem;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+
+.sub-editor {
+  margin-top: 0.75rem;
+  padding: 0.7rem;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.sub-heading {
+  margin-bottom: 0.5rem;
+}
+
+.badge-row {
+  grid-template-columns: 1fr 1fr auto;
+}
+
+button {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.45rem;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+button.primary {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+.icon-button {
+  min-width: 2rem;
+  padding: 0.35rem;
+}
+
+.danger {
+  color: #b91c1c;
+}
+
+.added {
+  color: #15803d;
+  font-size: 0.8rem;
+}
+
+.empty {
+  padding: 1rem;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 850px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .candidate-list {
+    max-height: 35vh;
+  }
+}
+
+@media (max-width: 560px) {
+  .toolbar,
+  .panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+}

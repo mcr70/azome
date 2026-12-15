@@ -1,0 +1,123 @@
+<main class="builder">
+  <header class="toolbar">
+    <div>
+      <h2>Overview Builder</h2>
+      <p>{{ resource?.type }}</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="quiet" (click)="cancel()">Cancel</button>
+      @if (hasSavedOverride()) {
+        <button type="button" class="quiet" (click)="reset()">Reset to default</button>
+      }
+      <button type="button" class="quiet" (click)="copyJson()">{{ copied ? 'Copied!' : 'Copy JSON' }}</button>
+      <button type="button" class="primary" (click)="save()">Save to browser</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <section class="panel available">
+      <div class="panel-heading">
+        <div>
+          <h3>Available fields from resource</h3>
+          <p>Choose resource values to add to your overview.</p>
+        </div>
+      </div>
+      <label class="search">
+        <span>Filter fields</span>
+        <input type="search" [(ngModel)]="search" placeholder="Search path or sample value">
+      </label>
+      <div class="candidate-list">
+        @for (candidate of candidates; track candidate.path) {
+          <article class="candidate">
+            <div class="candidate-copy">
+              <code>{{ candidate.path }}</code>
+              <span>{{ candidate.sampleValue | json }}</span>
+            </div>
+            @if (hasField(candidate.path)) {
+              <span class="added">Added</span>
+            } @else {
+              <button type="button" class="quiet add" (click)="addField(candidate)">+ Add</button>
+            }
+          </article>
+        } @empty {
+          <p class="empty">No matching fields found.</p>
+        }
+      </div>
+    </section>
+
+    <section class="panel configured">
+      <div class="panel-heading">
+        <div>
+          <h3>Configured sections &amp; fields</h3>
+          <p>Arrange and configure the values shown in the overview.</p>
+        </div>
+        <button type="button" class="quiet" (click)="addSection()">+ Add section</button>
+      </div>
+      <label class="title-input">
+        <span>Overview title</span>
+        <input [(ngModel)]="config.title" aria-label="Overview title">
+      </label>
+      @for (section of config.sections; track $index; let sectionIndex = $index) {
+        <section class="section-card">
+          <div class="section-heading">
+            <label>
+              <span>Section title</span>
+              <input [(ngModel)]="section.title" aria-label="Section title">
+            </label>
+            <div class="row-actions">
+              <button type="button" class="icon-button" (click)="moveSection(sectionIndex, -1)" [disabled]="sectionIndex === 0" aria-label="Move section up">↑</button>
+              <button type="button" class="icon-button" (click)="moveSection(sectionIndex, 1)" [disabled]="sectionIndex === config.sections.length - 1" aria-label="Move section down">↓</button>
+              <button type="button" class="icon-button danger" (click)="removeSection(sectionIndex)" aria-label="Remove section">×</button>
+            </div>
+          </div>
+          @for (field of section.fields; track $index; let fieldIndex = $index) {
+            <article class="field-card">
+              <div class="field-heading">
+                <strong>{{ field.label || 'Field' }}</strong>
+                <div class="row-actions">
+                  <button type="button" class="icon-button" (click)="moveField(section, fieldIndex, -1)" [disabled]="fieldIndex === 0" aria-label="Move field up">↑</button>
+                  <button type="button" class="icon-button" (click)="moveField(section, fieldIndex, 1)" [disabled]="fieldIndex === section.fields.length - 1" aria-label="Move field down">↓</button>
+                  <button type="button" class="icon-button danger" (click)="removeField(section, fieldIndex)" aria-label="Remove field">×</button>
+                </div>
+              </div>
+              <div class="field-grid">
+                <label><span>Label</span><input [(ngModel)]="field.label"></label>
+                <label><span>Path</span><input [(ngModel)]="field.path"></label>
+                <label><span>Type</span><select [(ngModel)]="field.type"><option [ngValue]="undefined">text</option>@for (type of types; track type) { <option [ngValue]="type">{{ type }}</option> }</select></label>
+              </div>
+              @if (field.type === 'boolean') {
+                <div class="field-grid"><label><span>True label</span><input [(ngModel)]="field.trueLabel"></label><label><span>False label</span><input [(ngModel)]="field.falseLabel"></label></div>
+              }
+              @if (field.type === 'link') {
+                <label><span>Link prefix</span><input [(ngModel)]="field.prefix" placeholder="https://"></label>
+              }
+              @if (field.type === 'split-list') {
+                <label><span>Separator</span><input [(ngModel)]="field.separator" placeholder=", "></label>
+              }
+              @if (field.type === 'badge') {
+                <div class="sub-editor">
+                  <div class="sub-heading"><strong>Badge values</strong><button type="button" class="quiet" (click)="addBadgeMap(field)">+ Add value</button></div>
+                  @for (entry of (field.badgeMap | keyvalue); track entry.key) {
+                    <div class="field-grid badge-row"><label><span>Value</span><input [ngModel]="entry.key" (ngModelChange)="renameBadge(field, entry.key, $event)"></label><label><span>Style</span><input [(ngModel)]="field.badgeMap![entry.key]" placeholder="success"></label><button type="button" class="icon-button danger" (click)="removeBadgeMap(field, entry.key)" aria-label="Remove badge value">×</button></div>
+                  }
+                </div>
+              }
+              @if (field.type === 'table') {
+                <div class="sub-editor">
+                  <div class="sub-heading"><strong>Table columns</strong><button type="button" class="quiet" (click)="addColumn(field)">+ Add column</button></div>
+                  @for (column of field.columns ?? []; track $index; let columnIndex = $index) {
+                    <div class="field-grid"><label><span>Label</span><input [(ngModel)]="column.label"></label><label><span>Path</span><input [(ngModel)]="column.path"></label><label><span>Type</span><select [(ngModel)]="column.type"><option value="text">text</option><option value="number">number</option><option value="date">date</option><option value="boolean">boolean</option><option value="badge">badge</option><option value="link">link</option><option value="copyable">copyable</option></select></label><button type="button" class="icon-button danger" (click)="removeColumn(field, columnIndex)" aria-label="Remove column">×</button></div>
+                  }
+                </div>
+              }
+            </article>
+          } @empty {
+            <p class="empty section-empty">Add fields from the available fields list.</p>
+          }
+        </section>
+      } @empty {
+        <div class="empty configured-empty">No sections yet. Add a section or choose a field to start building.</div>
+      }
+    </section>
+  </div>
+</main>

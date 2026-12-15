@@ -1,4 +1,19 @@
-<div class="resource-detail-table-wrapper generic-overview">
+@if (isEditing) {
+  <div class="overview-builder-backdrop" (click)="isEditing = false">
+    <section class="overview-builder-dialog" role="dialog" aria-modal="true" aria-label="Overview Builder" (click)="$event.stopPropagation()">
+      <app-overview-builder
+        [resource]="resource"
+        [initialConfig]="config"
+        (saved)="onConfigSaved($event)"
+        (cancelled)="isEditing = false">
+      </app-overview-builder>
+    </section>
+  </div>
+} @else if (config) {
+  <div class="overview-actions">
+    <button type="button" class="edit-overview" (click)="isEditing = true">Edit overview</button>
+  </div>
+  <div class="resource-detail-table-wrapper generic-overview">
   @for (section of config.sections; track $index) {
     @if (sectionVisible(section)) {
       @if (section.title) {
@@ -61,4 +76,11 @@
       </table>
     }
   }
-</div>
+  </div>
+} @else {
+  <div class="overview-empty-state">
+    <h3>No overview configured</h3>
+    <p>There is no overview configuration yet for <strong>{{ resource?.type }}</strong>.</p>
+    <button type="button" class="edit-overview" (click)="isEditing = true">Configure overview</button>
+  </div>
+}

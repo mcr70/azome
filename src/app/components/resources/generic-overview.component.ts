@@ -4,17 +4,25 @@ import { LucideCopy, LucideDynamicIcon } from '@lucide/angular';
 import { ResourceOverviewConfig, OverviewField, OverviewSection, OverviewTableColumn } from '@app/models/overview-config.model';
 import { ResourceDetailItem } from '@services/azome/resource-detail.registry';
 import { resolveOverviewPath } from './resolve-overview-path';
+import { OverviewBuilderComponent } from './overview-builder.component';
 
 @Component({
   selector: 'app-generic-overview',
   standalone: true,
-  imports: [CommonModule, LucideDynamicIcon],
+  imports: [CommonModule, LucideDynamicIcon, OverviewBuilderComponent],
   templateUrl: './generic-overview.component.html',
   styleUrl: './generic-overview.component.scss'
 })
 export class GenericOverviewComponent implements ResourceDetailItem {
   @Input() resource: any;
-  @Input({ required: true }) config!: ResourceOverviewConfig;
+  @Input() config: ResourceOverviewConfig | null = null;
+  public isEditing = false;
+
+  /** Applies a saved overview and closes the builder. */
+  public onConfigSaved(config: ResourceOverviewConfig): void {
+    this.config = config;
+    this.isEditing = false;
+  }
   public readonly copyIcon = LucideCopy.icon;
 
   value(field: OverviewField): unknown { return resolveOverviewPath(this.resource, field); }

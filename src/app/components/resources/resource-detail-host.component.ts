@@ -1,7 +1,6 @@
 import { Component, Input, OnChanges, SimpleChanges, Type } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PanelVariant, ResourceDetailItem, ResourceDetailRegistryService } from '@services/azome/resource-detail.registry';
-import { DefaultResourceDetailComponent } from './default-resource-detail.component';
 import { GenericOverviewComponent } from './generic-overview.component';
 import { ResourceOverviewConfigService } from '@services/azome/resource-overview-config.service';
 
@@ -16,7 +15,7 @@ export class ResourceDetailHostComponent implements OnChanges {
   @Input() resource: any;
   @Input() showTabs = true;
   public activeTab: 'overview' | 'json' = 'overview';
-  public currentComponent: Type<ResourceDetailItem> = DefaultResourceDetailComponent;
+  public currentComponent: Type<ResourceDetailItem> = GenericOverviewComponent;
   public componentInputs: { [key: string]: any } = {};
   public hasCustomComponent: boolean = false;
 
@@ -27,8 +26,8 @@ export class ResourceDetailHostComponent implements OnChanges {
     if (changes['resource'] && this.resource) {
       const targetComponent = this.registryService.getComponent(this.resource.type);
       const config = targetComponent ? null : this.overviewConfigService.getConfig(this.resource.type);
-      this.hasCustomComponent = !!targetComponent || !!config;
-      this.currentComponent = targetComponent || (config ? GenericOverviewComponent : DefaultResourceDetailComponent);
+      this.hasCustomComponent = true;
+      this.currentComponent = targetComponent || GenericOverviewComponent;
       this.activeTab = 'overview';
       this.componentInputs = config && !targetComponent
         ? { resource: this.resource, config }
