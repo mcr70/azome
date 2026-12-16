@@ -1,28 +1,50 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ReplaySubject, startWith, switchMap } from 'rxjs';
 import {
   LucideActivity,
   LucideCloudCog,
   LucideDatabase,
   LucideDatabaseZap,
+  LucideFileText,
   LucideFolder,
   LucideGlobe,
   LucideHardDrive,
   LucideIconData,
+  LucideKey,
+  LucideListTree,
   LucideNetwork,
   LucideRadioTower,
   LucideRoute,
   LucideRouter,
+  LucideSearchCode,
   LucideServer,
   LucideShield,
-  LucideWorkflow,
-  LucideDynamicIcon,
   LucideCircleQuestionMark,
-  LucideListTree,
-  LucideSliders,
-  LucideFileText,
-  LucideDatabaseSearch,
-  LucideSearchCode
+  LucideDynamicIcon
 } from '@lucide/angular';
+import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
+
+const ICONS: Record<string, LucideIconData> = {
+  activity: LucideActivity.icon,
+  'cloud-cog': LucideCloudCog.icon,
+  database: LucideDatabase.icon,
+  'database-zap': LucideDatabaseZap.icon,
+  'file-text': LucideFileText.icon,
+  folder: LucideFolder.icon,
+  globe: LucideGlobe.icon,
+  'hard-drive': LucideHardDrive.icon,
+  key: LucideKey.icon,
+  'list-tree': LucideListTree.icon,
+  network: LucideNetwork.icon,
+  'radio-tower': LucideRadioTower.icon,
+  route: LucideRoute.icon,
+  router: LucideRouter.icon,
+  'search-code': LucideSearchCode.icon,
+  server: LucideServer.icon,
+  shield: LucideShield.icon,
+  'circle-question-mark': LucideCircleQuestionMark.icon
+};
 
 @Component({
   selector: 'app-resource-type-icon',
@@ -32,63 +54,52 @@ import {
   styleUrl: './resource-type-icon.component.scss'
 })
 export class ResourceTypeIconComponent {
-  @Input() type = '';
+  private readonly catalog = inject(ResourceCatalogService);
+  private iconName = '';
+  private readonly type$ = new ReplaySubject<string>(1);
+  private readonly catalogEntry = toSignal(
+    this.type$.pipe(
+      startWith(''),
+      switchMap((resourceType) => this.catalog.getEntry(resourceType))
+    ),
+    { initialValue: null }
+  );
+
+  @Input()
+  set type(value: string) {
+    this.iconName = value;
+    this.type$.next(value);
+  }
+
+  get type(): string {
+    return this.iconName;
+  }
+
   @Input() size = 20;
 
   get icon(): LucideIconData {
-    const resourceType = this.type.toLowerCase();
-
-    if (resourceType === 'microsoft.insights/diagnosticsettings') {
-      return LucideListTree.icon;
-    }
-    if (resourceType === 'microsoft.insights/datacollectionrules') {
-      return LucideFileText.icon;
+    const catalogIcon = this.catalogEntry()?.icon;
+    if (catalogIcon && ICONS[catalogIcon]) {
+      return ICONS[catalogIcon];
     }
 
-    if (resourceType === 'microsoft.web/serverfarms') {
-      return LucideCloudCog.icon;
-    }
-    if (resourceType === 'microsoft.web/sites') {
-      return LucideGlobe.icon;
-    }
+    return this.legacyIcon(this.iconName);
+  }
 
-    if (resourceType.includes('resourcegroups') || resourceType === 'resourcegroup') {
+  private legacyIcon(resourceType: string): LucideIconData {
+    const normalized = resourceType.trim().toLowerCase();
+    if (normalized.includes('resourcegroups') || normalized === 'resourcegroup') {
       return LucideFolder.icon;
     }
-    if (resourceType.includes('/subnets') || resourceType === 'subnet') {
+    if (normalized.includes('/subnets') || normalized === 'subnet') {
       return LucideRouter.icon;
     }
-    if (resourceType.includes('networksecuritygroups') || resourceType.includes('keyvault')) {
-      return LucideShield.icon;
-    }
-    if (resourceType.includes('routetables') || resourceType === 'routetable') {
-      return LucideRoute.icon;
-    }
-    if (resourceType.includes('virtualnetworks') || resourceType === 'vnet') {
+    if (normalized === 'vnet') {
       return LucideNetwork.icon;
     }
-    if (resourceType.includes('storageaccounts')) {
-      return LucideHardDrive.icon;
+    if (normalized === 'routetable') {
+      return LucideRoute.icon;
     }
-    if (resourceType.includes('redis') || resourceType.includes('cache')) {
-      return LucideDatabaseZap.icon;
-    }
-    if (resourceType.includes('eventhub') || resourceType.includes('servicebus')) {
-      return LucideRadioTower.icon;
-    }
-    if (resourceType.includes('operationalinsights') || resourceType.includes('workspace')) {
-      return LucideSearchCode.icon;
-    }
-    if (resourceType.includes('/servers')) {
-      return LucideServer.icon;
-    }
-    if (resourceType.includes('documentdb')
-      || resourceType.includes('/databases')
-      || resourceType.includes('postgresql')
-      || resourceType.includes('mysql')) {
-      return LucideDatabase.icon;
-    }
-
     return LucideCircleQuestionMark.icon;
   }
 }

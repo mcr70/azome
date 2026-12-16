@@ -45,7 +45,7 @@ import { ResourceDetailsActionComponent } from '@app/components/resource-card/ac
 import { PerspectiveCategoryComponent } from '../perspective-category.component';
 import { PerspectiveTypeComponent } from '../perspective-type.component';
 
-type MonitoringTab = 'overview' | 'metrics' | 'activity';
+type MonitoringTab = 'overview' | 'metrics' | 'activity' | 'logs';
 
 /**
  * Shell of the Monitoring perspective.
@@ -80,6 +80,7 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
   public readonly searchIcon = LucideSearch.icon;
   public readonly closeIcon = LucideX.icon;
   public kqlWorkspace: { id: string; name: string } | null = null;
+  public kqlTargetResource: SelectedAzureResource | null = null;
   public activeTab: MonitoringTab = 'overview';
   public resources: MonitoringResource[] = [];
   public activityEvents: ActivityLogEvent[] = [];
@@ -342,6 +343,7 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
     const workspaceId = resource.properties?.customerId;
     if (workspaceId) {
       this.kqlWorkspace = { id: workspaceId, name: resource.name };
+      this.kqlTargetResource = this.activeTab === 'logs' ? this.linkedMetricResource : null;
     }
   }
 
@@ -422,8 +424,11 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
       .pipe(
         switchMap((params) => {
           const resourceId = params.get('resourceId');
+          const requestedView = params.get('view');
 
-          if (resourceId) {
+          if (requestedView === 'logs') {
+            this.activeTab = 'logs';
+          } else if (resourceId) {
             this.activeTab = 'metrics';
           }
 
@@ -435,6 +440,9 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
         this.linkedMetricResource = state.resource;
         this.linkedMetricResourceError = state.error;
         this.linkedMetricResourceLoading = state.loading;
+        if (!state.loading && state.resource && this.activeTab === 'logs') {
+          this.kqlTargetResource = state.resource;
+        }
       });
   }
 }
