@@ -4,20 +4,22 @@ import { RouterLink } from '@angular/router';
 
 import { EMPTY, from, Subject } from 'rxjs';
 import { catchError, finalize, mergeMap, takeUntil, tap } from 'rxjs/operators';
+
 import { ResourceGroup, ResourceGroupService } from '@services/azure/resource-group.service';
 import { AzureResource, ResourceGraphService } from '@services/azure/resource-graph.service';
+import { ResourceDetailPanelService } from '@services/azome/resource-detail-panel.service';
+import { ResourceSelectionService } from '@services/azome/resource-selection.service';
+import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
+
 import { ResourceTypeIconComponent } from '@components/resource-card/resource-type-icon.component';
 import { ResourceCardComponent } from '@components/resource-card/resource-card.component';
 import { ResourceGridSelectionComponent } from '@components/resource-grid-selection/resource-grid-selection.component';
-import { ResourceDetailPanelService } from '@services/azome/resource-detail-panel.service';
 import { TextFilterComponent } from '@components/text-filter/text-filter.component';
 import { matchesTextFilter } from '@app/utils/text-filter';
-import { ResourceSelectionService } from '@services/azome/resource-selection.service';
 import { shortResourceTypeName } from '../perspective-utils';
 import { ResourceDetailsActionComponent } from '@app/components/resource-card/actions/resource-details-action.component';
 import { ResourceMetricsActionComponent } from '@app/components/resource-card/actions/resource-metrics-action.component';
-import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
-
+import { ResourceLogsActionComponent } from '@app/components/resource-card/actions/resource-logs-action.component';
 
 /**
  * Expandable resource group list of the Resources perspective.
@@ -36,7 +38,8 @@ import { ResourceCatalogService } from '@services/azome/resource-catalog.service
     ResourceGridSelectionComponent,
     TextFilterComponent,
     ResourceMetricsActionComponent,
-    ResourceDetailsActionComponent
+    ResourceDetailsActionComponent,
+    ResourceLogsActionComponent
 ],
   templateUrl: './resource-group-list.component.html',
   styleUrls: ['../perspective-shared.scss', './resource-group-list.component.scss']

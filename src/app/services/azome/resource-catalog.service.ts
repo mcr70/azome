@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { Observable, map, shareReplay } from 'rxjs';
+import { Injectable, Optional } from '@angular/core';
+import { Observable, map, of, shareReplay } from 'rxjs';
 import {
   ResourceCardAction,
   ResourceCatalogEntry,
@@ -11,8 +11,21 @@ import {
 export class ResourceCatalogService {
   private readonly catalog$: Observable<ResourceCatalogMap>;
 
-  constructor(private readonly http: HttpClient) {
-    this.catalog$ = this.http.get<ResourceCatalogMap>('/config/resource-catalog.json').pipe(
+  constructor(@Optional() private readonly http: HttpClient | null) {
+    const catalog$: Observable<ResourceCatalogMap> = this.http
+      ? this.http.get<ResourceCatalogMap>('/config/resource-catalog.json')
+      : of({
+        '$default': {
+          displayName: null,
+          shortName: null,
+          icon: 'circle-question-mark',
+          category: 'Other',
+          capabilities: { metrics: false, logs: false, browseUrlPath: null, defaultInspectTab: 'overview' },
+          cardActions: ['inspect'],
+          summaryFields: []
+        } as ResourceCatalogEntry
+      } as ResourceCatalogMap);
+    this.catalog$ = catalog$.pipe(
       map((catalog) => this.mergeOverrides(this.normalizeCatalog(catalog))),
       shareReplay(1)
     );

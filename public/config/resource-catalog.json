@@ -15,6 +15,33 @@
         ],
         "summaryFields": []
     },
+    "microsoft.resources/resourcegroups": {
+    "displayName": "Resource Group",
+    "shortName": "Resource Group",
+    "icon": "folder",
+    "category": "Management",
+    "capabilities": {
+        "metrics": false,
+        "logs": false,
+        "browseUrlPath": null,
+        "defaultInspectTab": "overview"
+    },
+    "cardActions": [
+        "inspect"
+    ],
+    "summaryFields": [
+        {
+        "label": "Region",
+        "path": "location",
+        "type": "text"
+        },
+        {
+        "label": "State",
+        "path": "properties.provisioningState",
+        "type": "badge"
+        }
+    ]
+    },
     "microsoft.web/sites": {
         "displayName": "App Service",
         "shortName": "App Service",

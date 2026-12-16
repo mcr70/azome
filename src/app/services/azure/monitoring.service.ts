@@ -3,6 +3,10 @@ import { Observable, map } from 'rxjs';
 import { environment } from '@environments/environment';
 import { ArmApiService } from './arm-api.service';
 import { ResourceGraphApiService } from './resource-graph-api.service';
+import {
+  buildMonitoringCategoryExpression,
+  MONITORING_RESOURCE_DEFINITIONS
+} from '@perspectives/monitoring/monitoring-perspective.definition';
 
 export interface LogAnalyticsWorkspace {
   id: string;
@@ -59,56 +63,17 @@ export class MonitoringService {
   ) {}
 
   getMonitoringResources(): Observable<MonitoringResource[]> {
+    const resourceTypes = MONITORING_RESOURCE_DEFINITIONS
+      .map((definition) => `'${definition.type}'`)
+      .join(',\n          ');
+    const categoryExpression = buildMonitoringCategoryExpression();
     const query = `
       Resources
       | where type in~ (
-          'microsoft.insights/actiongroups',
-          'microsoft.insights/activitylogalerts',
-          'microsoft.alertsmanagement/actionrules',
-          'microsoft.insights/autoscalesettings',
-          'microsoft.insights/components',
-          'microsoft.insights/datacollectionendpoints',
-          'microsoft.insights/datacollectionrules',
-          'microsoft.insights/logprofiles',
-          'microsoft.insights/metricalerts',
-          'microsoft.insights/scheduledqueryrules',
-          'microsoft.insights/smartdetectoralertrules',
-          'microsoft.insights/webtests',
-          'microsoft.insights/workbooks',
-          'microsoft.dashboard/grafana',
-          'microsoft.operationalinsights/dataexports',
-          'microsoft.operationalinsights/savedsearches',
-          'microsoft.operationalinsights/workspaces'
+          ${resourceTypes}
       )
       | project id, name, type, resourceGroup, location, properties
-      | extend category = case(
-          type in~ (
-              'microsoft.insights/actiongroups',
-              'microsoft.insights/activitylogalerts',
-              'microsoft.alertsmanagement/actionrules',
-              'microsoft.insights/metricalerts',
-              'microsoft.insights/scheduledqueryrules',
-              'microsoft.insights/smartdetectoralertrules'
-          ), 'Alerts',
-          type in~ (
-              'microsoft.insights/components',
-              'microsoft.insights/webtests'
-          ), 'Application Insights',
-          type in~ (
-              'microsoft.insights/datacollectionendpoints',
-              'microsoft.insights/datacollectionrules'
-          ), 'Data Collection & Diagnostics',
-          type in~ (
-              'microsoft.insights/logprofiles',
-              'microsoft.operationalinsights/dataexports',
-              'microsoft.operationalinsights/savedsearches',
-              'microsoft.operationalinsights/workspaces'
-          ), 'Logs',
-          type =~ 'microsoft.insights/autoscalesettings', 'Autoscale',
-          type =~ 'microsoft.dashboard/grafana', 'Dashboards',
-          type =~ 'microsoft.insights/workbooks', 'Workbooks',
-          'Other'
-      )
+      | extend category = ${categoryExpression}
       | order by category asc, type asc, name asc
     `;
 

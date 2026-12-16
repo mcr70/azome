@@ -1,7 +1,7 @@
 <a
   class="resource-action"
-  [routerLink]="['/monitoring/logs']"
-  [queryParams]="{ resourceId: resourceId }"
+  [routerLink]="['/monitoring']"
+  [queryParams]="{ view: 'logs', resourceId: resourceId }"
   [attr.aria-label]="computedAriaLabel"
   title="View logs"
   (click)="onClick($event)">

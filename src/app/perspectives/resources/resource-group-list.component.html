@@ -115,6 +115,12 @@
                         [resourceName]="resource.name">
                       </app-resource-metrics-action>
                     }
+                    @if (resourceCatalog.hasCapability(resource.type, 'logs') | async) {
+                      <app-resource-logs-action
+                        [resourceId]="resource.id"
+                        [resourceName]="resource.name">
+                      </app-resource-logs-action>
+                    }
                     <app-resource-details-action
                       [resourceId]="resource.id"
                       [resourceName]="resource.name"
