@@ -1,3 +1,4 @@
+import { AsyncPipe } from '@angular/common';
 import { Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -15,6 +16,7 @@ import { ResourceSelectionService } from '@services/azome/resource-selection.ser
 import { shortResourceTypeName } from '../perspective-utils';
 import { ResourceDetailsActionComponent } from '@app/components/resource-card/actions/resource-details-action.component';
 import { ResourceMetricsActionComponent } from '@app/components/resource-card/actions/resource-metrics-action.component';
+import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
 
 
 /**
@@ -29,10 +31,12 @@ import { ResourceMetricsActionComponent } from '@app/components/resource-card/ac
   standalone: true,
   imports: [
     ResourceTypeIconComponent,
+    AsyncPipe,
     ResourceCardComponent,
     ResourceGridSelectionComponent,
     TextFilterComponent,
-    ResourceMetricsActionComponent, ResourceDetailsActionComponent
+    ResourceMetricsActionComponent,
+    ResourceDetailsActionComponent
 ],
   templateUrl: './resource-group-list.component.html',
   styleUrls: ['../perspective-shared.scss', './resource-group-list.component.scss']
@@ -59,7 +63,8 @@ export class ResourceGroupListComponent implements OnInit, OnDestroy {
     private readonly resourceGroupService: ResourceGroupService,
     private readonly resourceGraphService: ResourceGraphService,
     private readonly panelService: ResourceDetailPanelService,
-    private readonly resourceSelection: ResourceSelectionService
+    private readonly resourceSelection: ResourceSelectionService,
+    public readonly resourceCatalog: ResourceCatalogService
   ) {}
 
   /** Loads the resource groups of the subscription. */

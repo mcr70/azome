@@ -109,10 +109,12 @@
                   [selectable]="true"
                   [iconSize]="18">
                   <ng-container card-actions>
-                    <app-resource-metrics-action
-                      [resourceId]="resource.id"
-                      [resourceName]="resource.name">
-                    </app-resource-metrics-action>                    
+                    @if (resourceCatalog.hasCapability(resource.type, 'metrics') | async) {
+                      <app-resource-metrics-action
+                        [resourceId]="resource.id"
+                        [resourceName]="resource.name">
+                      </app-resource-metrics-action>
+                    }
                     <app-resource-details-action
                       [resourceId]="resource.id"
                       [resourceName]="resource.name"
