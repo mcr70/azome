@@ -1,53 +1,34 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { TextFilterComponent } from '@components/text-filter/text-filter.component';
 import { ResourceSelectionBarComponent } from '@components/resource-selection-bar.component';
-import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
 import { ResourceDetailPaneComponent } from '@components/resources/resource-detail-pane.component';
 import { ResourceCardComponent } from '@components/resource-card/resource-card.component';
 import { DataBrowsePaneComponent } from './data-browse-pane.component';
-import { AzureDataResource, DataResourceCategory } from '@services/azure/data.model';
-import {
-  AzureResourceDetail,
-  ResourceGraphService
-} from '@services/azure/resource-graph.service';
-import {
-  ResourceDetailPanelService,
-  ResourcePanelConfig
-} from '@services/azome/resource-detail-panel.service';
+import { AzureDataResource } from '@services/azure/data.model';
+import { AzureResourceDetail, ResourceGraphService } from '@services/azure/resource-graph.service';
+import { ResourceDetailPanelService, ResourcePanelConfig } from '@services/azome/resource-detail-panel.service';
+import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
+import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
+import { PerspectiveConfig, PerspectiveTabConfig } from '@app/models/perspective-config.model';
 import { matchesTextFilter } from '@app/utils/text-filter';
-import {
-  groupResourcesByCategory,
-  PerspectiveResourceCategoryGroup
-} from '../perspective-resource-groups';
+import { groupResourcesByLevels, PerspectiveGroup } from '../perspective-grouping.util';
 import { selectFloatingPanel, selectPinnedPanels } from '../perspective-utils';
+import { Subject, Subscription, takeUntil } from 'rxjs';
 import { ResourceDetailsActionComponent } from '@app/components/resource-card/actions/resource-details-action.component';
 import { PerspectiveCategoryComponent } from '../perspective-category.component';
 import { PerspectiveTypeComponent } from '../perspective-type.component';
 
-/**
- * Data perspective.
- *
- * Lists the data-plane oriented resources (storage, databases, messaging) by
- * category and provides the data Browse pane for supported resource types.
- */
 @Component({
   selector: 'app-data-perspective',
   standalone: true,
-  imports: [
-    ResourceDetailPaneComponent,
-    ResourceCardComponent,
-    DataBrowsePaneComponent,
-    TextFilterComponent,
-    ResourceSelectionBarComponent,
-    ResourceDetailsActionComponent,
-    PerspectiveCategoryComponent,
-    PerspectiveTypeComponent
-  ],
+  imports: [ResourceDetailPaneComponent, ResourceCardComponent, DataBrowsePaneComponent,
+    TextFilterComponent, ResourceSelectionBarComponent, ResourceDetailsActionComponent,
+    PerspectiveCategoryComponent, PerspectiveTypeComponent],
   templateUrl: './data-perspective.component.html',
   styleUrls: ['../perspective-shared.scss', './data-perspective.component.scss']
 })
 export class DataPerspectiveComponent implements OnInit, OnDestroy {
+  public config: PerspectiveConfig | null = null;
   public resources: AzureDataResource[] = [];
   public loading = false;
   public loadingDetails = false;
@@ -55,213 +36,123 @@ export class DataPerspectiveComponent implements OnInit, OnDestroy {
   public panels: ResourcePanelConfig[] = [];
   public browseResource: AzureResourceDetail | null = null;
   public filterQuery = '';
-
   private readonly destroy$ = new Subject<void>();
+  private resourceRequest?: Subscription;
   private detailRequestId = 0;
+  private readonly labels = new Map<string, string>();
 
   constructor(
     private readonly resourceGraph: ResourceGraphService,
-    private readonly panelService: ResourceDetailPanelService
-  ) {
-  }
+    private readonly panelService: ResourceDetailPanelService,
+    private readonly configService: PerspectiveConfigService,
+    private readonly catalog: ResourceCatalogService
+  ) {}
 
-  /** Loads the data resources and mirrors the shared panel state. */
   public ngOnInit(): void {
-    this.loadResources();
-    this.panelService.panels$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((panels) => this.panels = panels);
+    this.configService.getPerspective('data').pipe(takeUntil(this.destroy$)).subscribe((config) => {
+      this.config = config;
+      this.loadResources();
+    });
+    this.panelService.panels$.pipe(takeUntil(this.destroy$)).subscribe((panels) => this.panels = panels);
   }
 
   public ngOnDestroy(): void {
+    this.resourceRequest?.unsubscribe();
     this.destroy$.next();
     this.destroy$.complete();
   }
 
-  /** Filtered resources grouped into sorted category and type sections. */
-  public get categoryGroups(): PerspectiveResourceCategoryGroup<
-    DataResourceCategory,
-    AzureDataResource
-  >[] {
-    return groupResourcesByCategory(
-      this.filteredResources,
-      (resource) => resource.category,
-      (resource) => resource.type,
-      (type) => this.resourceTypeLabel(type)
-    );
+  public get activeConfig(): PerspectiveTabConfig | undefined {
+    return this.config?.tabs?.[0];
   }
 
-  /** Data resources matching the current text filter. */
   public get filteredResources(): AzureDataResource[] {
-    return this.resources.filter((resource) =>
-      matchesTextFilter(this.filterQuery, resource.resourceGroup, resource.name)
-    );
+    return this.resources.filter((resource) => matchesTextFilter(
+      this.filterQuery, resource.resourceGroup, resource.name, resource.type, resource.category
+    ));
   }
 
-  /** Panels pinned into the side-by-side slots. */
-  public get pinnedPanels(): ResourcePanelConfig[] {
-    return selectPinnedPanels(this.panels);
+  public get categoryGroups(): PerspectiveGroup<AzureDataResource>[] {
+    return groupResourcesByLevels(this.filteredResources, this.activeConfig?.grouping?.levels ?? [],
+      (type) => this.typeLabel(type));
   }
 
-  /** The floating resource details panel, if one is open. */
-  public get floatingPanel(): ResourcePanelConfig | null {
-    return selectFloatingPanel(this.panels);
+  public typeLabel(type: string): string {
+    return this.labels.get(type.toLowerCase()) ?? type.split('/').pop() ?? type;
   }
 
-  /** Loads the data resources of the configured subscription. */
+  public get pinnedPanels(): ResourcePanelConfig[] { return selectPinnedPanels(this.panels); }
+  public get floatingPanel(): ResourcePanelConfig | null { return selectFloatingPanel(this.panels); }
+
+  /** Loads the configured data query and cancels any request still in flight. */
   public loadResources(): void {
+    const query = this.activeConfig?.query?.kql;
+    if (!query) { return; }
+    this.resourceRequest?.unsubscribe();
     this.loading = true;
     this.error = null;
-
-    this.resourceGraph.getDataResources()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (resources) => {
-          this.resources = resources;
-          this.loading = false;
-        },
-        error: (error: unknown) => {
-          console.error('Failed to load data resources:', error);
-          this.error = 'Data resources could not be loaded. Check your subscription access and try again.';
-          this.loading = false;
-        }
-      });
+    this.resourceRequest = this.resourceGraph.executeObjectQuery<AzureDataResource>(query).subscribe({
+      next: (resources) => {
+        this.resources = resources;
+        this.loading = false;
+        this.cacheTypeLabels(resources);
+      },
+      error: (error: unknown) => {
+        console.error('Failed to load data resources:', error);
+        this.error = 'Data resources could not be loaded. Check your subscription access and try again.';
+        this.loading = false;
+      }
+    });
   }
 
-  /**
-   * Opens the resource details panel for a resource. Stale responses are
-   * ignored when the user clicks another card before the first one resolves.
-   *
-   * @param resourceId ARM resource ID of the clicked resource.
-   * @param event Optional click event; prevented to keep the card selection.
-   */
+  /** Opens the resource details panel for a card action. */
   public openResourceDetails(resourceId: string, event?: Event): void {
     event?.preventDefault();
     event?.stopPropagation();
-
     const requestId = ++this.detailRequestId;
     this.loadingDetails = true;
-    this.resourceGraph.getResourceDetails(resourceId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (details) => {
-          if (requestId !== this.detailRequestId) {
-            return;
-          }
-
-          if (details) {
-            this.panelService.openPanel(details);
-          }
-          this.loadingDetails = false;
-        },
-        error: (error: unknown) => {
-          if (requestId !== this.detailRequestId) {
-            return;
-          }
-
-          console.error('Failed to fetch resource details:', error);
-          this.loadingDetails = false;
-        }
-      });
+    this.resourceGraph.getResourceDetails(resourceId).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (details) => {
+        if (requestId !== this.detailRequestId) { return; }
+        if (details) { this.panelService.openPanel(details); }
+        this.loadingDetails = false;
+      },
+      error: (error: unknown) => {
+        if (requestId !== this.detailRequestId) { return; }
+        console.error('Failed to fetch resource details:', error);
+        this.loadingDetails = false;
+      }
+    });
   }
 
-  /**
-   * Opens the resource details panel for a resource.
-   *
-   * @param resourceId ARM resource ID of the selected resource.
-   */
-  public selectResourceById(resourceId: string): void {
-    this.loadingDetails = true;
-
-    this.resourceGraph.getResourceDetails(resourceId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (details) => {
-          if (details) {
-            this.panelService.openPanel(details);
-          }
-          this.loadingDetails = false;
-        },
-        error: (err) => {
-          console.error('Failed to fetch resource details:', err);
-          this.loadingDetails = false;
-        }
-      });
-  }
-
-  /**
-   * Tells whether the Browse pane supports a resource type.
-   *
-   * @param resource Data resource shown on a card.
-   * @returns True for storage accounts and Cosmos DB accounts.
-   */
+  /** Checks whether the resource type has a supported data browser. */
   public isBrowsable(resource: AzureDataResource): boolean {
     const type = resource.type.toLowerCase();
     return type === 'microsoft.storage/storageaccounts'
       || type === 'microsoft.documentdb/databaseaccounts';
   }
 
-  /**
-   * Opens the data Browse pane for a resource.
-   *
-   * @param resource Data resource to browse.
-   * @param event Click event; prevented so the card selection does not change.
-   */
+  /** Loads resource details and opens the existing data Browse pane. */
   public openBrowse(resource: AzureDataResource, event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    this.resourceGraph.getResourceDetails(resource.id)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (details) => {
-          if (details) this.browseResource = details;
-        },
-        error: (error: unknown) => console.error('Failed to open data browser:', error)
+    this.resourceGraph.getResourceDetails(resource.id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (details) => { if (details) { this.browseResource = details; } },
+      error: (error: unknown) => console.error('Failed to open data browser:', error)
+    });
+  }
+
+  public closePanel(panelId: string): void { this.panelService.closePanel(panelId); }
+  public closeBrowse(): void { this.browseResource = null; }
+  public togglePanelPin(panelId: string): void { this.panelService.togglePin(panelId); }
+
+  private cacheTypeLabels(resources: AzureDataResource[]): void {
+    for (const resource of resources) {
+      const type = resource.type.toLowerCase();
+      if (this.labels.has(type)) { continue; }
+      this.catalog.getDisplayName(type).pipe(takeUntil(this.destroy$)).subscribe((label) => {
+        this.labels.set(type, label);
       });
-  }
-
-  /**
-   * Returns the display label for a data resource type.
-   *
-   * @param type Full Azure resource type.
-   * @returns A friendly label, falling back to the last type segment.
-   */
-  public resourceTypeLabel(type: string): string {
-    const labels: Record<string, string> = {
-      'microsoft.storage/storageaccounts': 'Storage accounts',
-      'microsoft.documentdb/databaseaccounts': 'Cosmos DB accounts',
-      'microsoft.dbforpostgresql/flexibleservers': 'PostgreSQL flexible servers',
-      'microsoft.dbformysql/flexibleservers': 'MySQL flexible servers',
-      'microsoft.sql/servers': 'SQL servers',
-      'microsoft.sql/servers/databases': 'SQL databases',
-      'microsoft.cache/redis': 'Redis caches',
-      'microsoft.servicebus/namespaces': 'Service Bus namespaces',
-      'microsoft.eventhub/namespaces': 'Event Hubs namespaces'
-    };
-
-    return labels[type.toLowerCase()] ?? type.split('/').pop() ?? type;
-  }
-
-  /**
-   * Closes a resource details panel.
-   *
-   * @param panelId Identifier of the panel to close.
-   */
-  public closePanel(panelId: string): void {
-    this.panelService.closePanel(panelId);
-  }
-
-  /** Closes the data Browse pane. */
-  public closeBrowse(): void {
-    this.browseResource = null;
-  }
-
-  /**
-   * Changes the pinned state of a resource details panel.
-   *
-   * @param panelId Identifier of the panel to pin or unpin.
-   */
-  public togglePanelPin(panelId: string): void {
-    this.panelService.togglePin(panelId);
+    }
   }
 }

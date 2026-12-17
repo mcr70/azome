@@ -7,72 +7,44 @@
       <div class="perspective-heading">
         <div>
           <p class="eyebrow">Perspective</p>
-          <h1 id="data-title">Data</h1>
-          <p class="description">Data services available in this Azure subscription.</p>
+          <h1 id="data-title">{{ config?.title ?? 'Data' }}</h1>
+          <p class="description">{{ config?.description }}</p>
         </div>
         <div class="perspective-actions">
           <app-resource-selection-bar></app-resource-selection-bar>
-          <button
-            class="refresh-button"
-            type="button"
-            (click)="loadResources()"
-            [disabled]="loading">
+          <button class="refresh-button" type="button" (click)="loadResources()" [disabled]="loading">
             Refresh
           </button>
         </div>
       </div>
-
+      <app-text-filter
+        label="Filter data resources by resource group or name"
+        placeholder="Search terms; prefix a term with ! to exclude it"
+        [query]="filterQuery"
+        (queryChange)="filterQuery = $event">
+      </app-text-filter>
       @if (loading) {
-        <p
-          class="status-message">
-          Loading data resources...
-        </p>
+        <p class="status-message" role="status">Loading data resources...</p>
       }
-
       @if (error) {
-        <div
-          class="error-message"
-          role="alert">
-          <strong>
-            Data resources could not be loaded.
-          </strong>
-          <span>
-            {{ error }}
-          </span>
+        <div class="error-message" role="alert">
+          <strong>Data resources could not be loaded.</strong>
+          <span>{{ error }}</span>
         </div>
       }
-
-      @if (!loading && !error && resources.length > 0) {
-        <app-text-filter
-          label="Filter data resources by resource group or name"
-          placeholder="Search terms; prefix a term with ! to exclude it"
-          [query]="filterQuery"
-          (queryChange)="filterQuery = $event">
-        </app-text-filter>
-      }
-
-      @if (!loading && !error && resources.length === 0) {
-        <div
-          class="empty-state">
-          No supported data resources were found in this subscription.
-        </div>
-      }
-
-      @if (!loading && !error && resources.length > 0 && filteredResources.length === 0) {
-        <div class="empty-state">
-          No data resources match this filter.
-        </div>
-      }
-
-      @for (category of categoryGroups; track category.category) {
-        <app-perspective-category
-          [title]="category.category"
-          kind="Data category"
-          [resourceTypeCount]="category.types.length">
-          @for (typeGroup of category.types; track typeGroup.type) {
-            <app-perspective-type
-              [label]="typeGroup.label"
-              [resources]="typeGroup.resources">
+      @if (!loading && !error) {
+        @if (resources.length === 0) {
+          <div class="empty-state">{{ activeConfig?.emptyStates?.noData }}</div>
+        } @else if (filteredResources.length === 0 || categoryGroups.length === 0) {
+          <div class="empty-state">{{ activeConfig?.emptyStates?.noMatches }}</div>
+        }
+        @for (category of categoryGroups; track category.key) {
+          <app-perspective-category
+            [title]="category.label"
+            [kind]="category.kindLabel"
+            [resourceTypeCount]="category.children.length">
+            @for (typeGroup of category.children; track typeGroup.key) {
+              <app-perspective-type [label]="typeGroup.label" [resources]="typeGroup.resources">
                 @for (resource of typeGroup.resources; track resource.id) {
                   <app-resource-card
                     [type]="resource.type"
@@ -81,7 +53,7 @@
                     [resourceGroup]="resource.resourceGroup"
                     [selectable]="true">
                     <ng-container card-actions>
-                      @if (isBrowsable(resource)) {
+                      @if (activeConfig?.card?.actions?.includes('browse') && isBrowsable(resource)) {
                         <button
                           class="resource-action browse-action"
                           type="button"
@@ -92,35 +64,36 @@
                           <span aria-hidden="true">⌕</span>
                         </button>
                       }
-
-                      <app-resource-details-action
-                        [resourceId]="resource.id"
-                        [resourceName]="resource.name"
-                        (detailsClick)="selectResourceById(resource.id)">
-                      </app-resource-details-action>
+                      @if (activeConfig?.card?.actions?.includes('details')) {
+                        <app-resource-details-action
+                          [resourceId]="resource.id"
+                          [resourceName]="resource.name"
+                          (detailsClick)="openResourceDetails($event.resourceId, $event.event)">
+                        </app-resource-details-action>
+                      }
                     </ng-container>
-                    
                     <ng-container card-metadata>
-                      <span>
-                        {{ resource.resourceGroup }}
-                      </span>
-                      <span>
-                        {{ resource.location || 'Global' }}
-                      </span>
+                      @if (activeConfig?.card?.metadata?.includes('resourceGroup')) {
+                        <span>{{ resource.resourceGroup }}</span>
+                      }
+                      @if (activeConfig?.card?.metadata?.includes('location')) {
+                        <span>{{ resource.location || 'Global' }}</span>
+                      }
+                      @if (activeConfig?.card?.metadata?.includes('type')) {
+                        <span>{{ typeLabel(resource.type) }}</span>
+                      }
                     </ng-container>
                   </app-resource-card>
                 }
-            </app-perspective-type>
-          }
-        </app-perspective-category>
+              </app-perspective-type>
+            }
+          </app-perspective-category>
+        }
       }
     </div>
-
     @if (pinnedPanels.length > 0) {
-      <div
-        class="pinned-panel-slots"
-        aria-label="Pinned resource panels">
-        @for (panel of pinnedPanels; track panel) {
+      <div class="pinned-panel-slots" aria-label="Pinned resource panels">
+        @for (panel of pinnedPanels; track panel.id) {
           <app-resource-detail-pane
             [panel]="panel"
             [pinned]="true"
@@ -131,7 +104,6 @@
       </div>
     }
   </div>
-
   @if (floatingPanel; as panel) {
     <app-resource-detail-pane
       [panel]="panel"
@@ -139,11 +111,7 @@
       (togglePin)="togglePanelPin($event)">
     </app-resource-detail-pane>
   }
-
   @if (browseResource; as resource) {
-    <app-data-browse-pane
-      [resource]="resource"
-      (close)="closeBrowse()">
-    </app-data-browse-pane>
+    <app-data-browse-pane [resource]="resource" (close)="closeBrowse()"></app-data-browse-pane>
   }
 </section>

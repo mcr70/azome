@@ -1,11 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, Subject, throwError } from 'rxjs';
-import { AzureDataResource } from '@services/azure/data.model';
-import {
-  AzureResourceDetail,
-  ResourceGraphService
-} from '@services/azure/resource-graph.service';
+import { Observable, of, Subject, throwError } from 'rxjs';
+import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
+import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
+import { ResourceCatalogEntry } from '@app/models/resource-catalog.model';
 import { ResourceDetailPanelService } from '@services/azome/resource-detail-panel.service';
+import { AzureResourceDetail, ResourceGraphService } from '@services/azure/resource-graph.service';
+import { AzureDataResource } from '@services/azure/data.model';
 import { DataPerspectiveComponent } from './data-perspective.component';
 
 describe('DataPerspectiveComponent', () => {
@@ -14,46 +14,57 @@ describe('DataPerspectiveComponent', () => {
   let graph: jasmine.SpyObj<ResourceGraphService>;
   let panels: jasmine.SpyObj<ResourceDetailPanelService>;
   const storage: AzureDataResource = {
-    id: '/subscriptions/test/resourceGroups/production/providers/Microsoft.Storage/storageAccounts/orders',
-    name: 'orders',
-    resourceGroup: 'production',
-    type: 'Microsoft.Storage/storageAccounts',
-    category: 'Storage'
+    id: 'storage-id', name: 'orders', resourceGroup: 'production', location: '',
+    type: 'Microsoft.Storage/storageAccounts', category: 'Storage'
   };
   const cosmos: AzureDataResource = {
-    id: '/subscriptions/test/resourceGroups/production/providers/Microsoft.DocumentDB/databaseAccounts/catalog',
-    name: 'catalog',
-    resourceGroup: 'production',
-    type: 'Microsoft.DocumentDB/databaseAccounts',
-    category: 'NoSQL'
+    id: 'cosmos-id', name: 'catalog', resourceGroup: 'production', location: 'eastus',
+    type: 'Microsoft.DocumentDB/databaseAccounts', category: 'NoSQL'
   };
   const redis: AzureDataResource = {
-    id: '/subscriptions/test/resourceGroups/production/providers/Microsoft.Cache/Redis/cache',
-    name: 'cache',
-    resourceGroup: 'production',
-    type: 'Microsoft.Cache/redis',
-    category: 'Cache'
+    id: 'redis-id', name: 'cache', resourceGroup: 'production',
+    type: 'Microsoft.Cache/redis', category: 'Cache'
   };
-  const storageDetail: AzureResourceDetail = { ...storage, properties: {} };
+  const detail: AzureResourceDetail = { ...storage, properties: {} };
 
   beforeEach(async () => {
     graph = jasmine.createSpyObj<ResourceGraphService>(
-      'ResourceGraphService',
-      ['getDataResources', 'getResourceDetails']
+      'ResourceGraphService', ['executeObjectQuery', 'getResourceDetails']
     );
-    graph.getDataResources.and.returnValue(of([storage, cosmos, redis]));
-    graph.getResourceDetails.and.returnValue(of(storageDetail));
+    graph.executeObjectQuery.and.returnValue(of([storage, cosmos, redis]));
+    graph.getResourceDetails.and.returnValue(of(detail));
     panels = jasmine.createSpyObj<ResourceDetailPanelService>(
-      'ResourceDetailPanelService',
-      ['openPanel', 'closePanel', 'togglePin'],
-      { panels$: of([]) }
+      'ResourceDetailPanelService', ['openPanel', 'closePanel', 'togglePin'], { panels$: of([]) }
     );
-
+    const configService = jasmine.createSpyObj<PerspectiveConfigService>(
+      'PerspectiveConfigService', ['getPerspective']
+    );
+    configService.getPerspective.and.returnValue(of({
+      id: 'data', title: 'Data services', description: 'Data description',
+      tabs: [{
+        id: 'data', label: 'Data services', kind: 'resource-list', query: { kql: 'data query' },
+        grouping: { levels: [
+          { by: 'resource-field', field: 'category', kindLabel: 'Data category' },
+          { by: 'resource-field', field: 'type', sortBy: 'label' }
+        ] },
+        card: { actions: ['browse', 'details'], metadata: ['resourceGroup', 'location'] },
+        emptyStates: { noData: 'No data resources', noMatches: 'No matching data resources' }
+      }]
+    }));
+    const catalog = jasmine.createSpyObj<ResourceCatalogService>(
+      'ResourceCatalogService', ['getDisplayName', 'getEntry']
+    );
+    catalog.getEntry.and.returnValue(of({ icon: 'circle-question-mark' } as ResourceCatalogEntry));
+    catalog.getDisplayName.and.callFake((type: string) => of(type.toLowerCase().includes('storage')
+      ? 'Storage accounts'
+      : 'Cosmos DB accounts'));
     await TestBed.configureTestingModule({
       imports: [DataPerspectiveComponent],
       providers: [
         { provide: ResourceGraphService, useValue: graph },
-        { provide: ResourceDetailPanelService, useValue: panels }
+        { provide: ResourceDetailPanelService, useValue: panels },
+        { provide: PerspectiveConfigService, useValue: configService },
+        { provide: ResourceCatalogService, useValue: catalog }
       ]
     }).compileComponents();
     fixture = TestBed.createComponent(DataPerspectiveComponent);
@@ -61,64 +72,60 @@ describe('DataPerspectiveComponent', () => {
     fixture.detectChanges();
   });
 
-  it('groups resources into sorted categories with friendly type labels', () => {
-    const groups = component.categoryGroups;
-
-    expect(groups.map((group) => group.category)).toEqual(['Cache', 'NoSQL', 'Storage']);
-    expect(groups[2].types).toEqual([{
-      type: 'microsoft.storage/storageaccounts',
-      label: 'Storage accounts',
-      resources: [storage]
-    }]);
+  it('loads the configured query and groups categories using catalog labels', () => {
+    expect(graph.executeObjectQuery).toHaveBeenCalledWith('data query');
+    expect(component.categoryGroups.map((group) => group.label)).toEqual(['Cache', 'NoSQL', 'Storage']);
+    expect(component.categoryGroups[2].children[0].label).toBe('Storage accounts');
+    expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Data services');
   });
 
-  it('filters resources by resource group and name', () => {
+  it('filters by resource group, name and type', () => {
     component.filterQuery = 'catalog';
     expect(component.filteredResources).toEqual([cosmos]);
-    expect(component.categoryGroups.map((group) => group.category)).toEqual(['NoSQL']);
-
-    component.filterQuery = '';
-    expect(component.filteredResources.length).toBe(3);
+    expect(component.categoryGroups.map((group) => group.label)).toEqual(['NoSQL']);
+    component.filterQuery = 'redis';
+    expect(component.filteredResources).toEqual([redis]);
   });
 
-  it('marks only storage and Cosmos DB accounts as browsable', () => {
+  it('keeps Browse limited to supported types and opens the existing browse pane', () => {
     expect(component.isBrowsable(storage)).toBeTrue();
     expect(component.isBrowsable(cosmos)).toBeTrue();
     expect(component.isBrowsable(redis)).toBeFalse();
-  });
-
-  it('opens and closes the data browser for a resource', () => {
     const event = new Event('click');
+    spyOn(event, 'preventDefault');
+    spyOn(event, 'stopPropagation');
     component.openBrowse(storage, event);
-
     expect(graph.getResourceDetails).toHaveBeenCalledWith(storage.id);
-    expect(component.browseResource).toEqual(storageDetail);
-
+    expect(component.browseResource).toEqual(detail);
+    expect(event.preventDefault).toHaveBeenCalled();
     component.closeBrowse();
     expect(component.browseResource).toBeNull();
   });
 
-  it('opens resource details in a panel and ignores stale responses', () => {
+  it('opens resource details panels and ignores stale responses', () => {
     const firstResponse = new Subject<AzureResourceDetail | null>();
     graph.getResourceDetails.and.returnValue(firstResponse);
     component.openResourceDetails(storage.id);
-
-    // A second click supersedes the first request before it resolves.
     graph.getResourceDetails.and.returnValue(of({ ...cosmos, properties: {} }));
     component.openResourceDetails(cosmos.id);
     expect(panels.openPanel).toHaveBeenCalledTimes(1);
-
-    firstResponse.next(storageDetail);
+    firstResponse.next(detail);
     firstResponse.complete();
     expect(panels.openPanel).toHaveBeenCalledTimes(1);
     expect(component.loadingDetails).toBeFalse();
   });
 
-  it('shows an error when loading data resources fails', () => {
-    spyOn(console, 'error');
-    graph.getDataResources.and.returnValue(throwError(() => new Error('boom')));
+  it('cancels a previous resource query when refreshing and reports errors', () => {
+    let cancelled = 0;
+    graph.executeObjectQuery.and.returnValue(new Observable(() => () => cancelled++));
     component.loadResources();
-
+    const beforeRefresh = cancelled;
+    graph.executeObjectQuery.and.returnValue(new Observable(() => () => cancelled++));
+    component.loadResources();
+    expect(cancelled).toBeGreaterThan(beforeRefresh);
+    spyOn(console, 'error');
+    graph.executeObjectQuery.and.returnValue(throwError(() => new Error('boom')));
+    component.loadResources();
     expect(component.error).toContain('Data resources could not be loaded');
     expect(component.loading).toBeFalse();
     fixture.detectChanges();
