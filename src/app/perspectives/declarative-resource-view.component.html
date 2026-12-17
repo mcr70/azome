@@ -67,24 +67,29 @@
     [selectable]="true">
     <ng-container card-actions>
       @for (action of tab.card?.actions ?? []; track action) {
-        @if (action === 'details') {
+        @if (canRenderAction(action, resource) && action === 'details') {
           <app-resource-details-action
             [resourceId]="resource.id"
             [resourceName]="resource.name"
             (detailsClick)="activateAction('details', resource)">
           </app-resource-details-action>
-        } @else if (action === 'metrics') {
+        } @else if (canRenderAction(action, resource) && action === 'metrics') {
           <app-resource-metrics-action
             [resourceId]="resource.id"
             [resourceName]="resource.name">
           </app-resource-metrics-action>
-        } @else {
+        } @else if (canRenderAction(action, resource)) {
           <button
             class="resource-action"
+            [class.browse-action]="action === 'browse'"
             type="button"
             [attr.aria-label]="'Open ' + action + ' for ' + resource.name"
-            (click)="activateAction(action, resource)">
-            {{ action }}
+            (click)="activateAction(action, resource, $event)">
+            @if (action === 'browse') {
+              <span aria-hidden="true">⌕</span>
+            } @else {
+              {{ action }}
+            }
           </button>
         }
       }

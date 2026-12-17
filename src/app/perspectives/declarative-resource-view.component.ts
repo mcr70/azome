@@ -5,7 +5,7 @@ import { ResourceDetailsActionComponent } from '@app/components/resource-card/ac
 import { ResourceMetricsActionComponent } from '@app/components/resource-card/actions/resource-metrics-action.component';
 import { AzureResource } from '@services/azure/resource-graph.service';
 import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
-import { PerspectiveTabConfig } from '@app/models/perspective-config.model';
+import { PerspectiveCardAction, PerspectiveTabConfig } from '@app/models/perspective-config.model';
 import { matchesTextFilter } from '@app/utils/text-filter';
 import { PerspectiveCategoryComponent } from './perspective-category.component';
 import { PerspectiveTypeComponent } from './perspective-type.component';
@@ -36,10 +36,12 @@ export class DeclarativeResourceViewComponent {
   @Input() public filterQuery = '';
   @Input() public loading = false;
   @Input() public error: string | null = null;
+  @Input() public actionFilter?: (action: PerspectiveCardAction, resource: AzureResource) => boolean;
 
   @Output() public resourceAction = new EventEmitter<{
-    action: 'metrics' | 'logs' | 'browse' | 'details';
+    action: PerspectiveCardAction;
     resource: DeclarativeResource;
+    event?: Event;
   }>();
 
   private readonly labels = new Map<string, string>();
@@ -66,24 +68,33 @@ export class DeclarativeResourceViewComponent {
 
   /** Emits a configured card action for the host perspective to handle. */
   public activateAction(
-    action: 'metrics' | 'logs' | 'browse' | 'details',
-    resource: DeclarativeResource
+    action: PerspectiveCardAction,
+    resource: DeclarativeResource,
+    event?: Event
   ): void {
-    this.resourceAction.emit({ action, resource });
+    event?.preventDefault();
+    event?.stopPropagation();
+    this.resourceAction.emit({ action, resource, event });
+  }
+
+  /** Checks whether the host perspective permits a configured card action. */
+  public canRenderAction(action: PerspectiveCardAction, resource: DeclarativeResource): boolean {
+    return this.actionFilter?.(action, resource) ?? true;
   }
 
   /** Resolves resource type display names and caches them for this view. */
   public typeLabel(type: string, resource: DeclarativeResource): string {
-    const cachedLabel = this.labels.get(type);
+    const cacheKey = type.toLowerCase();
+    const cachedLabel = this.labels.get(cacheKey);
     if (cachedLabel) {
       return cachedLabel;
     }
 
     const fallback = this.specialTypeLabel(resource, type.split('/').pop() ?? type);
+    this.labels.set(cacheKey, fallback);
     this.catalog.getDisplayName(type).subscribe((label) => {
-      this.labels.set(type, this.specialTypeLabel(resource, label || fallback));
+      this.labels.set(cacheKey, this.specialTypeLabel(resource, label || fallback));
     });
-    this.labels.set(type, fallback);
     return fallback;
   }
 

@@ -1,33 +1,34 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { TextFilterComponent } from '@components/text-filter/text-filter.component';
 import { ResourceSelectionBarComponent } from '@components/resource-selection-bar.component';
 import { ResourceDetailPaneComponent } from '@components/resources/resource-detail-pane.component';
-import { ResourceCardComponent } from '@components/resource-card/resource-card.component';
 import { DataBrowsePaneComponent } from './data-browse-pane.component';
 import { AzureDataResource } from '@services/azure/data.model';
-import { AzureResourceDetail, ResourceGraphService } from '@services/azure/resource-graph.service';
+import { AzureResource, AzureResourceDetail, ResourceGraphService } from '@services/azure/resource-graph.service';
 import { ResourceDetailPanelService, ResourcePanelConfig } from '@services/azome/resource-detail-panel.service';
 import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
-import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
-import { PerspectiveConfig, PerspectiveTabConfig } from '@app/models/perspective-config.model';
-import { matchesTextFilter } from '@app/utils/text-filter';
-import { groupResourcesByLevels, PerspectiveGroup } from '../perspective-grouping.util';
+import { PerspectiveCardAction, PerspectiveConfig, PerspectiveTabConfig } from '@app/models/perspective-config.model';
 import { selectFloatingPanel, selectPinnedPanels } from '../perspective-utils';
 import { Subject, Subscription, takeUntil } from 'rxjs';
-import { ResourceDetailsActionComponent } from '@app/components/resource-card/actions/resource-details-action.component';
-import { PerspectiveCategoryComponent } from '../perspective-category.component';
-import { PerspectiveTypeComponent } from '../perspective-type.component';
+import { DeclarativeResourceViewComponent } from '../declarative-resource-view.component';
 
 @Component({
   selector: 'app-data-perspective',
   standalone: true,
-  imports: [ResourceDetailPaneComponent, ResourceCardComponent, DataBrowsePaneComponent,
-    TextFilterComponent, ResourceSelectionBarComponent, ResourceDetailsActionComponent,
-    PerspectiveCategoryComponent, PerspectiveTypeComponent],
+  imports: [
+    ResourceDetailPaneComponent,
+    DataBrowsePaneComponent,
+    TextFilterComponent,
+    ResourceSelectionBarComponent,
+    DeclarativeResourceViewComponent
+  ],
   templateUrl: './data-perspective.component.html',
-  styleUrls: ['../perspective-shared.scss', './data-perspective.component.scss']
+  styleUrls: ['../perspective-shared.scss']
 })
 export class DataPerspectiveComponent implements OnInit, OnDestroy {
+  @ViewChild(DeclarativeResourceViewComponent)
+  private declarativeView?: DeclarativeResourceViewComponent;
+
   public config: PerspectiveConfig | null = null;
   public resources: AzureDataResource[] = [];
   public loading = false;
@@ -39,13 +40,11 @@ export class DataPerspectiveComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   private resourceRequest?: Subscription;
   private detailRequestId = 0;
-  private readonly labels = new Map<string, string>();
 
   constructor(
     private readonly resourceGraph: ResourceGraphService,
     private readonly panelService: ResourceDetailPanelService,
-    private readonly configService: PerspectiveConfigService,
-    private readonly catalog: ResourceCatalogService
+    private readonly configService: PerspectiveConfigService
   ) {}
 
   public ngOnInit(): void {
@@ -66,19 +65,12 @@ export class DataPerspectiveComponent implements OnInit, OnDestroy {
     return this.config?.tabs?.[0];
   }
 
-  public get filteredResources(): AzureDataResource[] {
-    return this.resources.filter((resource) => matchesTextFilter(
-      this.filterQuery, resource.resourceGroup, resource.name, resource.type, resource.category
-    ));
+  public get filteredResources(): DeclarativeResourceViewComponent['filteredResources'] {
+    return this.declarativeView?.filteredResources ?? [];
   }
 
-  public get categoryGroups(): PerspectiveGroup<AzureDataResource>[] {
-    return groupResourcesByLevels(this.filteredResources, this.activeConfig?.grouping?.levels ?? [],
-      (type) => this.typeLabel(type));
-  }
-
-  public typeLabel(type: string): string {
-    return this.labels.get(type.toLowerCase()) ?? type.split('/').pop() ?? type;
+  public get categoryGroups(): DeclarativeResourceViewComponent['groups'] {
+    return this.declarativeView?.groups ?? [];
   }
 
   public get pinnedPanels(): ResourcePanelConfig[] { return selectPinnedPanels(this.panels); }
@@ -95,7 +87,6 @@ export class DataPerspectiveComponent implements OnInit, OnDestroy {
       next: (resources) => {
         this.resources = resources;
         this.loading = false;
-        this.cacheTypeLabels(resources);
       },
       error: (error: unknown) => {
         console.error('Failed to load data resources:', error);
@@ -126,33 +117,43 @@ export class DataPerspectiveComponent implements OnInit, OnDestroy {
   }
 
   /** Checks whether the resource type has a supported data browser. */
-  public isBrowsable(resource: AzureDataResource): boolean {
+  public isBrowsable(resource: AzureResource): boolean {
     const type = resource.type.toLowerCase();
     return type === 'microsoft.storage/storageaccounts'
       || type === 'microsoft.documentdb/databaseaccounts';
   }
 
   /** Loads resource details and opens the existing data Browse pane. */
-  public openBrowse(resource: AzureDataResource, event: Event): void {
-    event.preventDefault();
-    event.stopPropagation();
+  public openBrowse(resource: AzureResource, event?: Event): void {
+    event?.preventDefault();
+    event?.stopPropagation();
     this.resourceGraph.getResourceDetails(resource.id).pipe(takeUntil(this.destroy$)).subscribe({
       next: (details) => { if (details) { this.browseResource = details; } },
       error: (error: unknown) => console.error('Failed to open data browser:', error)
     });
   }
 
+  /** Routes configured card actions to the Data perspective's browse and details flows. */
+  public handleResourceAction(
+    action: PerspectiveCardAction,
+    resource: AzureResource,
+    event?: Event
+  ): void {
+    if (action === 'browse' && this.isBrowsable(resource)) {
+      this.openBrowse(resource, event);
+    } else if (action === 'details') {
+      this.openResourceDetails(resource.id, event);
+    }
+  }
+
+  /** Allows only card actions supported by the Data perspective and selected resource. */
+  public readonly canUseCardAction = (
+    action: PerspectiveCardAction,
+    resource: AzureResource
+  ): boolean => action !== 'browse' || this.isBrowsable(resource);
+
   public closePanel(panelId: string): void { this.panelService.closePanel(panelId); }
   public closeBrowse(): void { this.browseResource = null; }
   public togglePanelPin(panelId: string): void { this.panelService.togglePin(panelId); }
 
-  private cacheTypeLabels(resources: AzureDataResource[]): void {
-    for (const resource of resources) {
-      const type = resource.type.toLowerCase();
-      if (this.labels.has(type)) { continue; }
-      this.catalog.getDisplayName(type).pipe(takeUntil(this.destroy$)).subscribe((label) => {
-        this.labels.set(type, label);
-      });
-    }
-  }
 }
