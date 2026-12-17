@@ -183,6 +183,78 @@
       "details"
     ]
   },
+  "microsoft.network/virtualnetworkgateways": {
+    "displayName": "Virtual Network Gateway",
+    "shortName": "VPN Gateway",
+    "icon": "router",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/localnetworkgateways": {
+    "displayName": "Local Network Gateway",
+    "shortName": "Local Gateway",
+    "icon": "router",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/loadbalancers": {
+    "displayName": "Load Balancer",
+    "shortName": "Load Balancer",
+    "icon": "router",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/applicationgateways": {
+    "displayName": "Application Gateway",
+    "shortName": "App Gateway",
+    "icon": "network",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/frontdoors": {
+    "displayName": "Front Door",
+    "shortName": "Front Door",
+    "icon": "globe",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/privateendpoints": {
+    "displayName": "Private Endpoint",
+    "shortName": "Private Endpoint",
+    "icon": "shield",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/privatednszones": {
+    "displayName": "Private DNS Zone",
+    "shortName": "Private DNS",
+    "icon": "globe",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/natgateways": {
+    "displayName": "NAT Gateway",
+    "shortName": "NAT Gateway",
+    "icon": "router",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/publicipaddresses": {
+    "displayName": "Public IP Address",
+    "shortName": "Public IP",
+    "icon": "globe",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
   "microsoft.network/routetables": {
     "displayName": "Route Table",
     "shortName": "Route Table",

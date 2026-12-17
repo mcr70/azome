@@ -26,6 +26,16 @@ import {
 import { ResourceNsgActionComponent } from '@app/components/resource-card/actions/resource-nsg-action.component';
 import { ResourceSubnetActionComponent } from '@app/components/resource-card/actions/resource-subnet-action.component';
 import { ResourceRouteTableActionComponent } from '@app/components/resource-card/actions/resource-route-table-action.component';
+import { ResourceDetailsActionComponent } from '@app/components/resource-card/actions/resource-details-action.component';
+import { PerspectiveConfig, PerspectiveTabConfig } from '@app/models/perspective-config.model';
+import { AzureResource } from '@services/azure/resource-graph.service';
+import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
+import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
+import { PerspectiveGroup, groupResourcesByLevels } from '../perspective-grouping.util';
+import { PerspectiveCategoryComponent } from '../perspective-category.component';
+import { PerspectiveTypeComponent } from '../perspective-type.component';
+
+type NetworkingResource = AzureResource & { category?: string };
 
 /**
  * Networking perspective.
@@ -46,36 +56,119 @@ import { ResourceRouteTableActionComponent } from '@app/components/resource-card
     TextFilterComponent,
     ResourceSelectionBarComponent,
     ResourceNsgActionComponent,
-    ResourceRouteTableActionComponent
-],
+    ResourceRouteTableActionComponent,
+    ResourceDetailsActionComponent,
+    PerspectiveCategoryComponent,
+    PerspectiveTypeComponent
+  ],
   templateUrl: './networking-perspective.component.html',
   styleUrls: ['../perspective-shared.scss', './networking-perspective.component.scss']
 })
 export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
+  public config: PerspectiveConfig | null = null;
+  public resources: NetworkingResource[] = [];
   public topologies: NetworkTopology[] = [];
   public filteredTopologies: NetworkTopology[] = [];
   public loading = false;
   public error: string | null = null;
-  public viewMode: 'list' | 'graph' = 'list';
+  public activeTab = 'categories';
   public filterQuery = '';
   public loadingDetails = false;
   public panels: ResourcePanelConfig[] = [];
 
   private readonly destroy$ = new Subject<void>();
+  private readonly typeLabels = new Map<string, string>();
 
   constructor(
     private readonly resourceGraph: ResourceGraphService,
-    private readonly panelService: ResourceDetailPanelService
+    private readonly panelService: ResourceDetailPanelService,
+    private readonly configService: PerspectiveConfigService,
+    private readonly catalog: ResourceCatalogService
   ) {}
 
   /** 
    * Loads the network topologies and mirrors the shared panel state. 
    */
   public ngOnInit(): void {
+    this.configService.getPerspective('networking')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((config) => {
+        this.config = config;
+        this.activeTab = config?.defaultTab ?? 'categories';
+        this.loadResources();
+      });
     this.loadTopologies();
     this.panelService.panels$
       .pipe(takeUntil(this.destroy$))
       .subscribe((panels) => this.panels = panels);
+  }
+
+  public get activeConfig(): PerspectiveTabConfig | undefined {
+    return this.config?.tabs?.find((tab) => tab.id === this.activeTab);
+  }
+
+  public get filteredResources(): NetworkingResource[] {
+    return this.resources.filter((resource) => matchesTextFilter(
+      this.filterQuery, resource.category, this.typeLabel(resource.type), resource.resourceGroup, resource.name
+    ));
+  }
+
+  public get filteredGroups(): PerspectiveGroup<NetworkingResource>[] {
+    return groupResourcesByLevels(this.filteredResources, this.activeConfig?.grouping?.levels ?? [],
+      (type) => this.typeLabels.get(type) ?? type);
+  }
+
+  public selectTab(id: string): void {
+    if (id === this.activeTab) {
+      return;
+    }
+    this.activeTab = id;
+    if (id === 'categories') {
+      this.loadResources();
+    }
+  }
+
+  public loadResources(): void {
+    const query = this.activeConfig?.query?.kql;
+    if (!query) {
+      return;
+    }
+    this.loading = true;
+    this.error = null;
+    this.resourceGraph.executeObjectQuery<NetworkingResource>(query, true)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (resources) => {
+          this.resources = resources;
+          this.cacheTypeLabels(resources);
+          this.loading = false;
+        },
+        error: (error: unknown) => {
+          console.error('Failed to load networking resources:', error);
+          this.error = 'Networking resources could not be loaded. Check your subscription access and try again.';
+          this.loading = false;
+        }
+      });
+  }
+
+  public refresh(): void {
+    this.loadResources();
+    this.loadTopologies();
+  }
+
+  private cacheTypeLabels(resources: NetworkingResource[]): void {
+    for (const resource of resources) {
+      if (this.typeLabels.has(resource.type)) {
+        continue;
+      }
+      this.catalog.getDisplayName(resource.type)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe((label) => this.typeLabels.set(resource.type, label));
+    }
+  }
+
+  private typeLabel(type: string): string {
+    return this.typeLabels.get(type) ?? type;
   }
 
   /** 

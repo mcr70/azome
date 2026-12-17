@@ -9,13 +9,13 @@
         </div>
         <div class="perspective-actions">
           <app-resource-selection-bar></app-resource-selection-bar>
-          <button class="refresh-button" type="button" (click)="loadTopologies()" [disabled]="loading">
+          <button class="refresh-button" type="button" (click)="refresh()" [disabled]="loading">
             Refresh
           </button>
         </div>
       </div>
 
-      @if (!loading && !error && topologies.length > 0) {
+      @if (!loading && !error && (topologies.length > 0 || resources.length > 0)) {
         <app-text-filter
           label="Filter networking resources by resource group or name"
           placeholder="Search terms; prefix a term with ! to exclude it"
@@ -24,9 +24,14 @@
         </app-text-filter>
       }
 
-      <div class="view-toggle" role="group" aria-label="View mode">
-        <button type="button" [class.active]="viewMode === 'list'" (click)="viewMode = 'list'">List</button>
-        <button type="button" [class.active]="viewMode === 'graph'" (click)="viewMode = 'graph'">Graph</button>
+      <div class="view-tabs" role="tablist" aria-label="Networking views">
+        @for (tab of config?.tabs ?? []; track tab.id) {
+          <button type="button" role="tab" [id]="tab.id + '-tab'"
+            [attr.aria-controls]="tab.id + '-panel'" [attr.aria-selected]="activeTab === tab.id"
+            [tabIndex]="activeTab === tab.id ? 0 : -1" (click)="selectTab(tab.id)">
+            {{ tab.label }}
+          </button>
+        }
       </div>
 
       @if (loading) {
@@ -40,20 +45,64 @@
         </div>
       }
 
-      @if (!loading && !error && topologies.length === 0) {
+      @if (!loading && !error && activeTab === 'categories' && resources.length === 0) {
         <div class="empty-state">
-          No virtual networks were found in this subscription.
+          {{ activeConfig?.emptyStates?.noData }}
         </div>
       }
 
-      @if (!loading && !error && topologies.length > 0 && filteredTopologies.length === 0) {
+      @if (!loading && !error && activeTab === 'categories' && resources.length > 0 && filteredResources.length === 0) {
         <div class="empty-state">
-          No networking resources match this filter.
+          {{ activeConfig?.emptyStates?.noMatches }}
         </div>
       }
 
+      @if (!loading && !error && activeTab === 'categories') {
+        <div id="categories-panel" role="tabpanel" aria-labelledby="categories-tab">
+          @for (group of filteredGroups; track group.key) {
+            @if (group.children.length > 0) {
+              <app-perspective-category [title]="group.label" [kind]="group.kindLabel"
+                [resourceCount]="group.resources.length" [resourceTypeCount]="group.children.length"
+                [collapsible]="group.collapsible" [defaultCollapsed]="group.defaultCollapsed"
+                [forceExpanded]="filterQuery.trim().length > 0">
+                @for (child of group.children; track child.key) {
+                  <app-perspective-type [label]="child.label" [resources]="$any(child.resources)"
+                    [collapsible]="child.collapsible" [defaultCollapsed]="child.defaultCollapsed"
+                    [forceExpanded]="filterQuery.trim().length > 0">
+                    @for (resource of child.resources; track resource.id) {
+                      <app-resource-card [type]="resource.type" [name]="resource.name"
+                        [resourceId]="resource.id" [resourceGroup]="resource.resourceGroup" [selectable]="true">
+                        <ng-container card-actions>
+                          @if (activeConfig?.card?.actions?.includes('details')) {
+                            <app-resource-details-action [resourceId]="resource.id" [resourceName]="resource.name"
+                              (detailsClick)="openResourceDetails($event.resourceId, $event.event)">
+                            </app-resource-details-action>
+                          }
+                        </ng-container>
+                        <ng-container card-metadata>
+                          @if (activeConfig?.card?.metadata?.includes('resourceGroup')) {
+                            <span>{{ resource.resourceGroup }}</span>
+                          }
+                          @if (activeConfig?.card?.metadata?.includes('location')) {
+                            <span>{{ resource.location || 'Global' }}</span>
+                          }
+                        </ng-container>
+                      </app-resource-card>
+                    }
+                  </app-perspective-type>
+                }
+              </app-perspective-category>
+            }
+          }
+        </div>
+      }
 
-      @if (!loading && !error && viewMode === 'list') {
+      @if (!loading && !error && activeTab === 'topology') {
+        @if (topologies.length === 0) {
+          <div class="empty-state">No virtual networks were found in this subscription.</div>
+        } @else if (filteredTopologies.length === 0) {
+          <div class="empty-state">No networking resources match this filter.</div>
+        }
         <div class="topology-list">
           @for (topology of filteredTopologies; track topology.id) {
             <article class="virtual-network">
@@ -144,8 +193,8 @@
         </div>
       }
 
-      @if (!loading && !error && viewMode === 'graph') {
-        <div>
+      @if (!loading && !error && activeTab === 'graph') {
+        <div id="graph-panel" role="tabpanel" aria-labelledby="graph-tab">
           <app-network-graph
             [topologies]="filteredTopologies"
             (resourceSelected)="openResourceDetails($event)">
