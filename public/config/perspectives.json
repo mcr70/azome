@@ -1,0 +1,100 @@
+{
+  "app": {
+    "id": "app",
+    "title": "App",
+    "description": "Application resources available in this Azure subscription.",
+    "defaultTab": "apps",
+    "tabs": [
+      {
+        "id": "apps",
+        "label": "Apps",
+        "kind": "resource-list",
+        "query": {
+          "kql": "Resources | where isnotempty(tags['azome-apps']) | project id, name, type, location, resourceGroup, kind, tags | order by name asc, id asc"
+        },
+        "grouping": {
+          "levels": [
+            {
+              "by": "tag-list",
+              "tagKey": "azome-apps",
+              "separator": ",",
+              "kindLabel": "App",
+              "sortBy": "name"
+            }
+          ]
+        },
+        "card": {
+          "actions": ["metrics", "details"],
+          "metadata": ["resourceGroup", "location"]
+        },
+        "emptyStates": {
+          "noData": "No apps were found. Add an azome-apps tag with comma-separated app names to your resources.",
+          "noMatches": "No apps or resources match this filter."
+        }
+      },
+      {
+        "id": "categories",
+        "label": "Categories",
+        "kind": "resource-list",
+        "query": {
+          "kql": "resources | where type in~ ('microsoft.web/sites', 'microsoft.web/serverfarms', 'microsoft.app/containerapps', 'microsoft.app/managedenvironments', 'microsoft.logic/workflows', 'microsoft.containerinstance/containergroups') | project id, name, type, location, resourceGroup, kind, subscriptionId, tags, properties | extend category = case(type =~ 'microsoft.app/containerapps', 'Containers', type =~ 'microsoft.app/managedenvironments', 'Containers', type =~ 'microsoft.web/sites' and isnotempty(kind) and kind has 'functionapp', 'Serverless', type =~ 'microsoft.web/sites', 'Web', type =~ 'microsoft.web/serverfarms', 'Compute', type =~ 'microsoft.logic/workflows', 'Integration', 'Other') | order by category asc, name asc"
+        },
+        "grouping": {
+          "levels": [
+            {
+              "by": "resource-field",
+              "field": "category",
+              "kindLabel": "App category",
+              "sortBy": "name"
+            },
+            {
+              "by": "resource-field",
+              "field": "type",
+              "sortBy": "label"
+            }
+          ]
+        },
+        "card": {
+          "actions": ["metrics", "details"],
+          "metadata": ["resourceGroup", "location"]
+        },
+        "emptyStates": {
+          "noData": "No supported application resources were found in this subscription.",
+          "noMatches": "No application resources match this filter."
+        }
+      }
+    ]
+  },
+
+  "data": {
+    "id": "data",
+    "title": "Data",
+    "description": "Data services available in this Azure subscription.",
+    "query": {
+      "kql": "resources | where type in~ ('microsoft.storage/storageaccounts', 'microsoft.documentdb/databaseaccounts', 'microsoft.dbforpostgresql/flexibleservers', 'microsoft.dbformysql/flexibleservers', 'microsoft.sql/servers', 'microsoft.sql/servers/databases', 'microsoft.cache/redis', 'microsoft.servicebus/namespaces', 'microsoft.eventhub/namespaces') | project id, name, type, location, resourceGroup, subscriptionId, tags, properties | extend category = case(type startswith 'microsoft.storage', 'Storage', type startswith 'microsoft.documentdb', 'NoSQL', type in~ ('microsoft.dbforpostgresql/flexibleservers', 'microsoft.dbformysql/flexibleservers', 'microsoft.sql/servers/databases'), 'Relational', type in~ ('microsoft.servicebus/namespaces', 'microsoft.eventhub/namespaces'), 'Messaging', type startswith 'microsoft.cache', 'Cache', 'Other') | order by category asc, name asc"
+    },
+    "grouping": {
+      "levels": [
+        {
+          "by": "resource-field",
+          "field": "category",
+          "kindLabel": "Data category",
+          "sortBy": "name"
+        },
+        {
+          "by": "resource-field",
+          "field": "type",
+          "sortBy": "label"
+        }
+      ]
+    },
+    "card": {
+      "actions": ["browse", "details"],
+      "metadata": ["resourceGroup", "location"]
+    },
+    "emptyStates": {
+      "noData": "No supported data resources were found in this subscription.",
+      "noMatches": "No data resources match this filter."
+    }
+  }
+}
