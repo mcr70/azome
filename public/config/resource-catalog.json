@@ -374,5 +374,205 @@
       "logs",
       "details"
     ]
+  },
+  "microsoft.alertsmanagement/actionrules": {
+    "displayName": "Alert Processing Rule",
+    "shortName": "Action Rule",
+    "icon": "bell-ring",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/actiongroups": {
+    "displayName": "Action Group",
+    "shortName": "Action Group",
+    "icon": "bell",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/activitylogalerts": {
+    "displayName": "Activity Log Alert",
+    "shortName": "Activity Alert",
+    "icon": "bell-plus",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/metricalerts": {
+    "displayName": "Metric Alert",
+    "shortName": "Metric Alert",
+    "icon": "activity",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/scheduledqueryrules": {
+    "displayName": "Log Search Alert Rule",
+    "shortName": "Log Alert",
+    "icon": "search-alert",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/smartdetectoralertrules": {
+    "displayName": "Smart Detector Alert Rule",
+    "shortName": "Smart Alert",
+    "icon": "sparkles",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/components": {
+    "displayName": "Application Insights",
+    "shortName": "App Insights",
+    "icon": "gauge",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": true,
+      "logs": true
+    },
+    "cardActions": [
+      "metrics",
+      "logs",
+      "details"
+    ]
+  },
+  "microsoft.insights/webtests": {
+    "displayName": "Availability Test",
+    "shortName": "Web Test",
+    "icon": "globe",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": true,
+      "logs": false
+    },
+    "cardActions": [
+      "metrics",
+      "details"
+    ]
+  },
+  "microsoft.insights/datacollectionendpoints": {
+    "displayName": "Data Collection Endpoint",
+    "shortName": "DCE",
+    "icon": "plug",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/logprofiles": {
+    "displayName": "Log Profile",
+    "shortName": "Log Profile",
+    "icon": "file-text",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.operationalinsights/dataexports": {
+    "displayName": "Log Analytics Data Export",
+    "shortName": "Data Export",
+    "icon": "share",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.operationalinsights/savedsearches": {
+    "displayName": "Saved Search",
+    "shortName": "Saved Search",
+    "icon": "bookmark",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/autoscalesettings": {
+    "displayName": "Autoscale Setting",
+    "shortName": "Autoscale",
+    "icon": "sliders-horizontal",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": true,
+      "logs": false
+    },
+    "cardActions": [
+      "metrics",
+      "details"
+    ]
+  },
+  "microsoft.dashboard/grafana": {
+    "displayName": "Azure Managed Grafana",
+    "shortName": "Grafana",
+    "icon": "layout-dashboard",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": true,
+      "logs": false
+    },
+    "cardActions": [
+      "metrics",
+      "details"
+    ]
+  },
+  "microsoft.insights/workbooks": {
+    "displayName": "Workbook",
+    "shortName": "Workbook",
+    "icon": "book-open",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
   }
 }

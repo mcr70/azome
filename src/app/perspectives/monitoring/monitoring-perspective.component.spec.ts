@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router';
 import { BehaviorSubject, of, Subject } from 'rxjs';
@@ -18,13 +20,15 @@ import { LogAnalyticsService } from '@services/azure/log-analytics.service';
 import { ResourceGraphService } from '@services/azure/resource-graph.service';
 import { ResourceDetailPanelService } from '@services/azome/resource-detail-panel.service';
 import { ResourceSelectionService } from '@services/azome/resource-selection.service';
+import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
+import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
 import { MonitoringPerspectiveComponent } from './monitoring-perspective.component';
 import { MetricExplorerComponent } from './metrics/metric-explorer.component';
-import { MetricsComponent } from './metrics/metrics.component';
 
 describe('MonitoringPerspectiveComponent diagnostic settings', () => {
   let diagnostics: jasmine.SpyObj<DiagnosticSettingsService>;
   let graph: jasmine.SpyObj<ResourceGraphService>;
+  let catalog: jasmine.SpyObj<ResourceCatalogService>;
   let monitoring: jasmine.SpyObj<MonitoringService>;
   let resourceGroups: jasmine.SpyObj<ResourceGroupService>;
   let metrics: jasmine.SpyObj<AzureMetricsService>;
@@ -60,7 +64,10 @@ describe('MonitoringPerspectiveComponent diagnostic settings', () => {
       'ResourceGroupService', ['getResourceGroups']
     );
     resourceGroups.getResourceGroups.and.returnValue(of([]));
-    graph = jasmine.createSpyObj<ResourceGraphService>('ResourceGraphService', ['getResourceDetails']);
+    graph = jasmine.createSpyObj<ResourceGraphService>(
+      'ResourceGraphService', ['getResourceDetails', 'executeObjectQuery']
+    );
+    graph.executeObjectQuery.and.returnValue(of([]));
     monitoring = jasmine.createSpyObj<MonitoringService>(
       'MonitoringService', ['getMonitoringResources', 'getActivityLog']
     );
@@ -74,18 +81,56 @@ describe('MonitoringPerspectiveComponent diagnostic settings', () => {
     );
     logs.getTables.and.returnValue(of([]));
     logs.getActiveTableNames.and.returnValue(of([]));
-    monitoring.getMonitoringResources.and.returnValue(of([]));
     monitoring.getActivityLog.and.returnValue(of([]));
+    const configService = jasmine.createSpyObj<PerspectiveConfigService>(
+      'PerspectiveConfigService', ['getPerspective']
+    );
+    configService.getPerspective.and.returnValue(of({
+      id: 'monitoring',
+      title: 'Monitoring',
+      description: 'Monitoring resources and activity.',
+      defaultTab: 'overview',
+      tabs: [
+        {
+          id: 'overview',
+          label: 'Overview',
+          kind: 'resource-list',
+          query: { kql: 'overview query' },
+          grouping: { levels: [
+            { by: 'resource-field', field: 'category', kindLabel: 'Monitoring category' },
+            { by: 'resource-field', field: 'type', sortBy: 'label' }
+          ] },
+          card: { actions: ['metrics', 'details'], metadata: ['resourceGroup', 'location', 'type'] },
+          emptyStates: { noData: 'No monitoring resources', noMatches: 'No matches' }
+        },
+        { id: 'metrics', label: 'Metrics', kind: 'custom', component: 'metrics' },
+        { id: 'activity', label: 'Activity log', kind: 'custom', component: 'activity' },
+        { id: 'logs', label: 'Logs', kind: 'custom', component: 'logs' }
+      ]
+    }));
+    catalog = jasmine.createSpyObj<ResourceCatalogService>(
+      'ResourceCatalogService', ['getDisplayName', 'getEntry']
+    );
+    catalog.getDisplayName.and.callFake((type: string) => of(
+      type.toLowerCase() === 'microsoft.insights/datacollectionrules'
+        ? 'Data collection rules'
+        : type.split('/').pop() ?? type
+    ));
+    catalog.getEntry.and.returnValue(of({ icon: 'circle-question-mark' } as any));
     queryParamMap = new BehaviorSubject(convertToParamMap({}));
     await TestBed.configureTestingModule({
       imports: [MonitoringPerspectiveComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: MonitoringService, useValue: monitoring },
         { provide: AzureMetricsService, useValue: metrics },
         { provide: LogAnalyticsService, useValue: logs },
         { provide: DiagnosticSettingsService, useValue: diagnostics },
         { provide: ResourceGroupService, useValue: resourceGroups },
         { provide: ResourceGraphService, useValue: graph },
+        { provide: PerspectiveConfigService, useValue: configService },
+        { provide: ResourceCatalogService, useValue: catalog },
         {
           provide: ActivatedRoute,
           useValue: { queryParamMap }
@@ -125,6 +170,19 @@ describe('MonitoringPerspectiveComponent diagnostic settings', () => {
     expect(toolbar?.textContent).toContain('Refresh');
   });
 
+  it('loads Overview from its config and renders configured perspective tabs', () => {
+    const fixture = TestBed.createComponent(MonitoringPerspectiveComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    expect(component.config?.title).toBe('Monitoring');
+    expect(component.activeConfig?.query?.kql).toBe('overview query');
+    expect(graph.executeObjectQuery).toHaveBeenCalledOnceWith('overview query');
+    expect(Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[role="tab"]'))
+      .map((tab: Element) => tab.textContent?.trim()))
+      .toEqual(['Overview', 'Metrics', 'Activity log', 'Logs']);
+  });
+
   it('shows workspace query actions and opens KQL for the clicked card', () => {
     const workspace = {
       id: '/workspaces/first',
@@ -135,7 +193,7 @@ describe('MonitoringPerspectiveComponent diagnostic settings', () => {
       category: 'Logs' as const,
       properties: { customerId: 'workspace-one' }
     };
-    monitoring.getMonitoringResources.and.returnValue(of([
+    graph.executeObjectQuery.and.returnValue(of([
       workspace,
       { ...workspace, id: '/workspaces/second', name: 'second', properties: { customerId: 'workspace-two' } },
       { ...workspace, id: '/apps/app', name: 'app', type: 'Microsoft.Insights/components' }
@@ -198,7 +256,7 @@ describe('MonitoringPerspectiveComponent diagnostic settings', () => {
   it('does not wait for the activity log before showing monitoring resources', () => {
     const resourceResponse = new Subject<MonitoringResource[]>();
     const activityResponse = new Subject<ActivityLogEvent[]>();
-    monitoring.getMonitoringResources.and.returnValue(resourceResponse);
+    graph.executeObjectQuery.and.returnValue(resourceResponse);
     monitoring.getActivityLog.and.returnValue(activityResponse);
 
     const fixture = TestBed.createComponent(MonitoringPerspectiveComponent);
@@ -223,6 +281,7 @@ describe('MonitoringPerspectiveComponent diagnostic settings', () => {
     fixture.componentInstance.selectTab('activity');
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Loading activity log...');
+    expect(resourceResponse.observed).toBeFalse();
 
     activityResponse.next([]);
     fixture.detectChanges();
@@ -260,13 +319,10 @@ describe('MonitoringPerspectiveComponent diagnostic settings', () => {
       type: 'Microsoft.Web/sites',
       resourceGroup: 'apps'
     });
-    const metricsView = fixture.debugElement.query(By.directive(MetricsComponent))
-      .componentInstance as MetricsComponent;
     const explorerView = fixture.debugElement.query(By.directive(MetricExplorerComponent))
       .componentInstance as MetricExplorerComponent;
     const mainMetricsTab = fixture.nativeElement.querySelector('.view-tabs #metrics-tab');
     const metricsSubTabs = fixture.nativeElement.querySelector('.metrics-view .metric-tabs');
-    expect(metricsView.metricView).toBe('explorer');
     expect(explorerView.selectedExplorerResourceIds).toEqual([resourceId]);
     expect(mainMetricsTab.compareDocumentPosition(metricsSubTabs)
       & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -305,7 +361,7 @@ describe('MonitoringPerspectiveComponent diagnostic settings', () => {
       location: 'westeurope',
       category: 'Data Collection & Diagnostics'
     };
-    monitoring.getMonitoringResources.and.returnValue(of([workspace, dcr]));
+    graph.executeObjectQuery.and.returnValue(of([workspace, dcr]));
 
     const fixture = TestBed.createComponent(MonitoringPerspectiveComponent);
     fixture.detectChanges();

@@ -135,5 +135,52 @@
       "noData": "No resources were found in this subscription.",
       "noMatches": "No resources match this filter."
     }
+  },
+
+  "monitoring": {
+    "id": "monitoring",
+    "title": "Monitoring",
+    "description": "Review resource metrics, Log Analytics workspaces and subscription activity.",
+    "defaultTab": "overview",
+    "tabs": [
+      {
+        "id": "overview",
+        "label": "Overview",
+        "kind": "resource-list",
+        "query": {
+          "kql": "Resources | where type in~ ('microsoft.insights/actiongroups', 'microsoft.insights/activitylogalerts', 'microsoft.alertsmanagement/actionrules', 'microsoft.insights/metricalerts', 'microsoft.insights/scheduledqueryrules', 'microsoft.insights/smartdetectoralertrules', 'microsoft.insights/components', 'microsoft.insights/webtests', 'microsoft.insights/datacollectionendpoints', 'microsoft.insights/datacollectionrules', 'microsoft.insights/logprofiles', 'microsoft.operationalinsights/dataexports', 'microsoft.operationalinsights/savedsearches', 'microsoft.operationalinsights/workspaces', 'microsoft.insights/autoscalesettings', 'microsoft.dashboard/grafana', 'microsoft.insights/workbooks') | project id, name, type, resourceGroup, location, properties | extend category = case(type in~ ('microsoft.insights/actiongroups', 'microsoft.insights/activitylogalerts', 'microsoft.alertsmanagement/actionrules', 'microsoft.insights/metricalerts', 'microsoft.insights/scheduledqueryrules', 'microsoft.insights/smartdetectoralertrules'), 'Alerts', type in~ ('microsoft.insights/components', 'microsoft.insights/webtests'), 'Application Insights', type in~ ('microsoft.insights/datacollectionendpoints', 'microsoft.insights/datacollectionrules'), 'Data Collection & Diagnostics', type in~ ('microsoft.insights/logprofiles', 'microsoft.operationalinsights/dataexports', 'microsoft.operationalinsights/savedsearches', 'microsoft.operationalinsights/workspaces'), 'Logs', type =~ 'microsoft.insights/autoscalesettings', 'Autoscale', type =~ 'microsoft.dashboard/grafana', 'Dashboards', type =~ 'microsoft.insights/workbooks', 'Workbooks', 'Other') | order by category asc, type asc, name asc"
+        },
+        "grouping": {
+          "levels": [
+            {
+              "by": "resource-field",
+              "field": "category",
+              "kindLabel": "Monitoring category",
+              "sortBy": "name",
+              "collapsible": true,
+              "defaultCollapsed": false
+            },
+            {
+              "by": "resource-field",
+              "field": "type",
+              "sortBy": "label",
+              "collapsible": true,
+              "defaultCollapsed": false
+            }
+          ]
+        },
+        "card": {
+          "actions": ["metrics", "details"],
+          "metadata": ["resourceGroup", "location", "type"]
+        },
+        "emptyStates": {
+          "noData": "No supported monitoring resources were found in this subscription.",
+          "noMatches": "No monitoring resources match this filter."
+        }
+      },
+      { "id": "metrics", "label": "Metrics", "kind": "custom", "component": "metrics" },
+      { "id": "activity", "label": "Activity log", "kind": "custom", "component": "activity" },
+      { "id": "logs", "label": "Logs", "kind": "custom", "component": "logs" }
+    ]
   }
 }

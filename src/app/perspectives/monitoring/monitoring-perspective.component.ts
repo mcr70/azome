@@ -25,16 +25,14 @@ import {
   ResourcePanelConfig
 } from '@services/azome/resource-detail-panel.service';
 import { matchesTextFilter } from '@app/utils/text-filter';
-import {
-  groupResourcesByCategory,
-  PerspectiveResourceCategoryGroup,
-  PerspectiveResourceTypeGroup
-} from '../perspective-resource-groups';
+import { PerspectiveConfig, PerspectiveTabConfig } from '@app/models/perspective-config.model';
+import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
+import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
+import { groupResourcesByLevels, PerspectiveGroup } from '../perspective-grouping.util';
 import { selectFloatingPanel, selectPinnedPanels } from '../perspective-utils';
 import { ActivityLogComponent } from './activity-log/activity-log.component';
 import { LinkedMetricResourceService } from './linked-metric-resource.service';
 import { MetricsComponent } from './metrics/metrics.component';
-import { monitoringResourceTypeLabel } from './monitoring-resource-labels';
 import {
   DiagnosticSettingsScanScope,
   DiagnosticSettingsService
@@ -42,6 +40,7 @@ import {
 import { DiagnosticSetting, DiagnosticSettingsResult } from '@services/azure/diagnostic-settings.model';
 import { ResourceGroup, ResourceGroupService } from '@services/azure/resource-group.service';
 import { ResourceDetailsActionComponent } from '@app/components/resource-card/actions/resource-details-action.component';
+import { ResourceMetricsActionComponent } from '@app/components/resource-card/actions/resource-metrics-action.component';
 import { PerspectiveCategoryComponent } from '../perspective-category.component';
 import { PerspectiveTypeComponent } from '../perspective-type.component';
 
@@ -69,6 +68,7 @@ type MonitoringTab = 'overview' | 'metrics' | 'activity' | 'logs';
     ResourceSelectionBarComponent,
     TextFilterComponent,
     ResourceDetailsActionComponent,
+    ResourceMetricsActionComponent,
     PerspectiveCategoryComponent,
     PerspectiveTypeComponent
   ],
@@ -79,6 +79,7 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
   @ViewChild('diagnosticScanDialog') private diagnosticScanDialog?: ElementRef<HTMLDialogElement>;
   public readonly searchIcon = LucideSearch.icon;
   public readonly closeIcon = LucideX.icon;
+  public config: PerspectiveConfig | null = null;
   public kqlWorkspace: { id: string; name: string } | null = null;
   public kqlTargetResource: SelectedAzureResource | null = null;
   public activeTab: MonitoringTab = 'overview';
@@ -106,6 +107,8 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
   private detailRequestId = 0;
   private diagnosticRequest?: Subscription;
   private activityRequest?: Subscription;
+  private resourceRequest?: Subscription;
+  private readonly labels = new Map<string, string>();
 
   constructor(
     private readonly monitoring: MonitoringService,
@@ -115,7 +118,9 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
     private readonly diagnostics: DiagnosticSettingsService,
     private readonly resourceGroups: ResourceGroupService,
     private readonly linkedResource: LinkedMetricResourceService,
-    private readonly route: ActivatedRoute
+    private readonly route: ActivatedRoute,
+    private readonly configService: PerspectiveConfigService,
+    private readonly catalog: ResourceCatalogService
   ) {}
 
   /**
@@ -135,12 +140,26 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
       .subscribe((panels) => this.panels = panels);
     this.watchLinkedMetricResource();
     this.loadCachedDiagnosticSettings();
-    this.loadMonitoringData();
+    this.configService.getPerspective('monitoring')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((config) => {
+        this.config = config;
+        if (this.activeTab === 'overview') {
+          this.activeTab = (config?.defaultTab as MonitoringTab) ?? 'overview';
+        }
+        this.loadMonitoringData();
+      });
   }
 
   public ngOnDestroy(): void {
+    this.resourceRequest?.unsubscribe();
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /** Configuration for the currently selected Monitoring tab. */
+  public get activeConfig(): PerspectiveTabConfig | undefined {
+    return this.config?.tabs?.find((tab) => tab.id === this.activeTab);
   }
 
   /** Monitoring resources matching the current text filter. */
@@ -165,16 +184,12 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
   }
 
   /** Filtered resources grouped into sorted category and type sections. */
-  public get categoryGroups(): PerspectiveResourceCategoryGroup<
-    MonitoringResource['category'],
-    MonitoringResource
-  >[] {
-    return groupResourcesByCategory(
-      this.filteredResources.filter((resource) => resource.category !== 'Data Collection & Diagnostics'),
-      (resource) => resource.category,
-      (resource) => resource.type,
-      (type) => this.resourceTypeLabel(type)
+  public get categoryGroups(): PerspectiveGroup<MonitoringResource>[] {
+    const resources = this.filteredResources.filter(
+      (resource) => resource.category !== 'Data Collection & Diagnostics'
     );
+    return groupResourcesByLevels(resources, this.activeConfig?.grouping?.levels ?? [],
+      (type) => this.resourceTypeLabel(type));
   }
 
   /**
@@ -182,18 +197,17 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
    *
    * @returns Type groups for diagnostic configuration resources.
    */
-  public get diagnosticResourceTypes(): PerspectiveResourceTypeGroup<MonitoringResource>[] {
+  public get diagnosticResourceTypes(): PerspectiveGroup<MonitoringResource>[] {
     const diagnosticResources = this.filteredResources.filter(
       (resource) => resource.category === 'Data Collection & Diagnostics'
     );
-    const groups = groupResourcesByCategory(
+    const categoryGroup = groupResourcesByLevels(
       diagnosticResources,
-      (resource) => resource.category,
-      (resource) => resource.type,
+      this.activeConfig?.grouping?.levels ?? [],
       (type) => this.resourceTypeLabel(type)
     );
 
-    return groups[0]?.types ?? [];
+    return categoryGroup[0]?.children ?? [];
   }
 
   /**
@@ -203,6 +217,12 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
    */
   public get diagnosticCategoryTypeCount(): number {
     return this.diagnosticResourceTypes.length + 1;
+  }
+
+  /** Total resources and diagnostic settings in the shared Overview group. */
+  public get diagnosticCategoryResourceCount(): number {
+    return this.diagnosticResourceTypes.reduce((count, group) => count + group.resources.length, 0)
+      + this.filteredDiagnosticSettings.length;
   }
 
   /** Panels pinned into the side-by-side slots. */
@@ -215,30 +235,11 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
     return selectFloatingPanel(this.panels);
   }
 
-  /**
-   * Loads the monitoring resources and activity log independently so each
-   * section renders as soon as its own data arrives.
-   */
+  /** Loads configured Overview resources and activity log independently. */
   public loadMonitoringData(): void {
-    this.loading = true;
-    this.error = null;
     this.loadingActivity = true;
     this.activityError = null;
-
-    this.monitoring.getMonitoringResources()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (resources) => {
-          this.resources = resources;
-          this.loading = false;
-        },
-        error: (error: unknown) => {
-          console.error('Failed to load monitoring resources:', error);
-          this.error = 'Monitoring resources could not be loaded. '
-            + 'Check that your account has Reader access to this subscription.';
-          this.loading = false;
-        }
-      });
+    this.loadOverviewResources();
 
     this.activityRequest?.unsubscribe();
     this.activityRequest = this.monitoring.getActivityLog()
@@ -255,6 +256,34 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
           this.activityError = 'Activity log could not be loaded. '
             + 'Check that your account has Reader access to this subscription.';
           this.loadingActivity = false;
+        }
+      });
+  }
+
+  /** Loads the configured Overview query and replaces any request still in flight. */
+  private loadOverviewResources(): void {
+    const query = this.config?.tabs?.find((tab) => tab.id === 'overview')?.query?.kql;
+    this.resourceRequest?.unsubscribe();
+    if (!query) {
+      this.loading = false;
+      return;
+    }
+
+    this.loading = true;
+    this.error = null;
+    this.resourceRequest = this.resourceGraph.executeObjectQuery<MonitoringResource>(query)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (resources) => {
+          this.resources = resources;
+          this.loading = false;
+          this.cacheTypeLabels(resources);
+        },
+        error: (error: unknown) => {
+          console.error('Failed to load monitoring resources:', error);
+          this.error = 'Monitoring resources could not be loaded. '
+            + 'Check that your account has Reader access to this subscription.';
+          this.loading = false;
         }
       });
   }
@@ -327,8 +356,48 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
    *
    * @param tab Tab to activate.
    */
-  public selectTab(tab: MonitoringTab): void {
-    this.activeTab = tab;
+  public selectTab(tab: string): void {
+    this.activeTab = tab as MonitoringTab;
+    if (tab === 'overview') {
+      if (!this.resourceRequest || this.resourceRequest.closed) {
+        this.loadOverviewResources();
+      }
+      return;
+    }
+
+    this.resourceRequest?.unsubscribe();
+    this.loading = false;
+  }
+
+  /** Moves focus and selection through configured Monitoring tabs.
+   *
+   * @param event Keyboard event from a tab button.
+   * @param tabId Identifier of the tab that received the event.
+   */
+  public onTabKeydown(event: KeyboardEvent, tabId: string): void {
+    const tabs = this.config?.tabs ?? [];
+    const currentIndex = tabs.findIndex((tab) => tab.id === tabId);
+    if (currentIndex < 0 || tabs.length === 0) {
+      return;
+    }
+
+    let targetIndex = currentIndex;
+    if (event.key === 'ArrowRight') {
+      targetIndex = (currentIndex + 1) % tabs.length;
+    } else if (event.key === 'ArrowLeft') {
+      targetIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    } else if (event.key === 'Home') {
+      targetIndex = 0;
+    } else if (event.key === 'End') {
+      targetIndex = tabs.length - 1;
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    const target = tabs[targetIndex];
+    this.selectTab(target.id);
+    document.getElementById(`${target.id}-tab`)?.focus();
   }
 
   /**
@@ -394,7 +463,21 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
    * @returns A friendly label, falling back to the last type segment.
    */
   public resourceTypeLabel(type: string): string {
-    return monitoringResourceTypeLabel(type);
+    return this.labels.get(type.toLowerCase()) ?? type.split('/').pop() ?? type;
+  }
+
+  /** Caches catalog display names for resource types returned by the Overview query.
+   *
+   * @param resources Resources returned by the configured Overview query.
+   */
+  private cacheTypeLabels(resources: MonitoringResource[]): void {
+    for (const resource of resources) {
+      const type = resource.type.toLowerCase();
+      if (this.labels.has(type)) { continue; }
+      this.catalog.getDisplayName(type).pipe(takeUntil(this.destroy$)).subscribe((label) => {
+        this.labels.set(type, label);
+      });
+    }
   }
 
   /**
