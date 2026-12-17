@@ -102,4 +102,29 @@ describe('AppPerspectiveComponent', () => {
     expect(element.textContent).toContain('Global');
     expect(element.textContent).toContain('production');
   });
+
+  it('allows category and resource type groups to be collapsed independently', () => {
+    component.selectTab('categories');
+    fixture.detectChanges();
+    const categoryToggle = fixture.nativeElement.querySelector(
+      '.category-section .group-toggle'
+    ) as HTMLButtonElement;
+    const typeToggle = fixture.nativeElement.querySelector(
+      '.resource-type-section .group-toggle'
+    ) as HTMLButtonElement;
+
+    expect(categoryToggle.getAttribute('aria-expanded')).toBe('true');
+    expect(typeToggle.getAttribute('aria-expanded')).toBe('true');
+
+    categoryToggle.click();
+    fixture.detectChanges();
+    expect(categoryToggle.getAttribute('aria-expanded')).toBe('false');
+
+    categoryToggle.click();
+    fixture.detectChanges();
+    expect(categoryToggle.getAttribute('aria-expanded')).toBe('true');
+    typeToggle.click();
+    fixture.detectChanges();
+    expect(typeToggle.getAttribute('aria-expanded')).toBe('false');
+  });
 });

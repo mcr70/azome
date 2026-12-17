@@ -1,10 +1,41 @@
-<section class="category-section" [attr.aria-label]="ariaLabel || title + ' resources'">
+<section
+  class="category-section"
+  [attr.aria-label]="ariaLabel || title + ' resources'">
   <header class="section-heading">
-    <div>
-      <p class="resource-kind">{{ kind }}</p>
-      <h2>{{ title }}</h2>
-    </div>
-    <span class="resource-count">{{ resourceTypeCount }} resource types</span>
+    @if (collapsible) {
+      <button
+        class="group-toggle"
+        type="button"
+        [attr.aria-expanded]="!isCollapsed"
+        [attr.aria-controls]="contentId"
+        (click)="toggle()">
+        <span>
+          <span class="resource-kind">{{ kind }}</span>
+          <span class="group-title">{{ title }}</span>
+        </span>
+        <span class="resource-count">
+          @if (resourceCount !== null) {
+            {{ resourceCount }} resources
+          } @else {
+            {{ resourceTypeCount }} resource types
+          }
+        </span>
+      </button>
+    } @else {
+      <div>
+        <p class="resource-kind">{{ kind }}</p>
+        <h2>{{ title }}</h2>
+      </div>
+      <span class="resource-count">
+        @if (resourceCount !== null) {
+          {{ resourceCount }} resources
+        } @else {
+          {{ resourceTypeCount }} resource types
+        }
+      </span>
+    }
   </header>
-  <ng-content></ng-content>
+  <div [id]="contentId" [hidden]="isCollapsed">
+    <ng-content></ng-content>
+  </div>
 </section>

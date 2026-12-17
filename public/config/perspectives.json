@@ -19,7 +19,9 @@
               "tagKey": "azome-apps",
               "separator": ",",
               "kindLabel": "App",
-              "sortBy": "name"
+              "sortBy": "name",
+              "collapsible": true,
+              "defaultCollapsed": false
             }
           ]
         },
@@ -45,12 +47,16 @@
               "by": "resource-field",
               "field": "category",
               "kindLabel": "App category",
-              "sortBy": "name"
+              "sortBy": "name",
+              "collapsible": true,
+              "defaultCollapsed": false
             },
             {
               "by": "resource-field",
               "field": "type",
-              "sortBy": "label"
+              "sortBy": "label",
+              "collapsible": true,
+              "defaultCollapsed": false
             }
           ]
         },
@@ -79,12 +85,16 @@
           "by": "resource-field",
           "field": "category",
           "kindLabel": "Data category",
-          "sortBy": "name"
+          "sortBy": "name",
+          "collapsible": true,
+          "defaultCollapsed": false
         },
         {
           "by": "resource-field",
           "field": "type",
-          "sortBy": "label"
+          "sortBy": "label",
+          "collapsible": true,
+          "defaultCollapsed": false
         }
       ]
     },
@@ -95,6 +105,35 @@
     "emptyStates": {
       "noData": "No supported data resources were found in this subscription.",
       "noMatches": "No data resources match this filter."
+    }
+  },
+
+  "resources": {
+    "id": "resources",
+    "title": "Resources",
+    "description": "Azure resources available in this subscription, grouped by resource group and type.",
+    "query": {
+      "kql": "Resources | project id, name, type, location, resourceGroup | order by resourceGroup asc, type asc, name asc"
+    },
+    "grouping": {
+      "levels": [
+        {
+          "by": "resource-field",
+          "field": "resourceGroup",
+          "kindLabel": "Resource group",
+          "sortBy": "name",
+          "collapsible": true,
+          "defaultCollapsed": true
+        }
+      ]
+    },
+    "card": {
+      "actions": ["metrics", "details"],
+      "metadata": ["type","location"]
+    },
+    "emptyStates": {
+      "noData": "No resources were found in this subscription.",
+      "noMatches": "No resources match this filter."
     }
   }
 }

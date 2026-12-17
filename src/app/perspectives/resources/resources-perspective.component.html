@@ -8,22 +8,22 @@
       <div class="perspective-heading">
         <div>
           <p class="eyebrow">Perspective</p>
-          <h1 id="resources-title">Resources</h1>
-          <p class="description">Overview of resource groups and their contained Azure resources.</p>
+          <h1 id="resources-title">{{ groupList.config?.title ?? 'Resources' }}</h1>
+          <p class="description">{{ groupList.config?.description }}</p>
         </div>
         <div class="perspective-actions">
           <app-resource-selection-bar></app-resource-selection-bar>
           <button
             class="refresh-button"
             type="button"
-            (click)="groupList.refresh()"
-            [disabled]="listLoading">
+            (click)="groupList.loadResources()"
+            [disabled]="groupList.loading">
             Refresh
           </button>
         </div>
       </div>
 
-      <app-resource-group-list #groupList (loadingChange)="listLoading = $event" />
+      <app-resource-group-list #groupList />
     </div>
 
     @if (pinnedPanels.length > 0) {

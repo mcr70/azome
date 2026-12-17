@@ -2,8 +2,23 @@ export type PerspectiveCardAction = 'metrics' | 'logs' | 'browse' | 'details';
 export type PerspectiveCardMetadata = 'resourceGroup' | 'location' | 'type';
 
 export type GroupingLevel =
-  | { by: 'resource-field'; field: string; kindLabel?: string; sortBy?: 'name' | 'label' }
-  | { by: 'tag-list'; tagKey: string; separator?: string; kindLabel?: string; sortBy?: 'name' | 'label' };
+  | {
+    by: 'resource-field';
+    field: string;
+    kindLabel?: string;
+    sortBy?: 'name' | 'label';
+    collapsible?: boolean;
+    defaultCollapsed?: boolean;
+  }
+  | {
+    by: 'tag-list';
+    tagKey: string;
+    separator?: string;
+    kindLabel?: string;
+    sortBy?: 'name' | 'label';
+    collapsible?: boolean;
+    defaultCollapsed?: boolean;
+  };
 
 export interface PerspectiveEmptyStates {
   noData: string;

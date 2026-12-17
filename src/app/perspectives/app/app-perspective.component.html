@@ -56,9 +56,18 @@
                 <app-perspective-category
                   [title]="group.label"
                   [kind]="group.kindLabel"
-                  [resourceTypeCount]="group.children.length">
+                  [resourceCount]="group.resources.length"
+                  [resourceTypeCount]="group.children.length"
+                  [collapsible]="group.collapsible"
+                  [defaultCollapsed]="group.defaultCollapsed"
+                  [forceExpanded]="filterQuery.trim().length > 0">
                   @for (child of group.children; track child.key) {
-                    <app-perspective-type [label]="child.label" [resources]="$any(child.resources)">
+                    <app-perspective-type
+                      [label]="child.label"
+                      [resources]="$any(child.resources)"
+                      [collapsible]="child.collapsible"
+                      [defaultCollapsed]="child.defaultCollapsed"
+                      [forceExpanded]="filterQuery.trim().length > 0">
                       @for (resource of child.resources; track resource.id) {
                         <ng-container
                           [ngTemplateOutlet]="resourceCard"
@@ -69,16 +78,13 @@
                   }
                 </app-perspective-category>
               } @else {
-                <section class="category-section" [attr.aria-label]="group.label + ' resources'">
-                  <header class="section-heading">
-                    <div>
-                      <p class="resource-kind">{{ group.kindLabel }}</p>
-                      <h2>{{ group.label }}</h2>
-                    </div>
-                    <div class="grid-heading-actions">
-                      <span class="resource-count">{{ group.resources.length }} resources</span>
-                    </div>
-                  </header>
+                <app-perspective-category
+                  [title]="group.label"
+                  [kind]="group.kindLabel"
+                  [resourceCount]="group.resources.length"
+                  [collapsible]="group.collapsible"
+                  [defaultCollapsed]="group.defaultCollapsed"
+                  [forceExpanded]="filterQuery.trim().length > 0">
                   <div class="resource-grid">
                     @for (resource of group.resources; track resource.id) {
                       <ng-container
@@ -87,7 +93,7 @@
                       </ng-container>
                     }
                   </div>
-                </section>
+                </app-perspective-category>
               }
             }
           }

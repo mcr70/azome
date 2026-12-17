@@ -1,147 +1,104 @@
 <div class="resource-groups-container">
+  <app-text-filter
+    label="Filter resources by name, type, resource group or location"
+    placeholder="Search terms; prefix a term with ! to exclude it"
+    [query]="filterQuery"
+    (queryChange)="filterQuery = $event">
+  </app-text-filter>
+
   @if (loading) {
-    <p class="status-message">Loading resource groups...</p>
+    <p class="status-message" role="status">Loading resources...</p>
   }
-
   @if (error) {
-    <div class="error-message" role="alert">
-      <strong>Failed to load resource groups.</strong>
-      <span>{{ error }}</span>
-    </div>
+    <div class="error-message" role="alert">{{ error }}</div>
   }
-
-  @if (!loading && !error && resourceGroups.length > 0) {
-    <app-text-filter
-      label="Filter resource groups and resources by name"
-      placeholder="Search terms; prefix a term with ! to exclude it"
-      [query]="filterQuery"
-      (queryChange)="onFilterChange($event)">
-    </app-text-filter>
-  }
-
-  @if (!loading && !error && resourceGroups.length === 0) {
-    <div class="empty-state">
-      No resource groups found or subscription empty.
-    </div>
-  }
-
-  @if (!loading && !error && loadingFilteredResources) {
-    <div class="empty-state">
-      Searching resource names...
-    </div>
-  }
-
-  @if (!loading && !error && !loadingFilteredResources && resourceGroups.length > 0 && filteredResourceGroups.length === 0) {
-    <div class="empty-state">
-      No resource groups or resources match this filter.
-    </div>
-  }
-
-  @for (group of filteredResourceGroups; track group.name) {
-    <div
-      class="resource-group-card"
-      [class.expanded]="isGroupExpanded(group.name)"
-      >
-      <header class="resource-group-heading">
-        <button
-          type="button"
-          class="resource-group-header"
-          (click)="toggleGroup(group.name)"
-          [attr.aria-expanded]="isGroupExpanded(group.name)">
-          <div class="group-title">
-            <div>
-              <p class="resource-kind">Resource group</p>
-              <h2 class="group-name">
-                <app-resource-type-icon type="resourceGroup"></app-resource-type-icon>
-                {{ group.name }}
-              </h2>
-            </div>
-          </div>
-          <div class="group-meta">
-            <dl class="meta-item">
-              <dt>Location</dt>
-              <dd>{{ group.location }}</dd>
-            </dl>
-            @if (group.properties?.provisioningState) {
-              <dl class="meta-item">
-                <dt>State</dt>
-                <dd>{{ group.properties?.provisioningState }}</dd>
-              </dl>
-            }
-            <span class="chevron" [class.open]="isGroupExpanded(group.name)"></span>
-          </div>
-        </button>
-        @if (isGroupExpanded(group.name) && !loadingResources[group.name]) {
-          <app-resource-grid-selection
-            [resources]="filteredGroupResources(group.name)"
-            [resourceGroup]="group.name"
-            [label]="group.name">
-          </app-resource-grid-selection>
-        }
-      </header>
-      @if (isGroupExpanded(group.name)) {
-        <div class="resources-panel">
-          @if (loadingResources[group.name]) {
-            <div class="loading-resources">
-              Loading resources...
-            </div>
-          }
-          @if (!loadingResources[group.name] && filteredGroupResources(group.name).length === 0) {
-            <div
-              class="no-resources"
-              >
-              @if (filterQuery.trim()) {
-                No resources in this resource group match the filter.
-              } @else {
-                No individual resources found in this resource group.
-              }
-            </div>
-          }
-          @if (!loadingResources[group.name] && filteredGroupResources(group.name).length > 0) {
-            <div
-              class="resource-grid" >
-              @for (resource of filteredGroupResources(group.name); track resource.id) {
-                <app-resource-card
-                  [type]="resource.type"
-                  [name]="resource.name"
-                  [resourceId]="resource.id"
-                  [resourceGroup]="group.name"
-                  [selectable]="true"
-                  [iconSize]="18">
-                  <ng-container card-actions>
-                    @if (resourceCatalog.hasCapability(resource.type, 'metrics') | async) {
-                      <app-resource-metrics-action
-                        [resourceId]="resource.id"
-                        [resourceName]="resource.name">
-                      </app-resource-metrics-action>
-                    }
-                    @if (resourceCatalog.hasCapability(resource.type, 'logs') | async) {
-                      <app-resource-logs-action
-                        [resourceId]="resource.id"
-                        [resourceName]="resource.name">
-                      </app-resource-logs-action>
-                    }
-                    <app-resource-details-action
-                      [resourceId]="resource.id"
-                      [resourceName]="resource.name"
-                      (detailsClick)="selectResourceById(resource.id)">
-                    </app-resource-details-action>
-                  </ng-container>
-                  <ng-container card-metadata>
-                    <span class="resource-type">{{ getShortType(resource.type) }}</span>
-                    @if (resource.location) {
-                      <span class="resource-location">
-                        {{ resource.location }}
-                      </span>
-                    }
-                  </ng-container>
-                </app-resource-card>
-              }
-            </div>
-          }
-        </div>
+  @if (activeConfig; as view) {
+    @if (!loading && !error) {
+      @if (resources.length === 0) {
+        <div class="empty-state">{{ view.emptyStates?.noData }}</div>
+      } @else if (filteredResources.length === 0 || filteredGroups.length === 0) {
+        <div class="empty-state">{{ view.emptyStates?.noMatches }}</div>
       }
-    </div>
+      @for (group of filteredGroups; track group.key) {
+        @if (group.children.length > 0) {
+          <app-perspective-category
+            [title]="group.label"
+            [kind]="group.kindLabel"
+            [resourceCount]="group.resources.length"
+            [resourceTypeCount]="group.children.length"
+            [collapsible]="group.collapsible"
+            [defaultCollapsed]="group.defaultCollapsed"
+            [forceExpanded]="filterQuery.trim().length > 0">
+            @for (child of group.children; track child.key) {
+              <app-perspective-type
+                [label]="child.label"
+                [resources]="$any(child.resources)"
+                [collapsible]="child.collapsible"
+                [defaultCollapsed]="child.defaultCollapsed"
+                [forceExpanded]="filterQuery.trim().length > 0">
+                @for (resource of child.resources; track resource.id) {
+                  <ng-container
+                    [ngTemplateOutlet]="resourceCard"
+                    [ngTemplateOutletContext]="{ $implicit: resource, instanceKey: group.key, view: view }">
+                  </ng-container>
+                }
+              </app-perspective-type>
+            }
+          </app-perspective-category>
+        } @else {
+          <app-perspective-category
+            [title]="group.label"
+            [kind]="group.kindLabel"
+            [resourceCount]="group.resources.length"
+            [collapsible]="group.collapsible"
+            [defaultCollapsed]="group.defaultCollapsed"
+            [forceExpanded]="filterQuery.trim().length > 0">
+            <div class="resource-grid">
+              @for (resource of group.resources; track resource.id) {
+                <ng-container
+                  [ngTemplateOutlet]="resourceCard"
+                  [ngTemplateOutletContext]="{ $implicit: resource, instanceKey: group.key, view: view }">
+                </ng-container>
+              }
+            </div>
+          </app-perspective-category>
+        }
+      }
+    }
   }
-
 </div>
+
+<ng-template #resourceCard let-resource let-instanceKey="instanceKey" let-view="view">
+  <app-resource-card
+    [type]="resource.type"
+    [name]="resource.name"
+    [resourceId]="resource.id"
+    [instanceKey]="instanceKey"
+    [resourceGroup]="resource.resourceGroup"
+    [selectable]="true">
+    <ng-container card-actions>
+      @if (view.card?.actions?.includes('metrics')) {
+        <app-resource-metrics-action [resourceId]="resource.id" [resourceName]="resource.name">
+        </app-resource-metrics-action>
+      }
+      @if (view.card?.actions?.includes('details')) {
+        <app-resource-details-action
+          [resourceId]="resource.id"
+          [resourceName]="resource.name"
+          (detailsClick)="selectResourceById($event.resourceId)">
+        </app-resource-details-action>
+      }
+    </ng-container>
+    <ng-container card-metadata>
+      @if (view.card?.metadata?.includes('resourceGroup')) {
+        <span>{{ resource.resourceGroup }}</span>
+      }
+      @if (view.card?.metadata?.includes('location')) {
+        <span>{{ resource.location || 'Global' }}</span>
+      }
+      @if (view.card?.metadata?.includes('type')) {
+        <span class="resource-type">{{ typeLabel(resource.type) }}</span>
+      }
+    </ng-container>
+  </app-resource-card>
+</ng-template>

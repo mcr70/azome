@@ -1,17 +1,27 @@
 <section class="resource-type-section" [attr.aria-label]="label">
   <div class="type-heading">
-    <h3>{{ label }}</h3>
-    <div class="grid-heading-actions">
-      <span>{{ resources.length }}</span>
-      @if (selectionEnabled) {
-        <app-resource-grid-selection
-          [resources]="resources"
-          [label]="label">
-        </app-resource-grid-selection>
-      }
-    </div>
+    @if (collapsible) {
+      <button
+        class="group-toggle"
+        type="button"
+        [attr.aria-expanded]="!isCollapsed"
+        [attr.aria-controls]="contentId"
+        (click)="toggle()">
+        <h3>{{ label }}</h3>
+        <span>{{ resources.length }} resources</span>
+      </button>
+    } @else {
+      <h3>{{ label }}</h3>
+      <span>{{ resources.length }} resources</span>
+    }
+    @if (selectionEnabled) {
+      <app-resource-grid-selection
+        [resources]="resources"
+        [label]="label">
+      </app-resource-grid-selection>
+    }
   </div>
-  <div class="resource-grid">
+  <div class="resource-grid" [id]="contentId" [hidden]="isCollapsed">
     <ng-content></ng-content>
   </div>
 </section>

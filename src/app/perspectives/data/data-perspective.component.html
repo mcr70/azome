@@ -42,9 +42,18 @@
           <app-perspective-category
             [title]="category.label"
             [kind]="category.kindLabel"
-            [resourceTypeCount]="category.children.length">
+            [resourceCount]="category.resources.length"
+            [resourceTypeCount]="category.children.length"
+            [collapsible]="category.collapsible"
+            [defaultCollapsed]="category.defaultCollapsed"
+            [forceExpanded]="filterQuery.trim().length > 0">
             @for (typeGroup of category.children; track typeGroup.key) {
-              <app-perspective-type [label]="typeGroup.label" [resources]="typeGroup.resources">
+              <app-perspective-type
+                [label]="typeGroup.label"
+                [resources]="typeGroup.resources"
+                [collapsible]="typeGroup.collapsible"
+                [defaultCollapsed]="typeGroup.defaultCollapsed"
+                [forceExpanded]="filterQuery.trim().length > 0">
                 @for (resource of typeGroup.resources; track resource.id) {
                   <app-resource-card
                     [type]="resource.type"

@@ -30,12 +30,6 @@ import { selectFloatingPanel, selectPinnedPanels } from '../perspective-utils';
 export class ResourcesPerspectiveComponent implements OnInit, OnDestroy {
   public panels: ResourcePanelConfig[] = [];
 
-  /**
-   * Loading state mirrored from the resource group list. Starts as true
-   * because the list begins loading immediately on init.
-   */
-  public listLoading = true;
-
   private readonly destroy$ = new Subject<void>();
 
   constructor(private readonly panelService: ResourceDetailPanelService) {}

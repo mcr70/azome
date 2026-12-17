@@ -6,6 +6,8 @@ export interface PerspectiveGroup<T> {
   kindLabel: string;
   resources: T[];
   children: PerspectiveGroup<T>[];
+  collapsible: boolean;
+  defaultCollapsed: boolean;
 }
 
 /** Builds a sorted group tree from existing resources, including tag-list memberships. */
@@ -45,7 +47,9 @@ export function groupResourcesByLevels<T extends Record<string, any>>(
         label,
         kindLabel: level.kindLabel ?? (level.by === 'tag-list' ? 'App' : ''),
         resources: grouped,
-        children: build(grouped, depth + 1)
+        children: build(grouped, depth + 1),
+        collapsible: level.collapsible ?? true,
+        defaultCollapsed: level.defaultCollapsed ?? false
       };
     }).sort((a, b) => (level.sortBy === 'label' ? a.label : a.key).localeCompare(level.sortBy === 'label' ? b.label : b.key));
   };
