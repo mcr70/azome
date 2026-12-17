@@ -42,6 +42,20 @@
   text-align: left;
 }
 
+.disclosure-indicator {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.group-toggle[aria-expanded='true'] .disclosure-indicator {
+  transform: rotate(135deg);
+}
+
 .grid-heading-actions {
   display: flex;
   align-items: center;
@@ -58,4 +72,8 @@
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   align-content: start;
   gap: 12px;
+}
+
+.resource-grid[hidden] {
+  display: none;
 }

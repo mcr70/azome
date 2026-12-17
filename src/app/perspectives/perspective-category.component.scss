@@ -53,6 +53,20 @@
   text-align: left;
 }
 
+.disclosure-indicator {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.group-toggle[aria-expanded='true'] .disclosure-indicator {
+  transform: rotate(135deg);
+}
+
 .group-title {
   display: block;
   margin-top: 4px;

@@ -9,11 +9,13 @@
         (click)="toggle()">
         <h3>{{ label }}</h3>
         <span>{{ resources.length }} resources</span>
+        <span class="disclosure-indicator" aria-hidden="true"></span>
       </button>
     } @else {
       <h3>{{ label }}</h3>
       <span>{{ resources.length }} resources</span>
     }
+    <ng-content select="[type-heading-actions]"></ng-content>
     @if (selectionEnabled) {
       <app-resource-grid-selection
         [resources]="resources"

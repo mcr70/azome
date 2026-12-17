@@ -130,13 +130,13 @@
               </app-perspective-type>
             }
 
-            <section
-              class="resource-type-section"
-              aria-label="Diagnostic settings">
-              <div class="type-heading">
-                <h3>Diagnostic settings</h3>
-
-                <div class="grid-heading-actions">
+            <app-perspective-type
+              label="Diagnostic settings"
+              [resources]="$any(filteredDiagnosticSettings)"
+              [selectionEnabled]="false"
+              [collapsible]="true"
+              [forceExpanded]="filterQuery.trim().length > 0">
+              <div type-heading-actions class="grid-heading-actions">
                   <button
                     class="refresh-button"
                     type="button"
@@ -152,7 +152,6 @@
                       label="Diagnostic settings">
                     </app-resource-grid-selection>
                   }
-                </div>
               </div>
               @if (loadingDiagnostics) {
                 <p role="status">
@@ -178,41 +177,39 @@
                     </details>
                   </div>
                 }
-                <div class="resource-grid diagnostic-grid">
-                  @for (setting of filteredDiagnosticSettings; track setting.id) {
-                    <app-resource-card
-                      [type]="setting.type"
-                      [name]="setting.name"
-                      [resourceId]="setting.id"
-                      [resourceGroup]="setting.resourceGroup"
-                      [selectable]="true">
-                      <ng-container card-actions>
-                        <app-resource-details-action
-                          [resourceId]="setting.id"
-                          [resourceName]="setting.name"
-                          (detailsClick)="openResourceDetails($event.resourceId, $event.event)">
-                        </app-resource-details-action>
-                      </ng-container>
+                @for (setting of filteredDiagnosticSettings; track setting.id) {
+                  <app-resource-card
+                    [type]="setting.type"
+                    [name]="setting.name"
+                    [resourceId]="setting.id"
+                    [resourceGroup]="setting.resourceGroup"
+                    [selectable]="true">
+                    <ng-container card-actions>
+                      <app-resource-details-action
+                        [resourceId]="setting.id"
+                        [resourceName]="setting.name"
+                        (detailsClick)="openResourceDetails($event.resourceId, $event.event)">
+                      </app-resource-details-action>
+                    </ng-container>
 
-                      <ng-container card-metadata>
-                        <span>{{ setting.resourceGroup || 'Subscription' }}</span>
-                        <span>{{ setting.location || 'Global' }}</span>
-                      </ng-container>
-                    </app-resource-card>
-                  } @empty {
-                    <p class="empty-state">
-                      @if (diagnosticFailures.length > 0 && diagnosticSettings.length === 0) {
-                        No diagnostic settings were found in the resources that could be read.
-                      } @else if (diagnosticSettings.length === 0) {
-                        No diagnostic settings were found.
-                      } @else {
-                        No diagnostic settings match this filter.
-                      }
-                    </p>
-                  }
-                </div>
+                    <ng-container card-metadata>
+                      <span>{{ setting.resourceGroup || 'Subscription' }}</span>
+                      <span>{{ setting.location || 'Global' }}</span>
+                    </ng-container>
+                  </app-resource-card>
+                } @empty {
+                  <p class="empty-state diagnostic-grid">
+                    @if (diagnosticFailures.length > 0 && diagnosticSettings.length === 0) {
+                      No diagnostic settings were found in the resources that could be read.
+                    } @else if (diagnosticSettings.length === 0) {
+                      No diagnostic settings were found.
+                    } @else {
+                      No diagnostic settings match this filter.
+                    }
+                  </p>
+                }
               }
-            </section>
+            </app-perspective-type>
           </app-perspective-category>
         }
 
