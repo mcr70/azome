@@ -21,8 +21,7 @@ export class ResourceCatalogService {
           icon: 'circle-question-mark',
           category: 'Other',
           capabilities: { metrics: false, logs: false, browseUrlPath: null, defaultInspectTab: 'overview' },
-          cardActions: ['inspect'],
-          summaryFields: []
+          cardActions: ['details']
         } as ResourceCatalogEntry
       } as ResourceCatalogMap);
     this.catalog$ = catalog$.pipe(
@@ -46,8 +45,7 @@ export class ResourceCatalogService {
         ...defaultEntry,
         ...matched,
         capabilities: { ...defaultEntry.capabilities, ...matched.capabilities },
-        cardActions: matched.cardActions ?? defaultEntry.cardActions,
-        summaryFields: matched.summaryFields ?? defaultEntry.summaryFields
+        cardActions: matched.cardActions ?? defaultEntry.cardActions
       };
     }));
   }
@@ -122,8 +120,7 @@ export class ResourceCatalogService {
     return {
       ...entry,
       capabilities: { ...entry.capabilities },
-      cardActions: [...entry.cardActions],
-      summaryFields: [...(entry.summaryFields ?? [])]
+      cardActions: [...entry.cardActions]
     };
   }
 
