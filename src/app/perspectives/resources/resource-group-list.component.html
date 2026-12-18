@@ -6,99 +6,14 @@
     (queryChange)="filterQuery = $event">
   </app-text-filter>
 
-  @if (loading) {
-    <p class="status-message" role="status">Loading resources...</p>
-  }
-  @if (error) {
-    <div class="error-message" role="alert">{{ error }}</div>
-  }
-  @if (activeConfig; as view) {
-    @if (!loading && !error) {
-      @if (resources.length === 0) {
-        <div class="empty-state">{{ view.emptyStates?.noData }}</div>
-      } @else if (filteredResources.length === 0 || filteredGroups.length === 0) {
-        <div class="empty-state">{{ view.emptyStates?.noMatches }}</div>
-      }
-      @for (group of filteredGroups; track group.key) {
-        @if (group.children.length > 0) {
-          <app-perspective-category
-            [title]="group.label"
-            [kind]="group.kindLabel"
-            [resourceCount]="group.resources.length"
-            [resourceTypeCount]="group.children.length"
-            [collapsible]="group.collapsible"
-            [defaultCollapsed]="group.defaultCollapsed"
-            [forceExpanded]="filterQuery.trim().length > 0">
-            @for (child of group.children; track child.key) {
-              <app-perspective-type
-                [label]="child.label"
-                [resources]="$any(child.resources)"
-                [collapsible]="child.collapsible"
-                [defaultCollapsed]="child.defaultCollapsed"
-                [forceExpanded]="filterQuery.trim().length > 0">
-                @for (resource of child.resources; track resource.id) {
-                  <ng-container
-                    [ngTemplateOutlet]="resourceCard"
-                    [ngTemplateOutletContext]="{ $implicit: resource, instanceKey: group.key, view: view }">
-                  </ng-container>
-                }
-              </app-perspective-type>
-            }
-          </app-perspective-category>
-        } @else {
-          <app-perspective-category
-            [title]="group.label"
-            [kind]="group.kindLabel"
-            [resourceCount]="group.resources.length"
-            [collapsible]="group.collapsible"
-            [defaultCollapsed]="group.defaultCollapsed"
-            [forceExpanded]="filterQuery.trim().length > 0">
-            <div class="resource-grid">
-              @for (resource of group.resources; track resource.id) {
-                <ng-container
-                  [ngTemplateOutlet]="resourceCard"
-                  [ngTemplateOutletContext]="{ $implicit: resource, instanceKey: group.key, view: view }">
-                </ng-container>
-              }
-            </div>
-          </app-perspective-category>
-        }
-      }
-    }
+  @if (activeConfig; as tab) {
+    <app-declarative-resource-view
+      [tab]="tab"
+      [resources]="resources"
+      [filterQuery]="filterQuery"
+      [loading]="loading"
+      [error]="error"
+      (resourceAction)="handleResourceAction($event.action, $event.resource.id)">
+    </app-declarative-resource-view>
   }
 </div>
-
-<ng-template #resourceCard let-resource let-instanceKey="instanceKey" let-view="view">
-  <app-resource-card
-    [type]="resource.type"
-    [name]="resource.name"
-    [resourceId]="resource.id"
-    [instanceKey]="instanceKey"
-    [resourceGroup]="resource.resourceGroup"
-    [selectable]="true">
-    <ng-container card-actions>
-      @if (view.card?.actions?.includes('metrics')) {
-        <app-resource-metrics-action [resourceId]="resource.id" [resourceName]="resource.name">
-        </app-resource-metrics-action>
-      }
-      @if (view.card?.actions?.includes('details')) {
-        <app-resource-details-action
-          [resourceId]="resource.id"
-          [resourceName]="resource.name"
-          (detailsClick)="selectResourceById($event.resourceId)">
-        </app-resource-details-action>
-      }
-    </ng-container>
-    <ng-container card-metadata>
-      @if (view.card?.metadata?.includes('resourceGroup')) {
-        <span>{{ resource.resourceGroup }}</span>
-      }
-      @if (view.card?.metadata?.includes('location')) {
-        <span>{{ resource.location || 'Global' }}</span>
-      }
-      @if (view.card?.metadata?.includes('type')) {
-        <span class="resource-type">{{ typeLabel(resource.type) }}</span>
-      }
-    </ng-container>
-  </app-resource-card>
-</ng-template>

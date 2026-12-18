@@ -54,6 +54,8 @@ export class DeclarativeResourceViewComponent {
       ...this.groupLabels(resource),
       resource.resourceGroup,
       resource.name,
+      resource.type,
+      resource.location,
       resource.kind
     ));
   }

@@ -1,36 +1,26 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
-import { ResourceCardComponent } from '@components/resource-card/resource-card.component';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { TextFilterComponent } from '@components/text-filter/text-filter.component';
-import { matchesTextFilter } from '@app/utils/text-filter';
 import { AzureResource, ResourceGraphService } from '@services/azure/resource-graph.service';
 import { PerspectiveConfig, PerspectiveTabConfig } from '@app/models/perspective-config.model';
 import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
-import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
 import { ResourceDetailPanelService } from '@services/azome/resource-detail-panel.service';
-import { ResourceDetailsActionComponent } from '@app/components/resource-card/actions/resource-details-action.component';
-import { ResourceMetricsActionComponent } from '@app/components/resource-card/actions/resource-metrics-action.component';
-import { PerspectiveCategoryComponent } from '../perspective-category.component';
-import { PerspectiveTypeComponent } from '../perspective-type.component';
-import { groupResourcesByLevels, PerspectiveGroup } from '../perspective-grouping.util';
+import { DeclarativeResourceViewComponent } from '../declarative-resource-view.component';
 import { Subject, Subscription, takeUntil } from 'rxjs';
 
 @Component({
   selector: 'app-resource-group-list',
   standalone: true,
   imports: [
-    ResourceCardComponent,
-    NgTemplateOutlet,
     TextFilterComponent,
-    ResourceDetailsActionComponent,
-    ResourceMetricsActionComponent,
-    PerspectiveCategoryComponent,
-    PerspectiveTypeComponent
+    DeclarativeResourceViewComponent
   ],
   templateUrl: './resource-group-list.component.html',
   styleUrls: ['../perspective-shared.scss', './resource-group-list.component.scss']
 })
 export class ResourceGroupListComponent implements OnInit, OnDestroy {
+  @ViewChild(DeclarativeResourceViewComponent)
+  private declarativeView?: DeclarativeResourceViewComponent;
+
   public config: PerspectiveConfig | null = null;
   public resources: AzureResource[] = [];
   public loading = false;
@@ -40,12 +30,10 @@ export class ResourceGroupListComponent implements OnInit, OnDestroy {
 
   private readonly destroy$ = new Subject<void>();
   private resourceRequest?: Subscription;
-  private readonly labels = new Map<string, string>();
 
   constructor(
     private readonly graph: ResourceGraphService,
     private readonly configService: PerspectiveConfigService,
-    private readonly catalog: ResourceCatalogService,
     private readonly panelService: ResourceDetailPanelService
   ) {}
 
@@ -66,15 +54,8 @@ export class ResourceGroupListComponent implements OnInit, OnDestroy {
     return this.config?.tabs?.[0];
   }
 
-  public get filteredResources(): AzureResource[] {
-    return this.resources.filter((resource) => matchesTextFilter(
-      this.filterQuery, resource.resourceGroup, resource.name, resource.type, resource.location
-    ));
-  }
-
-  public get filteredGroups(): PerspectiveGroup<AzureResource>[] {
-    return groupResourcesByLevels(this.filteredResources, this.activeConfig?.grouping?.levels ?? [],
-      (type) => this.typeLabel(type));
+  public get filteredGroups(): DeclarativeResourceViewComponent['groups'] {
+    return this.declarativeView?.groups ?? [];
   }
 
   /** Loads the configured resource query and cancels any request still in flight. */
@@ -88,7 +69,6 @@ export class ResourceGroupListComponent implements OnInit, OnDestroy {
       next: (resources) => {
         this.resources = resources;
         this.loading = false;
-        this.cacheTypeLabels(resources);
       },
       error: (error: unknown) => {
         console.error('Failed to load resources:', error);
@@ -113,18 +93,10 @@ export class ResourceGroupListComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Returns the catalog display label for a resource type when it has loaded. */
-  public typeLabel(type: string): string {
-    return this.labels.get(type.toLowerCase()) ?? type.split('/').pop() ?? type;
-  }
-
-  private cacheTypeLabels(resources: AzureResource[]): void {
-    for (const resource of resources) {
-      const type = resource.type.toLowerCase();
-      if (this.labels.has(type)) { continue; }
-      this.catalog.getDisplayName(type).pipe(takeUntil(this.destroy$)).subscribe((label) => {
-        this.labels.set(type, label);
-      });
+  /** Opens the details panel for the resource action emitted by the shared list. */
+  public handleResourceAction(action: string, resourceId: string): void {
+    if (action === 'details') {
+      this.selectResourceById(resourceId);
     }
   }
 }
