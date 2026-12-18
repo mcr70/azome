@@ -5428,6 +5428,112 @@
         ]
       }
     ]
+  },
+  "Microsoft.Insights/dataCollectionRules": {
+    "title": "Data collection rule overview",
+    "variant": "content",
+    "sections": [
+      {
+        "title": "Rule",
+        "fields": [
+          { "label": "Immutable ID", "path": "properties.immutableId", "type": "copyable" },
+          { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge" },
+          { "label": "Description", "path": "properties.description", "type": "text" }
+        ]
+      },
+      {
+        "title": "Data flows",
+        "fields": [
+          {
+            "label": "Flows",
+            "path": "properties.dataFlows",
+            "type": "table",
+            "columns": [
+              { "label": "Streams", "path": "streams" },
+              { "label": "Destinations", "path": "destinations" }
+            ]
+          },
+          {
+            "label": "Log Analytics destinations",
+            "path": "properties.destinations.logAnalytics",
+            "type": "table",
+            "columns": [
+              { "label": "Name", "path": "name" },
+              { "label": "Workspace resource ID", "path": "workspaceResourceId", "type": "copyable" },
+              { "label": "Workspace ID", "path": "workspaceId", "type": "copyable" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "Microsoft.Resources/subscriptions": {
+    "title": "Subscription overview",
+    "variant": "content",
+    "sections": [
+      {
+        "title": "Subscription",
+        "fields": [
+          { "label": "Display name", "path": "name", "type": "text" },
+          { "label": "Subscription ID", "path": "properties.subscriptionId", "fallbackPath": "id", "type": "copyable" },
+          { "label": "State", "path": "properties.state", "type": "badge" },
+          { "label": "Tenant ID", "path": "properties.tenantId", "type": "copyable" },
+          { "label": "Authorization source", "path": "properties.authorizationSource", "type": "text" }
+        ]
+      }
+    ]
+  },
+  "Microsoft.KeyVault/vaults": {
+    "title": "Key Vault overview",
+    "sections": [
+      {
+        "title": "Vault",
+        "fields": [
+          { "label": "Vault URI", "path": "properties.vaultUri", "type": "link" },
+          { "label": "SKU", "path": "properties.sku.name", "type": "text" },
+          { "label": "SKU family", "path": "properties.sku.family", "type": "text" },
+          { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge" },
+          { "label": "Public network access", "path": "properties.publicNetworkAccess", "type": "badge" },
+          { "label": "RBAC authorization", "path": "properties.enableRbacAuthorization", "type": "boolean" },
+          { "label": "Soft delete", "path": "properties.enableSoftDelete", "type": "boolean" },
+          { "label": "Soft-delete retention (days)", "path": "properties.softDeleteRetentionInDays", "type": "number" },
+          { "label": "Purge protection", "path": "properties.enablePurgeProtection", "type": "boolean" },
+          { "label": "Deployment access", "path": "properties.enabledForDeployment", "type": "boolean" },
+          { "label": "Template deployment access", "path": "properties.enabledForTemplateDeployment", "type": "boolean" },
+          { "label": "Disk encryption access", "path": "properties.enabledForDiskEncryption", "type": "boolean" },
+          { "label": "Tenant ID", "path": "properties.tenantId", "type": "copyable" }
+        ]
+      }
+    ]
+  },
+  "Microsoft.Web/serverfarms": {
+    "title": "App Service plan overview",
+    "variant": "content",
+    "sections": [
+      {
+        "title": "Plan & workers",
+        "fields": [
+          { "label": "SKU", "path": "sku.name", "fallbackPath": "properties.sku.name", "type": "text" },
+          { "label": "Tier", "path": "sku.tier", "fallbackPath": "properties.sku.tier", "type": "text" },
+          { "label": "Capacity", "path": "sku.capacity", "fallbackPath": "properties.sku.capacity", "type": "number" },
+          { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge" },
+          { "label": "Plan status", "path": "properties.status", "type": "badge" },
+          { "label": "Workers", "path": "properties.numberOfWorkers", "type": "number" },
+          { "label": "Worker size", "path": "properties.workerSize", "type": "text" },
+          { "label": "Operating system", "path": "properties.reserved", "type": "boolean", "trueLabel": "Linux", "falseLabel": "Windows" }
+        ]
+      },
+      {
+        "title": "Scaling & hosting",
+        "fields": [
+          { "label": "Per-site scaling", "path": "properties.perSiteScaling", "type": "boolean" },
+          { "label": "Elastic scale", "path": "properties.elasticScaleEnabled", "type": "boolean" },
+          { "label": "Maximum elastic workers", "path": "properties.maximumElasticWorkerCount", "type": "number" },
+          { "label": "Zone redundant", "path": "properties.zoneRedundant", "type": "boolean" },
+          { "label": "App Service Environment", "path": "properties.hostingEnvironmentProfile.name", "type": "text" }
+        ]
+      }
+    ]
   }
 
 }
