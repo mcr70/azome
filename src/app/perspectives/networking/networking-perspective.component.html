@@ -9,15 +9,15 @@
         </div>
         <div class="perspective-actions">
           <app-resource-selection-bar></app-resource-selection-bar>
-          <button class="refresh-button" type="button" (click)="refresh()" [disabled]="loading">
+          <button class="refresh-button" type="button" (click)="refresh()" [disabled]="loading || resourceLoading">
             Refresh
           </button>
         </div>
       </div>
 
-      @if (!loading && !error && (topologies.length > 0 || resources.length > 0)) {
+      @if (activeTab === 'categories' || (!loading && !error && topologies.length > 0)) {
         <app-text-filter
-          label="Filter networking resources by resource group or name"
+          label="Filter networking resources by category, type, group, name or location"
           placeholder="Search terms; prefix a term with ! to exclude it"
           [query]="filterQuery"
           (queryChange)="onFilterChange($event)">
@@ -34,66 +34,27 @@
         }
       </div>
 
-      @if (loading) {
+      @if (loading && activeTab !== 'categories') {
         <p class="status-message">Loading network topology...</p>
       }
 
-      @if (error) {
+      @if (error && activeTab !== 'categories') {
         <div class="error-message" role="alert">
           <strong>Network topology could not be loaded.</strong>
           <span>{{ error }}</span>
         </div>
       }
 
-      @if (!loading && !error && activeTab === 'categories' && resources.length === 0) {
-        <div class="empty-state">
-          {{ activeConfig?.emptyStates?.noData }}
-        </div>
-      }
-
-      @if (!loading && !error && activeTab === 'categories' && resources.length > 0 && filteredResources.length === 0) {
-        <div class="empty-state">
-          {{ activeConfig?.emptyStates?.noMatches }}
-        </div>
-      }
-
-      @if (!loading && !error && activeTab === 'categories') {
+      @if (activeTab === 'categories' && activeConfig) {
         <div id="categories-panel" role="tabpanel" aria-labelledby="categories-tab">
-          @for (group of filteredGroups; track group.key) {
-            @if (group.children.length > 0) {
-              <app-perspective-category [title]="group.label" [kind]="group.kindLabel"
-                [resourceCount]="group.resources.length" [resourceTypeCount]="group.children.length"
-                [collapsible]="group.collapsible" [defaultCollapsed]="group.defaultCollapsed"
-                [forceExpanded]="filterQuery.trim().length > 0">
-                @for (child of group.children; track child.key) {
-                  <app-perspective-type [label]="child.label" [resources]="$any(child.resources)"
-                    [collapsible]="child.collapsible" [defaultCollapsed]="child.defaultCollapsed"
-                    [forceExpanded]="filterQuery.trim().length > 0">
-                    @for (resource of child.resources; track resource.id) {
-                      <app-resource-card [type]="resource.type" [name]="resource.name"
-                        [resourceId]="resource.id" [resourceGroup]="resource.resourceGroup" [selectable]="true">
-                        <ng-container card-actions>
-                          @if (activeConfig?.card?.actions?.includes('details')) {
-                            <app-resource-details-action [resourceId]="resource.id" [resourceName]="resource.name"
-                              (detailsClick)="openResourceDetails($event.resourceId, $event.event)">
-                            </app-resource-details-action>
-                          }
-                        </ng-container>
-                        <ng-container card-metadata>
-                          @if (activeConfig?.card?.metadata?.includes('resourceGroup')) {
-                            <span>{{ resource.resourceGroup }}</span>
-                          }
-                          @if (activeConfig?.card?.metadata?.includes('location')) {
-                            <span>{{ resource.location || 'Global' }}</span>
-                          }
-                        </ng-container>
-                      </app-resource-card>
-                    }
-                  </app-perspective-type>
-                }
-              </app-perspective-category>
-            }
-          }
+          <app-declarative-resource-view
+            [tab]="activeConfig!"
+            [resources]="resources"
+            [filterQuery]="filterQuery"
+            [loading]="resourceLoading"
+            [error]="resourceError"
+            (resourceAction)="handleResourceAction($event.action, $event.resource.id)">
+          </app-declarative-resource-view>
         </div>
       }
 

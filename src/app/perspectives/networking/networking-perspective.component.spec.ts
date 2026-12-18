@@ -6,6 +6,8 @@ import {
   ResourceGraphService
 } from '@services/azure/resource-graph.service';
 import { ResourceDetailPanelService } from '@services/azome/resource-detail-panel.service';
+import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
+import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
 import { NetworkingPerspectiveComponent } from './networking-perspective.component';
 
 describe('NetworkingPerspectiveComponent', () => {
@@ -46,13 +48,22 @@ describe('NetworkingPerspectiveComponent', () => {
     resourceGroup: 'apps',
     subnets: []
   };
+  const networkResource = {
+    id: '/subscriptions/test/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub',
+    name: 'hub',
+    type: 'Microsoft.Network/virtualNetworks',
+    resourceGroup: 'network',
+    location: 'westeurope',
+    category: 'Virtual networks & connectivity'
+  };
 
   beforeEach(async () => {
     graph = jasmine.createSpyObj<ResourceGraphService>(
       'ResourceGraphService',
-      ['getNetworkTopologies', 'getResourceDetails']
+      ['getNetworkTopologies', 'getResourceDetails', 'executeObjectQuery']
     );
     graph.getNetworkTopologies.and.returnValue(of([hubVnet, spokeVnet]));
+    graph.executeObjectQuery.and.returnValue(of([networkResource]));
     graph.getResourceDetails.and.returnValue(of({
       id: '/nsg/frontend',
       name: 'frontend-nsg',
@@ -63,13 +74,45 @@ describe('NetworkingPerspectiveComponent', () => {
       ['openPanel', 'closePanel', 'togglePin'],
       { panels$: of([]) }
     );
+    const configService = jasmine.createSpyObj<PerspectiveConfigService>(
+      'PerspectiveConfigService', ['getPerspective']
+    );
+    configService.getPerspective.and.returnValue(of({
+      id: 'networking',
+      title: 'Networking',
+      description: 'Network resources',
+      defaultTab: 'categories',
+      tabs: [
+        {
+          id: 'categories',
+          label: 'Categories',
+          kind: 'resource-list',
+          query: { kql: 'network query' },
+          grouping: { levels: [
+            { by: 'resource-field', field: 'category', kindLabel: 'Network layer' },
+            { by: 'resource-field', field: 'type' }
+          ] },
+          card: { actions: ['details'], metadata: ['resourceGroup', 'location'] },
+          emptyStates: { noData: 'No network resources', noMatches: 'No matches' }
+        },
+        { id: 'topology', label: 'Topology', kind: 'custom', component: 'topology' },
+        { id: 'graph', label: 'Graph', kind: 'custom', component: 'graph' }
+      ]
+    }));
+    const catalog = jasmine.createSpyObj<ResourceCatalogService>(
+      'ResourceCatalogService', ['getDisplayName', 'getEntry']
+    );
+    catalog.getDisplayName.and.returnValue(of('Virtual networks'));
+    catalog.getEntry.and.returnValue(of({ icon: 'network' } as any));
 
     await TestBed.configureTestingModule({
       imports: [NetworkingPerspectiveComponent],
       providers: [
         provideRouter([]),
         { provide: ResourceGraphService, useValue: graph },
-        { provide: ResourceDetailPanelService, useValue: panels }
+        { provide: ResourceDetailPanelService, useValue: panels },
+        { provide: PerspectiveConfigService, useValue: configService },
+        { provide: ResourceCatalogService, useValue: catalog }
       ]
     }).compileComponents();
     fixture = TestBed.createComponent(NetworkingPerspectiveComponent);
@@ -77,10 +120,11 @@ describe('NetworkingPerspectiveComponent', () => {
     fixture.detectChanges();
   });
 
-  it('loads the topologies into the list view by default', () => {
-    expect(component.viewMode).toBe('list');
+  it('loads the topologies and activates the configured categories tab by default', () => {
+    expect(component.activeTab).toBe('categories');
     expect(component.filteredTopologies).toEqual([hubVnet, spokeVnet]);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('hub');
+    expect(graph.executeObjectQuery).toHaveBeenCalledWith('network query', true);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Virtual networks');
   });
 
   it('keeps a network visible when only one of its subnets matches the filter', () => {

@@ -1,7 +1,7 @@
 // src/app/perspectives/networking/networking-perspective.component.ts
 
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Subject } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import {
   NetworkTopology,
@@ -26,14 +26,14 @@ import {
 import { ResourceNsgActionComponent } from '@app/components/resource-card/actions/resource-nsg-action.component';
 import { ResourceSubnetActionComponent } from '@app/components/resource-card/actions/resource-subnet-action.component';
 import { ResourceRouteTableActionComponent } from '@app/components/resource-card/actions/resource-route-table-action.component';
-import { ResourceDetailsActionComponent } from '@app/components/resource-card/actions/resource-details-action.component';
-import { PerspectiveConfig, PerspectiveTabConfig } from '@app/models/perspective-config.model';
+import {
+  PerspectiveCardAction,
+  PerspectiveConfig,
+  PerspectiveTabConfig
+} from '@app/models/perspective-config.model';
 import { AzureResource } from '@services/azure/resource-graph.service';
 import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
-import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
-import { PerspectiveGroup, groupResourcesByLevels } from '../perspective-grouping.util';
-import { PerspectiveCategoryComponent } from '../perspective-category.component';
-import { PerspectiveTypeComponent } from '../perspective-type.component';
+import { DeclarativeResourceViewComponent } from '../declarative-resource-view.component';
 
 type NetworkingResource = AzureResource & { category?: string };
 
@@ -57,9 +57,7 @@ type NetworkingResource = AzureResource & { category?: string };
     ResourceSelectionBarComponent,
     ResourceNsgActionComponent,
     ResourceRouteTableActionComponent,
-    ResourceDetailsActionComponent,
-    PerspectiveCategoryComponent,
-    PerspectiveTypeComponent
+    DeclarativeResourceViewComponent
   ],
   templateUrl: './networking-perspective.component.html',
   styleUrls: ['../perspective-shared.scss', './networking-perspective.component.scss']
@@ -67,6 +65,8 @@ type NetworkingResource = AzureResource & { category?: string };
 export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   public config: PerspectiveConfig | null = null;
   public resources: NetworkingResource[] = [];
+  public resourceLoading = false;
+  public resourceError: string | null = null;
   public topologies: NetworkTopology[] = [];
   public filteredTopologies: NetworkTopology[] = [];
   public loading = false;
@@ -77,13 +77,12 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   public panels: ResourcePanelConfig[] = [];
 
   private readonly destroy$ = new Subject<void>();
-  private readonly typeLabels = new Map<string, string>();
+  private resourceRequest?: Subscription;
 
   constructor(
     private readonly resourceGraph: ResourceGraphService,
     private readonly panelService: ResourceDetailPanelService,
-    private readonly configService: PerspectiveConfigService,
-    private readonly catalog: ResourceCatalogService
+    private readonly configService: PerspectiveConfigService
   ) {}
 
   /** 
@@ -107,17 +106,6 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
     return this.config?.tabs?.find((tab) => tab.id === this.activeTab);
   }
 
-  public get filteredResources(): NetworkingResource[] {
-    return this.resources.filter((resource) => matchesTextFilter(
-      this.filterQuery, resource.category, this.typeLabel(resource.type), resource.resourceGroup, resource.name
-    ));
-  }
-
-  public get filteredGroups(): PerspectiveGroup<NetworkingResource>[] {
-    return groupResourcesByLevels(this.filteredResources, this.activeConfig?.grouping?.levels ?? [],
-      (type) => this.typeLabels.get(type) ?? type);
-  }
-
   public selectTab(id: string): void {
     if (id === this.activeTab) {
       return;
@@ -133,20 +121,21 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
     if (!query) {
       return;
     }
-    this.loading = true;
-    this.error = null;
-    this.resourceGraph.executeObjectQuery<NetworkingResource>(query, true)
+    this.resourceRequest?.unsubscribe();
+    this.resourceLoading = true;
+    this.resourceError = null;
+    this.resourceRequest = this.resourceGraph.executeObjectQuery<NetworkingResource>(query, true)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (resources) => {
           this.resources = resources;
-          this.cacheTypeLabels(resources);
-          this.loading = false;
+          this.resourceLoading = false;
         },
         error: (error: unknown) => {
           console.error('Failed to load networking resources:', error);
-          this.error = 'Networking resources could not be loaded. Check your subscription access and try again.';
-          this.loading = false;
+          this.resourceError = 'Networking resources could not be loaded. '
+            + 'Check your subscription access and try again.';
+          this.resourceLoading = false;
         }
       });
   }
@@ -156,25 +145,11 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
     this.loadTopologies();
   }
 
-  private cacheTypeLabels(resources: NetworkingResource[]): void {
-    for (const resource of resources) {
-      if (this.typeLabels.has(resource.type)) {
-        continue;
-      }
-      this.catalog.getDisplayName(resource.type)
-        .pipe(takeUntil(this.destroy$))
-        .subscribe((label) => this.typeLabels.set(resource.type, label));
-    }
-  }
-
-  private typeLabel(type: string): string {
-    return this.typeLabels.get(type) ?? type;
-  }
-
   /** 
    * Cleans up subscriptions when the component is destroyed. 
    */
   public ngOnDestroy(): void {
+    this.resourceRequest?.unsubscribe();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -231,6 +206,13 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
           this.loadingDetails = false;
         }
       });
+  }
+
+  /** Opens a resource details pane for an action emitted by the declarative list. */
+  public handleResourceAction(action: PerspectiveCardAction, resourceId: string): void {
+    if (action === 'details') {
+      this.openResourceDetails(resourceId);
+    }
   }
 
   /**
