@@ -24,11 +24,13 @@ export class OverviewBuilderComponent {
   public copied = false;
   public config: ResourceOverviewConfig = { title: 'Overview', sections: [] };
   public overrideTypes: string[] = [];
+  public selectedSectionIndex = -1;
 
   constructor(private readonly configs: ResourceOverviewConfigService) {}
 
   ngOnInit(): void {
     this.config = structuredClone(this.initialConfig ?? { title: 'Overview', sections: [] });
+    this.selectedSectionIndex = this.config.sections.length > 0 ? 0 : -1;
   }
 
   hasSavedOverride(): boolean { return this.configs.hasOverride(this.resource?.type ?? ''); }
@@ -40,24 +42,83 @@ export class OverviewBuilderComponent {
   }
 
   hasField(path: string): boolean { return this.config.sections.some(section => section.fields.some(field => field.path === path)); }
-  addSection(): void { this.config.sections.push({ title: 'New section', fields: [] }); }
-  addField(candidate: ExtractedFieldCandidate): void {
-    if (!this.config.sections.length) this.config.sections.push({ title: 'General', fields: [] });
-    this.config.sections[this.config.sections.length - 1].fields.push({ label: candidate.suggestedLabel, path: candidate.path, type: candidate.suggestedType, columns: candidate.suggestedColumns });
+  addSection(): void {
+    this.config.sections.push({ title: 'New section', fields: [] });
+    this.selectedSectionIndex = this.config.sections.length - 1;
   }
-  moveSection(index: number, direction: number): void { this.move(this.config.sections, index, direction); }
-  moveField(section: OverviewSection, index: number, direction: number): void { this.move(section.fields, index, direction); }
-  removeSection(index: number): void { this.config.sections.splice(index, 1); }
-  removeField(section: OverviewSection, index: number): void { section.fields.splice(index, 1); }
+
+  selectSection(index: number): void {
+    if (index >= 0 && index < this.config.sections.length) {
+      this.selectedSectionIndex = index;
+    }
+  }
+
+  get selectedSectionTitle(): string {
+    return this.config.sections[this.selectedSectionIndex]?.title || 'General';
+  }
+
+  addField(candidate: ExtractedFieldCandidate): void {
+    if (!this.config.sections.length) {
+      this.config.sections.push({ title: 'General', fields: [] });
+      this.selectedSectionIndex = 0;
+    }
+
+    if (this.selectedSectionIndex < 0 || this.selectedSectionIndex >= this.config.sections.length) {
+      this.selectedSectionIndex = 0;
+    }
+
+    this.config.sections[this.selectedSectionIndex].fields.push({
+      label: candidate.suggestedLabel,
+      path: candidate.path,
+      type: candidate.suggestedType,
+      columns: candidate.suggestedColumns
+    });
+  }
+
+  moveSection(index: number, direction: number): void {
+    const target = index + direction;
+    if (target < 0 || target >= this.config.sections.length) return;
+
+    this.move(this.config.sections, index, direction);
+    if (this.selectedSectionIndex === index) {
+      this.selectedSectionIndex = target;
+    } else if (this.selectedSectionIndex === target) {
+      this.selectedSectionIndex = index;
+    }
+  }
+
+  moveField(section: OverviewSection, index: number, direction: number): void {
+    this.selectSection(this.config.sections.indexOf(section));
+    this.move(section.fields, index, direction);
+  }
+
+  removeSection(index: number): void {
+    const wasSelected = this.selectedSectionIndex === index;
+    this.config.sections.splice(index, 1);
+
+    if (!this.config.sections.length) {
+      this.selectedSectionIndex = -1;
+    } else if (wasSelected) {
+      this.selectedSectionIndex = Math.min(index, this.config.sections.length - 1);
+    } else if (index < this.selectedSectionIndex) {
+      this.selectedSectionIndex -= 1;
+    }
+  }
+
+  removeField(section: OverviewSection, index: number): void {
+    this.selectSection(this.config.sections.indexOf(section));
+    section.fields.splice(index, 1);
+  }
   addColumn(field: OverviewField): void { field.columns = [...(field.columns ?? []), { label: 'Column', path: '' }]; }
   removeColumn(field: OverviewField, index: number): void { field.columns?.splice(index, 1); }
   addBadgeMap(field: OverviewField): void { field.badgeMap = { ...(field.badgeMap ?? {}), 'New value': 'neutral' }; }
   renameBadge(field: OverviewField, oldKey: string, newKey: string): void {
-    const map = { ...(field.badgeMap ?? {}) };
-    const value = map[oldKey];
-    delete map[oldKey];
-    map[newKey] = value;
-    field.badgeMap = map;
+    field.badgeMap = Object.fromEntries(
+      Object.entries(field.badgeMap ?? {}).map(([key, value]) => [
+        key === oldKey ? newKey : key,
+        value
+      ])
+    );
   }
   removeBadgeMap(field: OverviewField, key: string): void {
     const map = { ...(field.badgeMap ?? {}) };

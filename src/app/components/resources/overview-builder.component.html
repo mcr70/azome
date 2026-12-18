@@ -29,6 +29,7 @@
         <div>
           <h3>Available fields from resource</h3>
           <p>Choose resource values to add to your overview.</p>
+          <p class="add-target">Adding to: <strong>{{ selectedSectionTitle }}</strong></p>
         </div>
       </div>
       <label class="search">
@@ -67,16 +68,24 @@
         <input [(ngModel)]="config.title" aria-label="Overview title">
       </label>
       @for (section of config.sections; track $index; let sectionIndex = $index) {
-        <section class="section-card">
+        <section
+          class="section-card"
+          [class.active-section]="selectedSectionIndex === sectionIndex"
+          (click)="selectSection(sectionIndex)"
+          (focusin)="selectSection(sectionIndex)"
+        >
           <div class="section-heading">
             <label>
               <span>Section title</span>
               <input [(ngModel)]="section.title" aria-label="Section title">
             </label>
+            @if (selectedSectionIndex === sectionIndex) {
+              <span class="active-badge">Active</span>
+            }
             <div class="row-actions">
-              <button type="button" class="icon-button" (click)="moveSection(sectionIndex, -1)" [disabled]="sectionIndex === 0" aria-label="Move section up">↑</button>
-              <button type="button" class="icon-button" (click)="moveSection(sectionIndex, 1)" [disabled]="sectionIndex === config.sections.length - 1" aria-label="Move section down">↓</button>
-              <button type="button" class="icon-button danger" (click)="removeSection(sectionIndex)" aria-label="Remove section">×</button>
+              <button type="button" class="icon-button" (click)="$event.stopPropagation(); moveSection(sectionIndex, -1)" [disabled]="sectionIndex === 0" aria-label="Move section up">↑</button>
+              <button type="button" class="icon-button" (click)="$event.stopPropagation(); moveSection(sectionIndex, 1)" [disabled]="sectionIndex === config.sections.length - 1" aria-label="Move section down">↓</button>
+              <button type="button" class="icon-button danger" (click)="$event.stopPropagation(); removeSection(sectionIndex)" aria-label="Remove section">×</button>
             </div>
           </div>
           @for (field of section.fields; track $index; let fieldIndex = $index) {
@@ -106,7 +115,7 @@
               @if (field.type === 'badge') {
                 <div class="sub-editor">
                   <div class="sub-heading"><strong>Badge values</strong><button type="button" class="quiet" (click)="addBadgeMap(field)">+ Add value</button></div>
-                  @for (entry of (field.badgeMap | keyvalue); track entry.key) {
+                  @for (entry of (field.badgeMap | keyvalue : null); track $index) {
                     <div class="field-grid badge-row"><label><span>Value</span><input [ngModel]="entry.key" (ngModelChange)="renameBadge(field, entry.key, $event)"></label><label><span>Style</span><input [(ngModel)]="field.badgeMap![entry.key]" placeholder="success"></label><button type="button" class="icon-button danger" (click)="removeBadgeMap(field, entry.key)" aria-label="Remove badge value">×</button></div>
                   }
                 </div>

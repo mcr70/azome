@@ -5,6 +5,13 @@
 
 .builder {
   padding: 1rem;
+  box-sizing: border-box;
+}
+
+.builder *,
+.builder *::before,
+.builder *::after {
+  box-sizing: border-box;
 }
 
 .toolbar,
@@ -37,13 +44,19 @@ p {
   font-size: 0.85rem;
 }
 
+.add-target {
+  margin-top: 0.35rem;
+  color: #475569;
+  font-size: 0.8rem;
+}
+
 .actions {
   flex-wrap: wrap;
 }
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(260px, 0.8fr) minmax(420px, 1.4fr);
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
   align-items: start;
   gap: 1rem;
 }
@@ -149,12 +162,31 @@ select {
   padding: 0.8rem;
 }
 
+.section-card.active-section {
+  border: 2px solid #2563eb;
+  background: #eff6ff;
+}
+
+.active-badge {
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
 .section-heading {
   margin-bottom: 0.75rem;
 }
 
 .section-heading label {
   flex: 1;
+  min-width: 0;
+}
+
+.row-actions {
+  flex: 0 0 auto;
 }
 
 .field-card {
@@ -173,6 +205,11 @@ select {
   align-items: end;
   gap: 0.6rem;
   margin-top: 0.6rem;
+  min-width: 0;
+}
+
+.field-grid > * {
+  min-width: 0;
 }
 
 .sub-editor {
@@ -187,7 +224,8 @@ select {
 }
 
 .badge-row {
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
 }
 
 button {
@@ -240,6 +278,17 @@ button.primary {
 
   .candidate-list {
     max-height: 35vh;
+  }
+}
+
+@media (max-width: 700px) {
+  .section-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .section-heading .row-actions {
+    justify-content: flex-end;
   }
 }
 
