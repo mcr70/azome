@@ -1,7 +1,13 @@
 import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideCopy, LucideDynamicIcon } from '@lucide/angular';
-import { ResourceOverviewConfig, OverviewField, OverviewSection, OverviewTableColumn } from '@app/models/overview-config.model';
+import {
+  isBadgeStyle,
+  ResourceOverviewConfig,
+  OverviewField,
+  OverviewSection,
+  OverviewTableColumn
+} from '@app/models/overview-config.model';
 import { ResourceDetailItem } from '@services/azome/resource-detail.registry';
 import { resolveOverviewPath } from './resolve-overview-path';
 import { OverviewBuilderComponent } from './overview-builder.component';
@@ -54,7 +60,7 @@ export class GenericOverviewComponent implements ResourceDetailItem {
     return resolveOverviewPath(row, column);
   }
   cellBadgeClass(row: any, column: OverviewTableColumn): string {
-    return column.badgeMap?.[String(this.cellValue(row, column))] ?? 'neutral';
+    return this.validBadgeStyle(column.badgeMap?.[String(this.cellValue(row, column))]);
   }
   cellDateValue(row: any, column: OverviewTableColumn): string | number | Date | null | undefined {
     const value = this.cellValue(row, column);
@@ -78,7 +84,13 @@ export class GenericOverviewComponent implements ResourceDetailItem {
     if (Array.isArray(value)) return value;
     return String(value ?? '').split(field.separator ?? ',').map(item => item.trim()).filter(Boolean);
   }
-  badgeClass(field: OverviewField): string { return field.badgeMap?.[String(this.value(field))] ?? 'neutral'; }
+  badgeClass(field: OverviewField): string {
+    return this.validBadgeStyle(field.badgeMap?.[String(this.value(field))]);
+  }
+
+  private validBadgeStyle(style: string | undefined): string {
+    return isBadgeStyle(style) ? style : 'neutral';
+  }
   json(value: unknown): string { return JSON.stringify(value, null, 2); }
   copy(value: unknown): void { void navigator.clipboard.writeText(String(value ?? '')); }
 }

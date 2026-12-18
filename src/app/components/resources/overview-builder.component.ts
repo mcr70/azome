@@ -1,7 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { OverviewField, OverviewFieldType, OverviewSection, ResourceOverviewConfig } from '@app/models/overview-config.model';
+import {
+  BADGE_STYLES,
+  isBadgeStyle,
+  OverviewField,
+  OverviewFieldType,
+  OverviewSection,
+  ResourceOverviewConfig
+} from '@app/models/overview-config.model';
 import { ResourceOverviewConfigService } from '@services/azome/resource-overview-config.service';
 import { ExtractedFieldCandidate, extractResourcePaths } from './extract-resource-paths';
 
@@ -20,6 +27,7 @@ export class OverviewBuilderComponent {
   @Output() reset = new EventEmitter<ResourceOverviewConfig | null>();
 
   public readonly types: OverviewFieldType[] = ['text', 'number', 'date', 'boolean', 'badge', 'link', 'copyable', 'list', 'split-list', 'table', 'json'];
+  public readonly badgeStyles = BADGE_STYLES;
   public search = '';
   public copied = false;
   public config: ResourceOverviewConfig = { title: 'Overview', sections: [] };
@@ -124,6 +132,16 @@ export class OverviewBuilderComponent {
     const map = { ...(field.badgeMap ?? {}) };
     delete map[key];
     field.badgeMap = map;
+  }
+
+  /** Returns whether the style is part of the supported badge style list. */
+  isKnownBadgeStyle(style: string | null | undefined): boolean {
+    return isBadgeStyle(style);
+  }
+
+  /** Returns the supported style used to display a badge preview. */
+  badgePreviewStyle(style: string | null | undefined): string {
+    return isBadgeStyle(style) ? style : 'neutral';
   }
   save(): void { this.configs.saveOverride(this.resource.type, this.config); this.refreshOverrideTypes(); this.saved.emit(this.config); }
   resetToDefault(): void { this.configs.removeOverride(this.resource.type); this.refreshOverrideTypes(); this.reset.emit(this.configs.getConfig(this.resource.type)); }

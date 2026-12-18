@@ -1,6 +1,13 @@
 export type OverviewFieldType = 'text' | 'number' | 'date' | 'boolean' | 'badge' | 'link' | 'copyable' | 'list' | 'split-list' | 'json' | 'table';
 export type OverviewVariant = 'default' | 'wide' | 'content';
 
+export const BADGE_STYLES = ['neutral', 'success', 'warning', 'danger'] as const;
+export type BadgeStyle = (typeof BADGE_STYLES)[number];
+
+export function isBadgeStyle(style: string | null | undefined): style is BadgeStyle {
+  return BADGE_STYLES.some(badgeStyle => badgeStyle === style);
+}
+
 export interface OverviewField {
   label: string;
   path: string;

@@ -87,7 +87,9 @@ resource path matches `equals` or `notEquals`.
 
 Use `link` with an optional `prefix` for a clickable URL. Boolean fields accept
 `trueLabel` and `falseLabel`; badges accept a `badgeMap` from values to style names
-(`success`, `warning`, `danger`, or `neutral`). `split-list` splits a string using
+(`neutral`, `success`, `warning`, or `danger`, as defined by `BADGE_STYLES` in
+`overview-config.model.ts`). Unknown styles are preserved in configuration and rendered
+with the neutral style. `split-list` splits a string using
 `separator` (comma by default), while `list` expects an array. `json` formats a nested
 value as readable JSON.
 
