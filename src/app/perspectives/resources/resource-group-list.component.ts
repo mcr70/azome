@@ -1,5 +1,7 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { TextFilterComponent } from '@components/text-filter/text-filter.component';
+import { KqlComponent } from '@components/kql/kql.component';
+import { ResourceWorkspaceQueryActionComponent } from '@app/components/resource-card/actions';
 import { AzureResource, ResourceGraphService } from '@services/azure/resource-graph.service';
 import { PerspectiveConfig, PerspectiveTabConfig } from '@app/models/perspective-config.model';
 import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
@@ -12,6 +14,8 @@ import { Subject, Subscription, takeUntil } from 'rxjs';
   standalone: true,
   imports: [
     TextFilterComponent,
+    KqlComponent,
+    ResourceWorkspaceQueryActionComponent,
     DeclarativeResourceViewComponent
   ],
   templateUrl: './resource-group-list.component.html',
@@ -27,6 +31,7 @@ export class ResourceGroupListComponent implements OnInit, OnDestroy {
   public loadingDetails = false;
   public error: string | null = null;
   public filterQuery = '';
+  public kqlWorkspace: { id: string; name: string } | null = null;
 
   private readonly destroy$ = new Subject<void>();
   private resourceRequest?: Subscription;
@@ -98,5 +103,23 @@ export class ResourceGroupListComponent implements OnInit, OnDestroy {
     if (action === 'details') {
       this.selectResourceById(resourceId);
     }
+  }
+
+  /** Loads the Log Analytics workspace ID and opens its KQL dialog. */
+  public openWorkspaceQuery(resource: AzureResource, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+
+    this.graph.getResourceDetails(resource.id).pipe(takeUntil(this.destroy$)).subscribe((details) => {
+      const workspaceId = details?.properties?.customerId;
+      if (workspaceId) {
+        this.kqlWorkspace = { id: workspaceId, name: details.name || resource.name };
+      }
+    });
+  }
+
+  /** Closes the KQL dialog. */
+  public closeWorkspaceQuery(): void {
+    this.kqlWorkspace = null;
   }
 }

@@ -13,7 +13,25 @@
       [filterQuery]="filterQuery"
       [loading]="loading"
       [error]="error"
+      [additionalCardActions]="workspaceQueryAction"
       (resourceAction)="handleResourceAction($event.action, $event.resource.id)">
     </app-declarative-resource-view>
   }
 </div>
+
+<ng-template #workspaceQueryAction let-resource>
+  @if (resource.type.toLowerCase() === 'microsoft.operationalinsights/workspaces') {
+    <app-resource-workspace-query-action
+      [resourceName]="resource.name"
+      (queryClick)="openWorkspaceQuery(resource, $event)">
+    </app-resource-workspace-query-action>
+  }
+</ng-template>
+
+@if (kqlWorkspace; as workspace) {
+  <app-kql
+    [workspaceId]="workspace.id"
+    [workspaceName]="workspace.name"
+    (close)="closeWorkspaceQuery()">
+  </app-kql>
+}

@@ -92,8 +92,8 @@ The perspective also shows Azure activity logs and other log sources.
 
 ### KQL queries and Selected Resources
 
-The KQL dialog opened from Log Analytics workspace cards integrates with the global
-**Selected resources** selection:
+The KQL dialog opened from Log Analytics workspace cards in Monitoring and Resources
+integrates with the global **Selected resources** selection:
 - **Tailored resource queries:** When one or more resources are selected across any
   perspective, the KQL editor provides tailored query presets matching each resource's
   type and optimal log table (e.g., `FunctionAppLogs` for Azure Functions with key

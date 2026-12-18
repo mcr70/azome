@@ -260,14 +260,12 @@
                     [resourceId]="workspace.id"
                     [resourceGroup]="workspace.resourceGroup">
                     <ng-container card-actions>
-                      <button
-                        class="resource-action kql-action"
-                        type="button"
+                      <app-resource-workspace-query-action
+                        [resourceName]="workspace.name"
+                        [ariaLabel]="'Query ' + linkedMetricResource.name + ' logs in ' + workspace.name"
                         [disabled]="!workspace.properties?.customerId"
-                        [attr.aria-label]="'Query ' + linkedMetricResource.name + ' logs in ' + workspace.name"
-                        (click)="openWorkspaceQuery(workspace, $event)">
-                        <svg [lucideIcon]="searchIcon" [size]="18" aria-hidden="true"></svg>
-                      </button>
+                        (queryClick)="openWorkspaceQuery(workspace, $event)">
+                      </app-resource-workspace-query-action>
                     </ng-container>
                   </app-resource-card>
                 }
@@ -303,15 +301,11 @@
 
 <ng-template #monitoringCardActions let-resource>
   @if (resource.type.toLowerCase() === 'microsoft.operationalinsights/workspaces') {
-    <button
-      class="resource-action kql-action"
-      type="button"
-      [attr.aria-label]="'Query logs for ' + resource.name"
+    <app-resource-workspace-query-action
+      [resourceName]="resource.name"
       [disabled]="!resource.properties?.customerId"
-      (click)="openWorkspaceQuery(resource, $event)"
-      title="Query workspace logs">
-      <svg [lucideIcon]="searchIcon" [size]="18" aria-hidden="true"></svg>
-    </button>
+      (queryClick)="openWorkspaceQuery(resource, $event)">
+    </app-resource-workspace-query-action>
   }
 </ng-template>
 

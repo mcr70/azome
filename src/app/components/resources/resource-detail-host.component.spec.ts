@@ -60,4 +60,25 @@ describe('ResourceDetailHostComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-overview-builder')).toBeNull();
   });
+
+  it('uses the generic overview for Log Analytics workspaces', () => {
+    overviewConfigs.getConfig.and.returnValue({
+      title: 'Log Analytics workspace overview',
+      sections: [{
+        title: 'Workspace',
+        fields: [{ label: 'Workspace ID', path: 'properties.customerId', type: 'copyable' }]
+      }]
+    });
+    fixture.componentRef.setInput('resource', {
+      id: '/subscriptions/sub/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/law',
+      name: 'law',
+      type: 'Microsoft.OperationalInsights/workspaces',
+      properties: { customerId: 'workspace-customer-id' }
+    });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.currentComponent.name).toBe('GenericOverviewComponent');
+    expect(fixture.nativeElement.textContent).toContain('Workspace ID');
+    expect(fixture.nativeElement.textContent).toContain('workspace-customer-id');
+  });
 });

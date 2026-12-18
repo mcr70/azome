@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { LucideDynamicIcon, LucideSearch, LucideX } from '@lucide/angular';
+import { LucideDynamicIcon, LucideX } from '@lucide/angular';
 import { ActivatedRoute } from '@angular/router';
 import { KqlComponent } from '@components/kql/kql.component';
 import { Subject, Subscription } from 'rxjs';
@@ -39,7 +39,11 @@ import {
 } from '@services/azure/diagnostic-settings.service';
 import { DiagnosticSetting, DiagnosticSettingsResult } from '@services/azure/diagnostic-settings.model';
 import { ResourceGroup, ResourceGroupService } from '@services/azure/resource-group.service';
-import { ResourceDetailsActionComponent, ResourceMetricsActionComponent } from '@app/components/resource-card/actions';
+import {
+  ResourceDetailsActionComponent,
+  ResourceMetricsActionComponent,
+  ResourceWorkspaceQueryActionComponent
+} from '@app/components/resource-card/actions';
 import { PerspectiveCategoryComponent } from '../perspective-category.component';
 import { PerspectiveTypeComponent } from '../perspective-type.component';
 import { DeclarativeResourceViewComponent } from '../declarative-resource-view.component';
@@ -69,6 +73,7 @@ type MonitoringTab = 'overview' | 'metrics' | 'activity' | 'logs';
     TextFilterComponent,
     ResourceDetailsActionComponent,
     ResourceMetricsActionComponent,
+    ResourceWorkspaceQueryActionComponent,
     PerspectiveCategoryComponent,
     PerspectiveTypeComponent,
     DeclarativeResourceViewComponent
@@ -78,7 +83,6 @@ type MonitoringTab = 'overview' | 'metrics' | 'activity' | 'logs';
 })
 export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
   @ViewChild('diagnosticScanDialog') private diagnosticScanDialog?: ElementRef<HTMLDialogElement>;
-  public readonly searchIcon = LucideSearch.icon;
   public readonly closeIcon = LucideX.icon;
   public config: PerspectiveConfig | null = null;
   public kqlWorkspace: { id: string; name: string } | null = null;

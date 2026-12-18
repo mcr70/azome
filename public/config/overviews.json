@@ -104,6 +104,27 @@
       ]
     }]
   },
+  "Microsoft.OperationalInsights/workspaces": {
+    "title": "Log Analytics workspace overview",
+    "variant": "content",
+    "sections": [
+      {
+        "title": "Workspace",
+        "fields": [
+          { "label": "Workspace ID", "path": "properties.customerId", "type": "copyable" },
+          { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "badgeMap": { "Succeeded": "success", "Failed": "danger" } },
+          { "label": "Pricing tier", "path": "properties.sku.name", "type": "badge" },
+          { "label": "Capacity reservation (GB/day)", "path": "properties.sku.capacityReservationLevel", "type": "number" },
+          { "label": "Default retention (days)", "path": "properties.retentionInDays", "type": "number" },
+          { "label": "Daily ingestion cap (GB/day)", "path": "properties.workspaceCapping.dailyQuotaGb", "type": "number" },
+          { "label": "Data ingestion status", "path": "properties.workspaceCapping.dataIngestionStatus", "type": "badge" },
+          { "label": "Public network access for ingestion", "path": "properties.publicNetworkAccessForIngestion", "type": "badge", "badgeMap": { "Enabled": "warning", "Disabled": "success" } },
+          { "label": "Public network access for queries", "path": "properties.publicNetworkAccessForQuery", "type": "badge", "badgeMap": { "Enabled": "warning", "Disabled": "success" } },
+          { "label": "Access control mode", "path": "properties.features.enableLogAccessUsingOnlyResourcePermissions", "type": "boolean", "trueLabel": "Use resource or workspace permissions", "falseLabel": "Require workspace permissions" }
+        ]
+      }
+    ]
+  },
   "Microsoft.Insights/actionGroups": {
     "title": "Action group overview",
     "variant": "default",

@@ -4,9 +4,6 @@ import { NsgComponent } from '@components/resources/nsg/details/nsg.component';
 import { VnetComponent } from '@components/resources/vnet/details/vnet.component';
 import { CosmosDbComponent } from '@components/resources/cosmosdb/details/cosmosdb.component';
 import {
-  LogAnalyticsWorkspaceComponent
-} from '@components/resources/law/log-analytics-workspace.component';
-import {
   DiagnosticSettingsComponent
 } from '@components/resources/diagnostic-settings/diagnostic-settings.component';
 import {
@@ -39,7 +36,6 @@ export class ResourceDetailRegistryService {
     this.register('microsoft.network/networksecuritygroups', NsgComponent);
     this.register('microsoft.network/routetables', RouteTableComponent);
     this.register('microsoft.network/virtualnetworks', VnetComponent);
-    this.register('microsoft.operationalinsights/workspaces', LogAnalyticsWorkspaceComponent);
     this.register('microsoft.policyinsights/policystates', PolicyViolationDetailComponent);
     this.register('microsoft.web/sites', WebSiteComponent);
   }

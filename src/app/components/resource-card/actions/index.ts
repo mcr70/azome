@@ -5,3 +5,4 @@ export { ResourceMetricsActionComponent } from './resource-metrics-action.compon
 export { ResourceNsgActionComponent } from './resource-nsg-action.component';
 export { ResourceRouteTableActionComponent } from './resource-route-table-action.component';
 export { ResourceSubnetActionComponent } from './resource-subnet-action.component';
+export { ResourceWorkspaceQueryActionComponent } from './resource-workspace-query-action.component';

@@ -7,6 +7,8 @@ import { ResourceGraphService } from '@services/azure/resource-graph.service';
 import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
 import { ResourceDetailPanelService } from '@services/azome/resource-detail-panel.service';
 import { ResourceSelectionService } from '@services/azome/resource-selection.service';
+import { LogAnalyticsService } from '@services/azure/log-analytics.service';
+import { KqlTableDefaultsService } from '@services/azome/kql-table-defaults.service';
 
 describe('ResourceGroupListComponent', () => {
   let component: ResourceGroupListComponent;
@@ -68,6 +70,16 @@ describe('ResourceGroupListComponent', () => {
       'ResourceDetailPanelService', ['openPanel', 'closePanel', 'togglePin'],
       { panels$: new BehaviorSubject([]) }
     );
+    const logs = jasmine.createSpyObj<LogAnalyticsService>(
+      'LogAnalyticsService', ['getTables', 'getActiveTableNames']
+    );
+    logs.getTables.and.returnValue(of([]));
+    logs.getActiveTableNames.and.returnValue(of([]));
+    const tableDefaults = jasmine.createSpyObj<KqlTableDefaultsService>(
+      'KqlTableDefaultsService', ['preload', 'getDefaultQueryForTable']
+    );
+    tableDefaults.preload.and.returnValue(of(void 0));
+    tableDefaults.getDefaultQueryForTable.and.returnValue(of(''));
 
     await TestBed.configureTestingModule({
       imports: [ResourceGroupListComponent],
@@ -76,7 +88,9 @@ describe('ResourceGroupListComponent', () => {
         { provide: ResourceGraphService, useValue: graph },
         { provide: PerspectiveConfigService, useValue: configService },
         { provide: ResourceCatalogService, useValue: catalog },
-        { provide: ResourceDetailPanelService, useValue: panelService }
+        { provide: ResourceDetailPanelService, useValue: panelService },
+        { provide: LogAnalyticsService, useValue: logs },
+        { provide: KqlTableDefaultsService, useValue: tableDefaults }
       ]
     }).compileComponents();
 
@@ -139,5 +153,31 @@ describe('ResourceGroupListComponent', () => {
     const card = fixture.nativeElement.querySelector('.resource-card') as HTMLElement;
     card.click();
     expect(selection.isSelected(resource.id)).toBeTrue();
+  });
+
+  it('opens the workspace KQL dialog from a Resources card action', () => {
+    const workspace = {
+      ...resource,
+      id: '/subscriptions/test/resourceGroups/logs/providers/Microsoft.OperationalInsights/workspaces/law',
+      name: 'law',
+      type: 'Microsoft.OperationalInsights/workspaces'
+    };
+    graph.executeObjectQuery.and.returnValue(of([workspace]));
+    graph.getResourceDetails.and.returnValue(of({
+      ...workspace,
+      properties: { customerId: 'workspace-customer-id' }
+    }));
+    component.loadResources();
+    fixture.detectChanges();
+
+    const queryButton = fixture.nativeElement.querySelector(
+      'app-resource-workspace-query-action button'
+    ) as HTMLButtonElement;
+    queryButton.click();
+    fixture.detectChanges();
+
+    expect(graph.getResourceDetails).toHaveBeenCalledWith(workspace.id);
+    expect(fixture.nativeElement.querySelector('dialog')?.open).toBeTrue();
+    expect(fixture.nativeElement.querySelector('app-kql')?.textContent).toContain('law');
   });
 });

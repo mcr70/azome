@@ -123,12 +123,10 @@ Register resource detail components in `src/app/services/azome/resource-detail.r
 
 ## Log Analytics workspace details
 
-The custom view for `Microsoft.OperationalInsights/workspaces` lives in
-`law/`. It displays the workspace ID, provisioning
-state, pricing tier, retention, ingestion cap and status, public network access, and
-access control mode from the existing ARM resource data. Resource group, location,
-tags, and JSON remain available through the shared resource detail pane.
-This view does not query logs or make additional API requests.
+`Microsoft.OperationalInsights/workspaces` metadata is rendered by the generic
+overview in `public/config/overviews.json`. Workspace KQL is opened from the workspace
+card action in the Monitoring and Resources perspectives, rather than from the details
+overview.
 
 ## Diagnostic setting details
 
