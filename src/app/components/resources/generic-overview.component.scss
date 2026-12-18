@@ -66,17 +66,56 @@
 
 .generic-overview pre {
   margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  overflow-x: auto;
+  white-space: pre;
   font-size: 0.8rem;
   line-height: 1.4;
 }
 
+.generic-overview .overview-json-block {
+  max-width: 100%;
+  max-height: 32rem;
+  padding: 0.85rem 1rem;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.4rem;
+  background: #f8fafc;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 .overview-subtable {
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
   border-collapse: collapse;
   font-size: 0.85rem;
+}
+
+.overview-subtable-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.4rem;
+  background: #fff;
+}
+
+.overview-wide-field-title th {
+  width: 100%;
+  padding: 1.15rem 0.5rem 0.4rem;
+  border: 0;
+  background: transparent;
+}
+
+.overview-subtable-row > td {
+  padding: 0 0.5rem 0.75rem;
+  border: 0;
+  background: transparent;
+}
+
+.overview-json-row > td {
+  padding: 0 0.5rem 0.75rem;
+  border: 0;
+  background: transparent;
 }
 
 .overview-subtable th,
@@ -92,6 +131,12 @@
   font-weight: 600;
   color: #475569;
   background: #f8fafc;
+  white-space: nowrap;
+}
+
+.overview-subtable td.overview-subtable-compact,
+.overview-subtable td.overview-subtable-compact .overview-badge {
+  white-space: nowrap;
 }
 
 .overview-subtable tbody tr:last-child td {

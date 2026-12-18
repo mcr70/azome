@@ -212,6 +212,16 @@ select {
   min-width: 0;
 }
 
+.field-grid.table-column-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(8rem, 0.7fr) auto;
+  min-width: 34rem;
+}
+
+.table-column-remove {
+  width: 2.55rem;
+  height: 2.55rem;
+}
+
 .sub-editor {
   margin-top: 0.75rem;
   padding: 0.7rem;

@@ -151,7 +151,34 @@
                 <div class="sub-editor">
                   <div class="sub-heading"><strong>Table columns</strong><button type="button" class="quiet" (click)="addColumn(field)">+ Add column</button></div>
                   @for (column of field.columns ?? []; track $index; let columnIndex = $index) {
-                    <div class="field-grid"><label><span>Label</span><input [(ngModel)]="column.label"></label><label><span>Path</span><input [(ngModel)]="column.path"></label><label><span>Type</span><select [(ngModel)]="column.type"><option value="text">text</option><option value="number">number</option><option value="date">date</option><option value="boolean">boolean</option><option value="badge">badge</option><option value="link">link</option><option value="copyable">copyable</option></select></label><button type="button" class="icon-button danger" (click)="removeColumn(field, columnIndex)" aria-label="Remove column">×</button></div>
+                    <div class="field-grid table-column-row">
+                      <label>
+                        <span>Label</span>
+                        <input [(ngModel)]="column.label">
+                      </label>
+                      <label>
+                        <span>Path</span>
+                        <input [(ngModel)]="column.path">
+                      </label>
+                      <label>
+                        <span>Type</span>
+                        <select [(ngModel)]="column.type">
+                          <option value="text">text</option>
+                          <option value="number">number</option>
+                          <option value="date">date</option>
+                          <option value="boolean">boolean</option>
+                          <option value="badge">badge</option>
+                          <option value="link">link</option>
+                          <option value="copyable">copyable</option>
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        class="icon-button danger table-column-remove"
+                        (click)="removeColumn(field, columnIndex)"
+                        aria-label="Remove column"
+                      >×</button>
+                    </div>
                   }
                 </div>
               }
