@@ -25,7 +25,7 @@ import {
   ResourcePanelConfig
 } from '@services/azome/resource-detail-panel.service';
 import { matchesTextFilter } from '@app/utils/text-filter';
-import { PerspectiveConfig, PerspectiveTabConfig } from '@app/models/perspective-config.model';
+import { PerspectiveCardAction, PerspectiveConfig, PerspectiveTabConfig } from '@app/models/perspective-config.model';
 import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
 import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
 import { groupResourcesByLevels, PerspectiveGroup } from '../perspective-grouping.util';
@@ -43,6 +43,7 @@ import { ResourceDetailsActionComponent } from '@app/components/resource-card/ac
 import { ResourceMetricsActionComponent } from '@app/components/resource-card/actions/resource-metrics-action.component';
 import { PerspectiveCategoryComponent } from '../perspective-category.component';
 import { PerspectiveTypeComponent } from '../perspective-type.component';
+import { DeclarativeResourceViewComponent } from '../declarative-resource-view.component';
 
 type MonitoringTab = 'overview' | 'metrics' | 'activity' | 'logs';
 
@@ -70,7 +71,8 @@ type MonitoringTab = 'overview' | 'metrics' | 'activity' | 'logs';
     ResourceDetailsActionComponent,
     ResourceMetricsActionComponent,
     PerspectiveCategoryComponent,
-    PerspectiveTypeComponent
+    PerspectiveTypeComponent,
+    DeclarativeResourceViewComponent
   ],
   templateUrl: './monitoring-perspective.component.html',
   styleUrls: ['../perspective-shared.scss', './monitoring-perspective.component.scss']
@@ -169,6 +171,11 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** Monitoring inventory shown by the declarative list, excluding its custom diagnostics section. */
+  public get overviewResources(): MonitoringResource[] {
+    return this.resources.filter((resource) => resource.category !== 'Data Collection & Diagnostics');
+  }
+
   /** Diagnostic settings matching the current text filter. */
   public get filteredDiagnosticSettings(): DiagnosticSetting[] {
     return this.diagnosticSettings.filter((setting) =>
@@ -181,15 +188,6 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
         ...setting.destinations.map((destination) => `${destination.id} ${destination.eventHubName ?? ''}`)
       )
     );
-  }
-
-  /** Filtered resources grouped into sorted category and type sections. */
-  public get categoryGroups(): PerspectiveGroup<MonitoringResource>[] {
-    const resources = this.filteredResources.filter(
-      (resource) => resource.category !== 'Data Collection & Diagnostics'
-    );
-    return groupResourcesByLevels(resources, this.activeConfig?.grouping?.levels ?? [],
-      (type) => this.resourceTypeLabel(type));
   }
 
   /**
@@ -413,6 +411,17 @@ export class MonitoringPerspectiveComponent implements OnInit, OnDestroy {
     if (workspaceId) {
       this.kqlWorkspace = { id: workspaceId, name: resource.name };
       this.kqlTargetResource = this.activeTab === 'logs' ? this.linkedMetricResource : null;
+    }
+  }
+
+  /** Routes declarative monitoring card actions to the host perspective. */
+  public handleOverviewResourceAction(
+    action: PerspectiveCardAction,
+    resourceId: string,
+    event?: Event
+  ): void {
+    if (action === 'details') {
+      this.openResourceDetails(resourceId, event);
     }
   }
 

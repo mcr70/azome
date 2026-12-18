@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, TemplateRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ResourceCardComponent } from '@components/resource-card/resource-card.component';
 import { ResourceDetailsActionComponent } from '@app/components/resource-card/actions/resource-details-action.component';
@@ -37,6 +37,8 @@ export class DeclarativeResourceViewComponent {
   @Input() public loading = false;
   @Input() public error: string | null = null;
   @Input() public actionFilter?: (action: PerspectiveCardAction, resource: AzureResource) => boolean;
+  @Input() public showEmptyStates = true;
+  @Input() public additionalCardActions?: TemplateRef<{ $implicit: AzureResource }>;
 
   @Output() public resourceAction = new EventEmitter<{
     action: PerspectiveCardAction;

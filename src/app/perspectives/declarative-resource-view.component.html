@@ -5,9 +5,9 @@
   <div class="error-message" role="alert">{{ error }}</div>
 }
 @if (!loading && !error) {
-  @if (resources.length === 0) {
+  @if (showEmptyStates && resources.length === 0) {
     <div class="empty-state">{{ tab.emptyStates?.noData }}</div>
-  } @else if (filteredResources.length === 0 || groups.length === 0) {
+  } @else if (showEmptyStates && (filteredResources.length === 0 || groups.length === 0)) {
     <div class="empty-state">{{ tab.emptyStates?.noMatches }}</div>
   }
   @for (group of groups; track group.key) {
@@ -66,6 +66,10 @@
     [resourceGroup]="resource.resourceGroup"
     [selectable]="true">
     <ng-container card-actions>
+      <ng-container
+        [ngTemplateOutlet]="additionalCardActions ?? null"
+        [ngTemplateOutletContext]="{ $implicit: resource }">
+      </ng-container>
       @for (action of tab.card?.actions ?? []; track action) {
         @if (canRenderAction(action, resource) && action === 'details') {
           <app-resource-details-action

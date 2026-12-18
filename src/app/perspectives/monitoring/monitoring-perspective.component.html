@@ -72,34 +72,18 @@
                 {{ activeConfig?.emptyStates?.noMatches }}
               </div>
             }
-
-            @for (category of categoryGroups; track category.key) {
-              <app-perspective-category
-                [title]="category.label"
-                [kind]="category.kindLabel"
-                [resourceCount]="category.resources.length"
-                [resourceTypeCount]="category.children.length"
-                [collapsible]="category.collapsible"
-                [defaultCollapsed]="category.defaultCollapsed"
-                [forceExpanded]="filterQuery.trim().length > 0">
-
-                @for (typeGroup of category.children; track typeGroup.key) {
-                  <app-perspective-type
-                    [label]="typeGroup.label"
-                    [resources]="typeGroup.resources"
-                    [collapsible]="typeGroup.collapsible"
-                    [defaultCollapsed]="typeGroup.defaultCollapsed"
-                    [forceExpanded]="filterQuery.trim().length > 0">
-                      @for (resource of typeGroup.resources; track resource.id) {
-                        <ng-container
-                          [ngTemplateOutlet]="resourceCard"
-                          [ngTemplateOutletContext]="{ $implicit: resource }">
-                        </ng-container>
-                      }
-                  </app-perspective-type>
-                }
-              </app-perspective-category>
-            }
+            <app-declarative-resource-view
+              [tab]="activeConfig!"
+              [resources]="overviewResources"
+              [filterQuery]="filterQuery"
+              [showEmptyStates]="false"
+              [additionalCardActions]="monitoringCardActions"
+              (resourceAction)="handleOverviewResourceAction(
+                $event.action,
+                $event.resource.id,
+                $event.event
+              )">
+            </app-declarative-resource-view>
           }
 
           <app-perspective-category
@@ -317,6 +301,20 @@
   }
 </section>
 
+<ng-template #monitoringCardActions let-resource>
+  @if (resource.type.toLowerCase() === 'microsoft.operationalinsights/workspaces') {
+    <button
+      class="resource-action kql-action"
+      type="button"
+      [attr.aria-label]="'Query logs for ' + resource.name"
+      [disabled]="!resource.properties?.customerId"
+      (click)="openWorkspaceQuery(resource, $event)"
+      title="Query workspace logs">
+      <svg [lucideIcon]="searchIcon" [size]="18" aria-hidden="true"></svg>
+    </button>
+  }
+</ng-template>
+
 <ng-template #resourceCard let-resource>
   <app-resource-card
     [type]="resource.type"
@@ -330,17 +328,6 @@
           [resourceId]="resource.id"
           [resourceName]="resource.name">
         </app-resource-metrics-action>
-      }
-      @if (resource.type.toLowerCase() === 'microsoft.operationalinsights/workspaces') {
-        <button
-          class="resource-action kql-action"
-          type="button"
-          [attr.aria-label]="'Query logs for ' + resource.name"
-          [disabled]="!resource.properties?.customerId"
-          (click)="openWorkspaceQuery(resource, $event)"
-          title="Query workspace logs">
-          <svg [lucideIcon]="searchIcon" [size]="18" aria-hidden="true"></svg>
-        </button>
       }
       @if (activeConfig?.card?.actions?.includes('details')) {
         <app-resource-details-action
