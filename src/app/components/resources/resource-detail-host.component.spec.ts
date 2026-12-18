@@ -102,4 +102,27 @@ describe('ResourceDetailHostComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Consistency');
     expect(fixture.nativeElement.textContent).toContain('Session');
   });
+
+  it('renders the Web App hostname as a link that opens in a new tab', () => {
+    overviewConfigs.getConfig.and.returnValue({
+      title: 'Web app overview',
+      sections: [{
+        title: 'Application',
+        fields: [{ label: 'Default hostname', path: 'properties.defaultHostName', type: 'link', prefix: 'https://' }]
+      }]
+    });
+    fixture.componentRef.setInput('resource', {
+      id: '/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Web/sites/web',
+      name: 'web',
+      type: 'Microsoft.Web/sites',
+      properties: { defaultHostName: 'web.example.azurewebsites.net' }
+    });
+    fixture.detectChanges();
+
+    const link = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
+    expect(fixture.componentInstance.currentComponent.name).toBe('GenericOverviewComponent');
+    expect(link.href).toBe('https://web.example.azurewebsites.net/');
+    expect(link.target).toBe('_blank');
+    expect(fixture.nativeElement.querySelector('input')).toBeNull();
+  });
 });

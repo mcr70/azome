@@ -69,16 +69,61 @@
 
   "Microsoft.Web/sites": {
     "title": "Web app overview",
-    "variant": "default",
-    "sections": [{
-      "title": "App settings",
-      "fields": [
-        { "label": "State", "path": "properties.state", "type": "badge", "badgeMap": { "Running": "success", "Stopped": "neutral" } },
-        { "label": "Host names", "path": "properties.hostNames", "type": "list" },
-        { "label": "HTTPS only", "path": "properties.httpsOnly", "type": "boolean" },
-        { "label": "Default host name", "path": "properties.defaultHostName", "type": "link", "prefix": "https://" }
-      ]
-    }]
+    "variant": "content",
+    "sections": [
+      {
+        "title": "Application",
+        "fields": [
+          { "label": "Kind", "path": "kind", "fallbackPath": "properties.kind", "type": "badge" },
+          {
+            "label": "State",
+            "path": "properties.state",
+            "type": "badge",
+            "badgeMap": { "Running": "success", "Stopped": "neutral" }
+          },
+          { "label": "Availability", "path": "properties.availabilityState", "type": "badge" },
+          { "label": "Enabled", "path": "properties.enabled", "type": "boolean" },
+          {
+            "label": "Default hostname",
+            "path": "properties.defaultHostName",
+            "type": "link",
+            "prefix": "https://"
+          },
+          { "label": "Hostnames", "path": "properties.hostNames", "type": "list" },
+          { "label": "HTTPS only", "path": "properties.httpsOnly", "type": "boolean" },
+          { "label": "Public network access", "path": "properties.publicNetworkAccess", "type": "badge" }
+        ]
+      },
+      {
+        "title": "Runtime and hosting",
+        "fields": [
+          {
+            "label": "Runtime version",
+            "path": "properties.siteConfig.linuxFxVersion",
+            "fallbackPath": "properties.siteConfig.windowsFxVersion",
+            "type": "text"
+          },
+          {
+            "label": "Application stack",
+            "path": "properties.siteConfig.applicationStack",
+            "type": "json"
+          },
+          { "label": "SKU", "path": "sku.name", "fallbackPath": "sku.size", "type": "badge" },
+          { "label": "SKU tier", "path": "sku.tier", "type": "text" },
+          { "label": "SKU capacity", "path": "sku.capacity", "type": "number" },
+          { "label": "App Service plan", "path": "properties.serverFarmId", "type": "copyable" },
+          { "label": "Always On", "path": "properties.siteConfig.alwaysOn", "type": "boolean" }
+        ]
+      },
+      {
+        "title": "Platform settings",
+        "fields": [
+          { "label": "Minimum TLS version", "path": "properties.siteConfig.minTlsVersion", "type": "badge" },
+          { "label": "FTPS state", "path": "properties.siteConfig.ftpsState", "type": "badge" },
+          { "label": "HTTP/2 enabled", "path": "properties.siteConfig.http20Enabled", "type": "boolean" }
+        ]
+      }
+    ]
   },
   "Microsoft.Storage/storageAccounts": {
     "title": "Storage account overview",

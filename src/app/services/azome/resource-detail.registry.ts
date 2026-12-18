@@ -4,9 +4,6 @@ import {
   DiagnosticSettingsComponent
 } from '@components/resources/diagnostic-settings/diagnostic-settings.component';
 import {
-  WebSiteComponent
-} from '@components/resources/web-app/details/web-site.component';
-import {
   PolicyViolationDetailComponent
 } from '@app/components/resources/policy/policy-violation.component';
 
@@ -31,7 +28,6 @@ export class ResourceDetailRegistryService {
     this.register('microsoft.insights/diagnosticsettings', DiagnosticSettingsComponent);
     this.register('microsoft.network/virtualnetworks', VnetComponent);
     this.register('microsoft.policyinsights/policystates', PolicyViolationDetailComponent);
-    this.register('microsoft.web/sites', WebSiteComponent);
   }
 
   public register(resourceType: string, component: ResourceDetailComponentType): void {
