@@ -10,10 +10,9 @@ resources/
 ├── storage-account/
 │   ├── storage-account-details.component.*
 │   └── browser/
-├── cosmosdb/details/
+├── cosmosdb/browser/
 ├── diagnostic-settings/
 ├── keyvault/details/
-├── law/
 ├── nsg/details/
 ├── route-table/details/
 └── vnet/details/

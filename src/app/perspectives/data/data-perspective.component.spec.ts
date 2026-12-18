@@ -7,6 +7,7 @@ import { ResourceDetailPanelService } from '@services/azome/resource-detail-pane
 import { StorageAccountService } from '@services/azure/storage-account.service';
 import { AzureResourceDetail, ResourceGraphService } from '@services/azure/resource-graph.service';
 import { AzureDataResource } from '@services/azure/data.model';
+import { CosmosDbService } from '@services/azure/cosmosdb.service';
 import { DataPerspectiveComponent } from './data-perspective.component';
 
 describe('DataPerspectiveComponent', () => {
@@ -63,6 +64,7 @@ describe('DataPerspectiveComponent', () => {
       imports: [DataPerspectiveComponent],
       providers: [
         { provide: ResourceGraphService, useValue: graph },
+        { provide: CosmosDbService, useValue: { listDatabases: () => of([]) } },
         { provide: StorageAccountService, useValue: { listContainers: () => of([]) } },
         { provide: ResourceDetailPanelService, useValue: panels },
         { provide: PerspectiveConfigService, useValue: configService },
@@ -105,6 +107,16 @@ describe('DataPerspectiveComponent', () => {
     expect(event.preventDefault).toHaveBeenCalled();
     component.closeBrowse();
     expect(component.browseResource).toBeNull();
+  });
+
+  it('opens the Cosmos DB browser from its card in the existing modal', () => {
+    graph.getResourceDetails.and.returnValue(of({ ...cosmos, properties: {} }));
+
+    component.openBrowse(cosmos);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-data-browse-pane dialog').open).toBeTrue();
+    expect(fixture.nativeElement.querySelector('app-cosmos-db-browser')).not.toBeNull();
   });
 
   it('opens resource details panels and ignores stale responses', () => {

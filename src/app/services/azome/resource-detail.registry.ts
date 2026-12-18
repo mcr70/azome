@@ -2,7 +2,6 @@ import { Injectable, Type } from '@angular/core';
 import { RouteTableComponent } from '@components/resources/route-table/details/route-table.component';
 import { NsgComponent } from '@components/resources/nsg/details/nsg.component';
 import { VnetComponent } from '@components/resources/vnet/details/vnet.component';
-import { CosmosDbComponent } from '@components/resources/cosmosdb/details/cosmosdb.component';
 import {
   DiagnosticSettingsComponent
 } from '@components/resources/diagnostic-settings/diagnostic-settings.component';
@@ -32,7 +31,6 @@ export class ResourceDetailRegistryService {
 
   constructor() {
     this.register('microsoft.insights/diagnosticsettings', DiagnosticSettingsComponent);
-    this.register('microsoft.documentdb/databaseaccounts', CosmosDbComponent);
     this.register('microsoft.network/networksecuritygroups', NsgComponent);
     this.register('microsoft.network/routetables', RouteTableComponent);
     this.register('microsoft.network/virtualnetworks', VnetComponent);

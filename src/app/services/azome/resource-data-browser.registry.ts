@@ -1,6 +1,6 @@
 import { Injectable, Type } from '@angular/core';
 import { StorageAccountBrowserComponent } from '@components/resources/storage-account/browser/storage-account-browser.component';
-import { CosmosDbComponent } from '@components/resources/cosmosdb/details/cosmosdb.component';
+import { CosmosDbBrowserComponent } from '@components/resources/cosmosdb/browser/cosmosdb-browser.component';
 import { AzureResourceDetail } from '@services/azure/resource-graph.service';
 
 export type ResourceDataBrowserComponent = Type<any>;
@@ -11,7 +11,7 @@ export class ResourceDataBrowserRegistryService {
 
   constructor() {
     this.register('microsoft.storage/storageaccounts', StorageAccountBrowserComponent);
-    this.register('microsoft.documentdb/databaseaccounts', CosmosDbComponent);
+    this.register('microsoft.documentdb/databaseaccounts', CosmosDbBrowserComponent);
   }
 
   /** Registers a data browser independently from the resource overview component. */
@@ -30,6 +30,6 @@ export class ResourceDataBrowserRegistryService {
     if (type === 'microsoft.storage/storageaccounts') {
       return { resourceId: resource.id };
     }
-    return { resource, view: 'browse' };
+    return { resource };
   }
 }

@@ -125,6 +125,32 @@
       }
     ]
   },
+  "Microsoft.DocumentDB/databaseAccounts": {
+    "title": "Cosmos DB account overview",
+    "variant": "content",
+    "sections": [
+      {
+        "title": "Account",
+        "fields": [
+          { "label": "Kind", "path": "kind", "type": "badge" },
+          { "label": "Offer type", "path": "properties.databaseAccountOfferType", "type": "badge" },
+          { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "badgeMap": { "Succeeded": "success", "Failed": "danger" } },
+          { "label": "Document endpoint", "path": "properties.documentEndpoint", "type": "copyable" },
+          { "label": "Default consistency", "path": "properties.consistencyPolicy.defaultConsistencyLevel", "type": "badge" },
+          { "label": "Automatic failover", "path": "properties.enableAutomaticFailover", "type": "boolean" },
+          { "label": "Multiple write locations", "path": "properties.enableMultipleWriteLocations", "type": "boolean" },
+          { "label": "Free tier", "path": "properties.enableFreeTier", "type": "boolean" },
+          { "label": "Public network access", "path": "properties.publicNetworkAccess", "type": "badge", "badgeMap": { "Enabled": "warning", "Disabled": "success", "SecuredByPerimeter": "success" } },
+          { "label": "Local authentication", "path": "properties.disableLocalAuth", "type": "boolean", "trueLabel": "Disabled", "falseLabel": "Enabled" },
+          { "label": "Minimum TLS version", "path": "properties.minimalTlsVersion", "type": "badge" },
+          { "label": "Consistency max interval (seconds)", "path": "properties.consistencyPolicy.maxIntervalInSeconds", "type": "number" },
+          { "label": "Consistency max staleness prefix", "path": "properties.consistencyPolicy.maxStalenessPrefix", "type": "number" },
+          { "label": "Capabilities", "path": "properties.capabilities", "type": "table", "columns": [{ "label": "Capability", "path": "name" }] },
+          { "label": "Regions", "path": "properties.locations", "type": "table", "columns": [{ "label": "Region", "path": "locationName" }, { "label": "Failover priority", "path": "failoverPriority", "type": "number" }, { "label": "Zone redundant", "path": "isZoneRedundant", "type": "boolean" }] }
+        ]
+      }
+    ]
+  },
   "Microsoft.Insights/actionGroups": {
     "title": "Action group overview",
     "variant": "default",

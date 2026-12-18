@@ -81,4 +81,25 @@ describe('ResourceDetailHostComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Workspace ID');
     expect(fixture.nativeElement.textContent).toContain('workspace-customer-id');
   });
+
+  it('uses the generic overview for Cosmos DB accounts', () => {
+    overviewConfigs.getConfig.and.returnValue({
+      title: 'Cosmos DB account overview',
+      sections: [{
+        title: 'Account',
+        fields: [{ label: 'Consistency', path: 'properties.consistencyPolicy.defaultConsistencyLevel', type: 'text' }]
+      }]
+    });
+    fixture.componentRef.setInput('resource', {
+      id: '/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DocumentDB/databaseAccounts/db',
+      name: 'db',
+      type: 'Microsoft.DocumentDB/databaseAccounts',
+      properties: { consistencyPolicy: { defaultConsistencyLevel: 'Session' } }
+    });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.currentComponent.name).toBe('GenericOverviewComponent');
+    expect(fixture.nativeElement.textContent).toContain('Consistency');
+    expect(fixture.nativeElement.textContent).toContain('Session');
+  });
 });

@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { AzureResourceDetail } from '@services/azure/resource-graph.service';
-import { CosmosDbComponent } from '@components/resources/cosmosdb/details/cosmosdb.component';
+import { CosmosDbBrowserComponent } from '@components/resources/cosmosdb/browser/cosmosdb-browser.component';
 import { StorageAccountBrowserComponent } from '@components/resources/storage-account/browser/storage-account-browser.component';
 import { ResourceDataBrowserRegistryService } from './resource-data-browser.registry';
+import { ResourceDetailRegistryService } from './resource-detail.registry';
 
 describe('ResourceDataBrowserRegistryService', () => {
   let registry: ResourceDataBrowserRegistryService;
@@ -30,7 +31,8 @@ describe('ResourceDataBrowserRegistryService', () => {
       type: 'Microsoft.DocumentDB/databaseAccounts'
     } as AzureResourceDetail;
 
-    expect(registry.getComponent(resource.type)).toBe(CosmosDbComponent);
-    expect(registry.getInputs(resource)).toEqual({ resource, view: 'browse' });
+    expect(registry.getComponent(resource.type)).toBe(CosmosDbBrowserComponent);
+    expect(registry.getInputs(resource)).toEqual({ resource });
+    expect(TestBed.inject(ResourceDetailRegistryService).getComponent(resource.type)).toBeNull();
   });
 });

@@ -1,24 +1,21 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ResourceDetailItem } from '@services/azome/resource-detail.registry';
+import { AzureResourceDetail } from '@services/azure/resource-graph.service';
 import { CosmosDbService, CosmosResource } from '@services/azure/cosmosdb.service';
 import { QueryEditorComponent } from '@app/components/query-editor/query-editor.component';
 import { cosmosSqlEditorExtensions } from '@app/components/query-editor/extensions/cosmos-sql';
 import { TableComponent, TableColumn } from '@app/components/table/table.component';
 
 @Component({
-  selector: 'app-cosmos-db-detail',
+  selector: 'app-cosmos-db-browser',
   standalone: true,
   imports: [CommonModule, FormsModule, QueryEditorComponent, TableComponent],
-  templateUrl: './cosmosdb.component.html',
-  styleUrl: './cosmosdb.component.scss'
+  templateUrl: './cosmosdb-browser.component.html',
+  styleUrl: './cosmosdb-browser.component.scss'
 })
-export class CosmosDbComponent implements ResourceDetailItem, OnInit {
-  @Input() public resource: any;
-
-  @Input() public view: 'overview' | 'browse' = 'browse';
-  public properties: any = null;
+export class CosmosDbBrowserComponent implements OnInit {
+  @Input({ required: true }) public resource!: AzureResourceDetail;
 
   public databases: CosmosResource<unknown>[] = [];
   public containers: CosmosResource<unknown>[] = [];
@@ -51,12 +48,9 @@ export class CosmosDbComponent implements ResourceDetailItem, OnInit {
     properties: ['id', 'name', 'category', 'status', 'partitionKey', 'properties']
   }));
 
-  constructor(private cosmosService: CosmosDbService) {}
+  constructor(private readonly cosmosService: CosmosDbService) {}
 
   ngOnInit(): void {
-    if (this.resource?.properties) {
-      this.properties = this.resource.properties;
-    }
     this.loadDatabases();
   }
 
