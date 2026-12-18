@@ -39,8 +39,7 @@ import {
 } from '@services/azure/diagnostic-settings.service';
 import { DiagnosticSetting, DiagnosticSettingsResult } from '@services/azure/diagnostic-settings.model';
 import { ResourceGroup, ResourceGroupService } from '@services/azure/resource-group.service';
-import { ResourceDetailsActionComponent } from '@app/components/resource-card/actions/resource-details-action.component';
-import { ResourceMetricsActionComponent } from '@app/components/resource-card/actions/resource-metrics-action.component';
+import { ResourceDetailsActionComponent, ResourceMetricsActionComponent } from '@app/components/resource-card/actions';
 import { PerspectiveCategoryComponent } from '../perspective-category.component';
 import { PerspectiveTypeComponent } from '../perspective-type.component';
 import { DeclarativeResourceViewComponent } from '../declarative-resource-view.component';

@@ -1,15 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, EventEmitter, Input, Output, ViewChild, AfterViewInit, OnDestroy } from '@angular/core';
 import { AzureResourceDetail } from '@services/azure/resource-graph.service';
-import {
-  ResourceDetailComponentType,
-  ResourceDetailRegistryService
-} from '@services/azome/resource-detail.registry';
+import { ResourceDataBrowserRegistryService } from '@services/azome/resource-data-browser.registry';
 import { LucideDynamicIcon, LucideX } from '@lucide/angular';
 
 /**
  * Hosts the data-plane browser of a resource inside a centered modal dialog. The
- * concrete browser component is resolved from the resource detail registry.
+ * concrete browser component is resolved from the data browser registry.
  */
 @Component({
   selector: 'app-data-browse-pane',
@@ -25,7 +22,7 @@ export class DataBrowsePaneComponent implements AfterViewInit, OnDestroy {
 
   public readonly closeIcon = LucideX.icon;
 
-  constructor(private readonly registry: ResourceDetailRegistryService) {}
+  constructor(private readonly registry: ResourceDataBrowserRegistryService) {}
 
   ngAfterViewInit(): void {
     this.dialog.nativeElement.showModal();
@@ -36,7 +33,11 @@ export class DataBrowsePaneComponent implements AfterViewInit, OnDestroy {
   }
 
   /** Browser component registered for the resource type, if any. */
-  public get browserComponent(): ResourceDetailComponentType | null {
+  public get browserComponent() {
     return this.registry.getComponent(this.resource.type);
+  }
+
+  public get browserInputs(): Record<string, unknown> {
+    return this.registry.getInputs(this.resource);
   }
 }

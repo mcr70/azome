@@ -2,7 +2,6 @@ import { Injectable, Type } from '@angular/core';
 import { RouteTableComponent } from '@components/resources/route-table/details/route-table.component';
 import { NsgComponent } from '@components/resources/nsg/details/nsg.component';
 import { VnetComponent } from '@components/resources/vnet/details/vnet.component';
-import { StorageAccountComponent } from '@components/resources/storage-account/storage-account-details.component';
 import { CosmosDbComponent } from '@components/resources/cosmosdb/details/cosmosdb.component';
 import {
   LogAnalyticsWorkspaceComponent
@@ -42,7 +41,6 @@ export class ResourceDetailRegistryService {
     this.register('microsoft.network/virtualnetworks', VnetComponent);
     this.register('microsoft.operationalinsights/workspaces', LogAnalyticsWorkspaceComponent);
     this.register('microsoft.policyinsights/policystates', PolicyViolationDetailComponent);
-    this.register('microsoft.storage/storageaccounts', StorageAccountComponent);
     this.register('microsoft.web/sites', WebSiteComponent);
   }
 

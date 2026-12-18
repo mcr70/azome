@@ -1,8 +1,7 @@
 import { Component, EventEmitter, Input, Output, TemplateRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ResourceCardComponent } from '@components/resource-card/resource-card.component';
-import { ResourceDetailsActionComponent } from '@app/components/resource-card/actions/resource-details-action.component';
-import { ResourceMetricsActionComponent } from '@app/components/resource-card/actions/resource-metrics-action.component';
+import { ResourceBrowseActionComponent, ResourceDetailsActionComponent, ResourceMetricsActionComponent } from '@app/components/resource-card/actions';
 import { AzureResource } from '@services/azure/resource-graph.service';
 import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
 import { PerspectiveCardAction, PerspectiveTabConfig } from '@app/models/perspective-config.model';
@@ -24,6 +23,7 @@ type DeclarativeResource = AzureResource & {
     ResourceCardComponent,
     ResourceDetailsActionComponent,
     ResourceMetricsActionComponent,
+    ResourceBrowseActionComponent,
     PerspectiveCategoryComponent,
     PerspectiveTypeComponent
   ],

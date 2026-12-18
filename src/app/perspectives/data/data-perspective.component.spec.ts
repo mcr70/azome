@@ -4,6 +4,7 @@ import { PerspectiveConfigService } from '@services/azome/perspective-config.ser
 import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
 import { ResourceCatalogEntry } from '@app/models/resource-catalog.model';
 import { ResourceDetailPanelService } from '@services/azome/resource-detail-panel.service';
+import { StorageAccountService } from '@services/azure/storage-account.service';
 import { AzureResourceDetail, ResourceGraphService } from '@services/azure/resource-graph.service';
 import { AzureDataResource } from '@services/azure/data.model';
 import { DataPerspectiveComponent } from './data-perspective.component';
@@ -62,6 +63,7 @@ describe('DataPerspectiveComponent', () => {
       imports: [DataPerspectiveComponent],
       providers: [
         { provide: ResourceGraphService, useValue: graph },
+        { provide: StorageAccountService, useValue: { listContainers: () => of([]) } },
         { provide: ResourceDetailPanelService, useValue: panels },
         { provide: PerspectiveConfigService, useValue: configService },
         { provide: ResourceCatalogService, useValue: catalog }
@@ -97,6 +99,9 @@ describe('DataPerspectiveComponent', () => {
     component.openBrowse(storage, event);
     expect(graph.getResourceDetails).toHaveBeenCalledWith(storage.id);
     expect(component.browseResource).toEqual(detail);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-data-browse-pane dialog').open).toBeTrue();
+    expect(fixture.nativeElement.querySelector('app-storage-account-browser')).not.toBeNull();
     expect(event.preventDefault).toHaveBeenCalled();
     component.closeBrowse();
     expect(component.browseResource).toBeNull();

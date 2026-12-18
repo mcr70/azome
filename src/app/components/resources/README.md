@@ -115,8 +115,9 @@ and `copyable`. For example, Action Group ARM role receivers are shown as a tabl
 ```
 
 The generic overview only formats resource data already supplied to the detail pane;
-it does not fetch additional resource or data-plane information. If a custom component
-is registered for a type, that component takes precedence over its JSON overview entry.
+it does not fetch additional resource or data-plane information. Components in the
+resource detail registry replace the generic overview only for resource types that
+still need a specialized control-plane view.
 
 Register resource detail components in `src/app/services/azome/resource-detail.registry.ts`.
 
@@ -140,7 +141,11 @@ diagnostic settings cannot be retrieved through Azure Resource Graph.
 
 ## Storage account browser
 
-The Storage Account detail view includes a read-only data browser for Blob containers and blobs, Azure Files shares, Queue messages, and Table entities. Its API calls are implemented by `src/app/services/storage-account.service.ts`.
+The Storage Account overview is defined by `public/config/overviews.json`. Its read-only
+data browser for Blob containers and blobs, Azure Files shares, Queue messages, and Table
+entities is registered separately in `ResourceDataBrowserRegistryService` and opens from
+the Data perspective card's Browse action in a modal dialog. Its API calls are implemented
+by `src/app/services/storage-account.service.ts`.
 
 The browser uses the existing Azure Resource Manager scope to list Storage child resources and request short-lived SAS tokens. No Azure Storage OAuth scope is requested. The signed-in identity needs permission to list containers, shares, queues, and tables, and to call `listServiceSas` / `listAccountSas` on the storage account.
 

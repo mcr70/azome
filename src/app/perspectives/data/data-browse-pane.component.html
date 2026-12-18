@@ -15,7 +15,7 @@
     <div class="storage-content">
         @if (browserComponent) {
         <ng-container
-            *ngComponentOutlet="browserComponent; inputs: { resource: resource, view: 'browse' }">
+            *ngComponentOutlet="browserComponent; inputs: browserInputs">
         </ng-container>
         } @else {
         <p class="empty-state">

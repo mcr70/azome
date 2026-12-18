@@ -7,6 +7,7 @@ import { AzureDataResource } from '@services/azure/data.model';
 import { AzureResource, AzureResourceDetail, ResourceGraphService } from '@services/azure/resource-graph.service';
 import { ResourceDetailPanelService, ResourcePanelConfig } from '@services/azome/resource-detail-panel.service';
 import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
+import { ResourceDataBrowserRegistryService } from '@services/azome/resource-data-browser.registry';
 import { PerspectiveCardAction, PerspectiveConfig, PerspectiveTabConfig } from '@app/models/perspective-config.model';
 import { selectFloatingPanel, selectPinnedPanels } from '../perspective-utils';
 import { Subject, Subscription, takeUntil } from 'rxjs';
@@ -44,7 +45,8 @@ export class DataPerspectiveComponent implements OnInit, OnDestroy {
   constructor(
     private readonly resourceGraph: ResourceGraphService,
     private readonly panelService: ResourceDetailPanelService,
-    private readonly configService: PerspectiveConfigService
+    private readonly configService: PerspectiveConfigService,
+    private readonly dataBrowsers: ResourceDataBrowserRegistryService
   ) {}
 
   public ngOnInit(): void {
@@ -118,9 +120,7 @@ export class DataPerspectiveComponent implements OnInit, OnDestroy {
 
   /** Checks whether the resource type has a supported data browser. */
   public isBrowsable(resource: AzureResource): boolean {
-    const type = resource.type.toLowerCase();
-    return type === 'microsoft.storage/storageaccounts'
-      || type === 'microsoft.documentdb/databaseaccounts';
+    return this.dataBrowsers.getComponent(resource.type) !== null;
   }
 
   /** Loads resource details and opens the existing data Browse pane. */

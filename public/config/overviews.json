@@ -82,7 +82,7 @@
   },
   "Microsoft.Storage/storageAccounts": {
     "title": "Storage account overview",
-    "variant": "default",
+    "variant": "wide",
     "sections": [{
       "title": "Account",
       "fields": [
@@ -90,7 +90,17 @@
         { "label": "SKU", "path": "sku.name", "type": "text" },
         { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge" },
         { "label": "Access tier", "path": "properties.accessTier", "type": "text" },
-        { "label": "Creation time", "path": "properties.creationTime", "type": "date" }
+        { "label": "Primary location", "path": "properties.primaryLocation", "fallbackPath": "location", "type": "text" },
+        { "label": "Creation time", "path": "properties.creationTime", "type": "date" },
+        { "label": "Minimum TLS version", "path": "properties.minimumTlsVersion", "type": "badge" },
+        { "label": "HTTPS-only traffic", "path": "properties.supportsHttpsTrafficOnly", "type": "boolean" },
+        { "label": "Public network access", "path": "properties.publicNetworkAccess", "type": "badge" },
+        { "label": "Blob public access", "path": "properties.allowBlobPublicAccess", "type": "boolean" },
+        { "label": "Shared key access", "path": "properties.allowSharedKeyAccess", "type": "boolean" },
+        { "label": "Hierarchical namespace (ADLS Gen2)", "path": "properties.isHnsEnabled", "type": "boolean" },
+        { "label": "Default network rule action", "path": "properties.networkAcls.defaultAction", "type": "badge" },
+        { "label": "Encryption key source", "path": "properties.encryption.keySource", "type": "text" },
+        { "label": "Encryption services", "path": "properties.encryption.services", "type": "json" }
       ]
     }]
   },

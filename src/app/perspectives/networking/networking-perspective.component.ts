@@ -23,9 +23,7 @@ import {
   shortResourceTypeName
 } from '../perspective-utils';
 
-import { ResourceNsgActionComponent } from '@app/components/resource-card/actions/resource-nsg-action.component';
-import { ResourceSubnetActionComponent } from '@app/components/resource-card/actions/resource-subnet-action.component';
-import { ResourceRouteTableActionComponent } from '@app/components/resource-card/actions/resource-route-table-action.component';
+import { ResourceNsgActionComponent, ResourceRouteTableActionComponent, ResourceSubnetActionComponent } from '@app/components/resource-card/actions';
 import {
   PerspectiveCardAction,
   PerspectiveConfig,
