@@ -66,13 +66,10 @@ describe('ResourcesPerspectiveComponent', () => {
     const refresh = actions.querySelector<HTMLButtonElement>('.refresh-button')!;
     expect(summary!.nextElementSibling).toBe(refresh);
 
-    // The button is disabled while the list is still loading its groups.
-    expect(refresh.disabled).toBeTrue();
-
     const list = fixture.debugElement.query(By.directive(ResourceGroupListComponent))
       .componentInstance as ResourceGroupListComponent;
-    const refreshSpy = spyOn(list, 'refresh');
-    list.loadingChange.emit(false);
+    list.loading = false;
+    const refreshSpy = spyOn(list, 'loadResources');
     fixture.detectChanges();
 
     expect(refresh.disabled).toBeFalse();

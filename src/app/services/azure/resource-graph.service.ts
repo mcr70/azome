@@ -200,6 +200,30 @@ export interface SubnetRoutingDetail {
 export class ResourceGraphService {
   constructor(private readonly resourceGraphApi: ResourceGraphApiService) {}
 
+  /** Executes an object-array Resource Graph query, optionally collecting every skip-token page. */
+  public executeObjectQuery<T>(query: string, paginate = false): Observable<T[]> {
+    interface Page {
+      data?: T[];
+      $skipToken?: string;
+    }
+    const fetchPage = (skipToken?: string): Observable<Page> => this.resourceGraphApi.query<Page>({
+      subscriptions: [environment.azure.subscriptionId],
+      query,
+      options: {
+        resultFormat: 'objectArray',
+        ...(paginate ? { $top: 1000 } : {}),
+        ...(skipToken ? { $skipToken: skipToken } : {})
+      }
+    });
+    if (!paginate) {
+      return fetchPage().pipe(map((response) => response.data ?? []));
+    }
+    return fetchPage().pipe(
+      expand((response) => response.$skipToken ? fetchPage(response.$skipToken) : EMPTY),
+      reduce<Page, T[]>((items, response) => items.concat(response.data ?? []), [])
+    );
+  }
+
   /**
    * Get all network topologies in the Azure subscription.
    * 

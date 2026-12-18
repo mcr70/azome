@@ -1,14 +1,4 @@
-export type ResourceCardAction = 'metrics' | 'logs' | 'browse' | 'inspect';
-
-export type SummaryFieldType = 'text' | 'badge' | 'boolean' | 'link' | 'copyable';
-
-export interface CatalogSummaryField {
-  label: string;
-  path: string;
-  type: SummaryFieldType;
-  trueLabel?: string;
-  falseLabel?: string;
-}
+export type ResourceCardAction = 'metrics' | 'logs' | 'browse' | 'details';
 
 export interface ResourceCapabilities {
   metrics: boolean;
@@ -24,7 +14,6 @@ export interface ResourceCatalogEntry {
   category: string;
   capabilities: ResourceCapabilities;
   cardActions: ResourceCardAction[];
-  summaryFields?: CatalogSummaryField[];
 }
 
 export type ResourceCatalogMap = Record<string, ResourceCatalogEntry>;

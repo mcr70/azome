@@ -1,7 +1,7 @@
 // src/app/perspectives/networking/networking-perspective.component.ts
 
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Subject } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import {
   NetworkTopology,
@@ -26,6 +26,16 @@ import {
 import { ResourceNsgActionComponent } from '@app/components/resource-card/actions/resource-nsg-action.component';
 import { ResourceSubnetActionComponent } from '@app/components/resource-card/actions/resource-subnet-action.component';
 import { ResourceRouteTableActionComponent } from '@app/components/resource-card/actions/resource-route-table-action.component';
+import {
+  PerspectiveCardAction,
+  PerspectiveConfig,
+  PerspectiveTabConfig
+} from '@app/models/perspective-config.model';
+import { AzureResource } from '@services/azure/resource-graph.service';
+import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
+import { DeclarativeResourceViewComponent } from '../declarative-resource-view.component';
+
+type NetworkingResource = AzureResource & { category?: string };
 
 /**
  * Networking perspective.
@@ -46,42 +56,100 @@ import { ResourceRouteTableActionComponent } from '@app/components/resource-card
     TextFilterComponent,
     ResourceSelectionBarComponent,
     ResourceNsgActionComponent,
-    ResourceRouteTableActionComponent
-],
+    ResourceRouteTableActionComponent,
+    DeclarativeResourceViewComponent
+  ],
   templateUrl: './networking-perspective.component.html',
   styleUrls: ['../perspective-shared.scss', './networking-perspective.component.scss']
 })
 export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
+  public config: PerspectiveConfig | null = null;
+  public resources: NetworkingResource[] = [];
+  public resourceLoading = false;
+  public resourceError: string | null = null;
   public topologies: NetworkTopology[] = [];
   public filteredTopologies: NetworkTopology[] = [];
   public loading = false;
   public error: string | null = null;
-  public viewMode: 'list' | 'graph' = 'list';
+  public activeTab = 'categories';
   public filterQuery = '';
   public loadingDetails = false;
   public panels: ResourcePanelConfig[] = [];
 
   private readonly destroy$ = new Subject<void>();
+  private resourceRequest?: Subscription;
 
   constructor(
     private readonly resourceGraph: ResourceGraphService,
-    private readonly panelService: ResourceDetailPanelService
+    private readonly panelService: ResourceDetailPanelService,
+    private readonly configService: PerspectiveConfigService
   ) {}
 
   /** 
    * Loads the network topologies and mirrors the shared panel state. 
    */
   public ngOnInit(): void {
+    this.configService.getPerspective('networking')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((config) => {
+        this.config = config;
+        this.activeTab = config?.defaultTab ?? 'categories';
+        this.loadResources();
+      });
     this.loadTopologies();
     this.panelService.panels$
       .pipe(takeUntil(this.destroy$))
       .subscribe((panels) => this.panels = panels);
   }
 
+  public get activeConfig(): PerspectiveTabConfig | undefined {
+    return this.config?.tabs?.find((tab) => tab.id === this.activeTab);
+  }
+
+  public selectTab(id: string): void {
+    if (id === this.activeTab) {
+      return;
+    }
+    this.activeTab = id;
+    if (id === 'categories') {
+      this.loadResources();
+    }
+  }
+
+  public loadResources(): void {
+    const query = this.activeConfig?.query?.kql;
+    if (!query) {
+      return;
+    }
+    this.resourceRequest?.unsubscribe();
+    this.resourceLoading = true;
+    this.resourceError = null;
+    this.resourceRequest = this.resourceGraph.executeObjectQuery<NetworkingResource>(query, true)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (resources) => {
+          this.resources = resources;
+          this.resourceLoading = false;
+        },
+        error: (error: unknown) => {
+          console.error('Failed to load networking resources:', error);
+          this.resourceError = 'Networking resources could not be loaded. '
+            + 'Check your subscription access and try again.';
+          this.resourceLoading = false;
+        }
+      });
+  }
+
+  public refresh(): void {
+    this.loadResources();
+    this.loadTopologies();
+  }
+
   /** 
    * Cleans up subscriptions when the component is destroyed. 
    */
   public ngOnDestroy(): void {
+    this.resourceRequest?.unsubscribe();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -138,6 +206,13 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
           this.loadingDetails = false;
         }
       });
+  }
+
+  /** Opens a resource details pane for an action emitted by the declarative list. */
+  public handleResourceAction(action: PerspectiveCardAction, resourceId: string): void {
+    if (action === 'details') {
+      this.openResourceDetails(resourceId);
+    }
   }
 
   /**

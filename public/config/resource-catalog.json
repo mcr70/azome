@@ -1,305 +1,650 @@
 {
-    "$default": {
-        "displayName": null,
-        "shortName": null,
-        "icon": "circle-question-mark",
-        "category": "Other",
-        "capabilities": {
-            "metrics": false,
-            "logs": false,
-            "browseUrlPath": null,
-            "defaultInspectTab": "overview"
-        },
-        "cardActions": [
-            "inspect"
-        ],
-        "summaryFields": []
+  "$default": {
+    "displayName": null,
+    "shortName": null,
+    "icon": "circle-question-mark",
+    "category": "Other",
+    "capabilities": {
+      "metrics": false,
+      "logs": false,
+      "browseUrlPath": null,
+      "defaultInspectTab": "overview"
     },
-    "microsoft.resources/resourcegroups": {
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.resources/resourcegroups": {
     "displayName": "Resource Group",
     "shortName": "Resource Group",
     "icon": "folder",
     "category": "Management",
     "capabilities": {
-        "metrics": false,
-        "logs": false,
-        "browseUrlPath": null,
-        "defaultInspectTab": "overview"
+      "metrics": false,
+      "logs": false,
+      "browseUrlPath": null,
+      "defaultInspectTab": "overview"
     },
     "cardActions": [
-        "inspect"
-    ],
-    "summaryFields": [
-        {
-        "label": "Region",
-        "path": "location",
-        "type": "text"
-        },
-        {
-        "label": "State",
-        "path": "properties.provisioningState",
-        "type": "badge"
-        }
+      "details"
     ]
+  },
+  "microsoft.web/sites": {
+    "displayName": "App Service",
+    "shortName": "App Service",
+    "icon": "globe",
+    "category": "Compute",
+    "capabilities": {
+      "metrics": true,
+      "logs": true,
+      "browseUrlPath": "properties.defaultHostName",
+      "defaultInspectTab": "overview"
     },
-    "microsoft.web/sites": {
-        "displayName": "App Service",
-        "shortName": "App Service",
-        "icon": "globe",
-        "category": "Compute",
-        "capabilities": {
-            "metrics": true,
-            "logs": true,
-            "browseUrlPath": "properties.defaultHostName",
-            "defaultInspectTab": "overview"
-        },
-        "cardActions": [
-            "metrics",
-            "logs",
-            "browse",
-            "inspect"
-        ],
-        "summaryFields": [
-            {
-                "label": "Region",
-                "path": "location",
-                "type": "text"
-            },
-            {
-                "label": "State",
-                "path": "properties.state",
-                "type": "badge"
-            }
-        ]
+    "cardActions": [
+      "metrics",
+      "logs",
+      "browse",
+      "details"
+    ]
+  },
+  "microsoft.web/serverfarms": {
+    "displayName": "App Service Plan",
+    "shortName": "Plan",
+    "icon": "cloud-cog",
+    "category": "Compute",
+    "capabilities": {
+      "metrics": true,
+      "logs": false,
+      "browseUrlPath": null,
+      "defaultInspectTab": "overview"
     },
-    "microsoft.web/serverfarms": {
-        "displayName": "App Service Plan",
-        "shortName": "Plan",
-        "icon": "cloud-cog",
-        "category": "Compute",
-        "capabilities": {
-            "metrics": true,
-            "logs": false,
-            "browseUrlPath": null,
-            "defaultInspectTab": "overview"
-        },
-        "cardActions": [
-            "metrics",
-            "inspect"
-        ],
-        "summaryFields": []
+    "cardActions": [
+      "metrics",
+      "details"
+    ]
+  },
+  "microsoft.app/containerapps": {
+    "displayName": "Container App",
+    "shortName": "Container App",
+    "icon": "box",
+    "category": "Compute",
+    "capabilities": {
+      "metrics": true,
+      "logs": true,
+      "browseUrlPath": null,
+      "defaultInspectTab": "overview"
     },
-    "microsoft.managedidentity/userassignedidentities": {
-        "displayName": "Managed Identity",
-        "shortName": "Identity",
-        "icon": "key",
-        "category": "Security",
-        "capabilities": {
-            "metrics": false,
-            "logs": false,
-            "browseUrlPath": null,
-            "defaultInspectTab": "properties"
-        },
-        "cardActions": [
-            "inspect"
-        ],
-        "summaryFields": []
+    "cardActions": [
+      "metrics",
+      "logs",
+      "details"
+    ]
+  },
+  "microsoft.app/managedenvironments": {
+    "displayName": "Container App Environment",
+    "shortName": "Container Env",
+    "icon": "layers",
+    "category": "Compute",
+    "capabilities": {
+      "metrics": false,
+      "logs": false,
+      "browseUrlPath": null,
+      "defaultInspectTab": "overview"
     },
-    "microsoft.insights/diagnosticsettings": {
-        "icon": "list-tree",
-        "category": "Management",
-        "capabilities": {
-            "metrics": false,
-            "logs": false
-        },
-        "cardActions": [
-            "inspect"
-        ]
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.logic/workflows": {
+    "displayName": "Logic App",
+    "shortName": "Logic App",
+    "icon": "workflow",
+    "category": "Integration",
+    "capabilities": {
+      "metrics": true,
+      "logs": true,
+      "browseUrlPath": null,
+      "defaultInspectTab": "overview"
     },
-    "microsoft.insights/datacollectionrules": {
-        "icon": "file-text",
-        "category": "Management",
-        "capabilities": {
-            "metrics": false,
-            "logs": false
-        },
-        "cardActions": [
-            "inspect"
-        ]
+    "cardActions": [
+      "metrics",
+      "logs",
+      "details"
+    ]
+  },
+  "microsoft.containerinstance/containergroups": {
+    "displayName": "Container Group",
+    "shortName": "Container Group",
+    "icon": "container",
+    "category": "Compute",
+    "capabilities": {
+      "metrics": true,
+      "logs": true,
+      "browseUrlPath": null,
+      "defaultInspectTab": "overview"
     },
-    "microsoft.network/networksecuritygroups": {
-        "icon": "shield",
-        "category": "Networking",
-        "capabilities": {
-            "metrics": false,
-            "logs": false
-        },
-        "cardActions": [
-            "inspect"
-        ]
+    "cardActions": [
+      "metrics",
+      "logs",
+      "details"
+    ]
+  },
+  "microsoft.managedidentity/userassignedidentities": {
+    "displayName": "Managed Identity",
+    "shortName": "Identity",
+    "icon": "key",
+    "category": "Security",
+    "capabilities": {
+      "metrics": false,
+      "logs": false,
+      "browseUrlPath": null,
+      "defaultInspectTab": "properties"
     },
-    "microsoft.network/routetables": {
-        "icon": "route",
-        "category": "Networking",
-        "capabilities": {
-            "metrics": false,
-            "logs": false
-        },
-        "cardActions": [
-            "inspect"
-        ]
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/diagnosticsettings": {
+    "displayName": "Diagnostic Setting",
+    "shortName": "Diagnostic",
+    "icon": "list-tree",
+    "category": "Management",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
     },
-    "microsoft.network/virtualnetworks": {
-        "icon": "network",
-        "category": "Networking",
-        "capabilities": {
-            "metrics": false,
-            "logs": false
-        },
-        "cardActions": [
-            "inspect"
-        ]
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/datacollectionrules": {
+    "displayName": "Data Collection Rule",
+    "shortName": "DCR",
+    "icon": "file-text",
+    "category": "Management",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
     },
-    "microsoft.storage/storageaccounts": {
-        "icon": "hard-drive",
-        "category": "Storage",
-        "capabilities": {
-            "metrics": true,
-            "logs": true
-        },
-        "cardActions": [
-            "metrics",
-            "logs",
-            "inspect"
-        ]
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.network/networksecuritygroups": {
+    "displayName": "Network Security Group",
+    "shortName": "NSG",
+    "icon": "shield",
+    "category": "Networking",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
     },
-    "microsoft.cache/redis": {
-        "icon": "database-zap",
-        "category": "Databases",
-        "capabilities": {
-            "metrics": true,
-            "logs": false
-        },
-        "cardActions": [
-            "metrics",
-            "inspect"
-        ]
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.network/virtualnetworkgateways": {
+    "displayName": "Virtual Network Gateway",
+    "shortName": "VPN Gateway",
+    "icon": "router",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/localnetworkgateways": {
+    "displayName": "Local Network Gateway",
+    "shortName": "Local Gateway",
+    "icon": "router",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/loadbalancers": {
+    "displayName": "Load Balancer",
+    "shortName": "Load Balancer",
+    "icon": "router",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/applicationgateways": {
+    "displayName": "Application Gateway",
+    "shortName": "App Gateway",
+    "icon": "network",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/frontdoors": {
+    "displayName": "Front Door",
+    "shortName": "Front Door",
+    "icon": "globe",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/privateendpoints": {
+    "displayName": "Private Endpoint",
+    "shortName": "Private Endpoint",
+    "icon": "shield",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/privatednszones": {
+    "displayName": "Private DNS Zone",
+    "shortName": "Private DNS",
+    "icon": "globe",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/natgateways": {
+    "displayName": "NAT Gateway",
+    "shortName": "NAT Gateway",
+    "icon": "router",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/publicipaddresses": {
+    "displayName": "Public IP Address",
+    "shortName": "Public IP",
+    "icon": "globe",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false },
+    "cardActions": ["details"]
+  },
+  "microsoft.network/routetables": {
+    "displayName": "Route Table",
+    "shortName": "Route Table",
+    "icon": "route",
+    "category": "Networking",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
     },
-    "microsoft.eventhub/namespaces": {
-        "icon": "radio-tower",
-        "category": "Messaging",
-        "capabilities": {
-            "metrics": true,
-            "logs": true
-        },
-        "cardActions": [
-            "metrics",
-            "logs",
-            "inspect"
-        ]
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.network/virtualnetworks": {
+    "displayName": "Virtual Network",
+    "shortName": "VNet",
+    "icon": "network",
+    "category": "Networking",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
     },
-    "microsoft.servicebus/namespaces": {
-        "icon": "radio-tower",
-        "category": "Messaging",
-        "capabilities": {
-            "metrics": true,
-            "logs": true
-        },
-        "cardActions": [
-            "metrics",
-            "logs",
-            "inspect"
-        ]
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.storage/storageaccounts": {
+    "displayName": "Storage Account",
+    "shortName": "Storage",
+    "icon": "hard-drive",
+    "category": "Storage",
+    "capabilities": {
+      "metrics": true,
+      "logs": true
     },
-    "microsoft.operationalinsights/workspaces": {
-        "icon": "search-code",
-        "category": "Monitoring",
-        "capabilities": {
-            "metrics": true,
-            "logs": true
-        },
-        "cardActions": [
-            "metrics",
-            "logs",
-            "inspect"
-        ]
+    "cardActions": [
+      "metrics",
+      "logs",
+      "browse",
+      "details"
+    ]
+  },
+  "microsoft.cache/redis": {
+    "displayName": "Redis Cache",
+    "shortName": "Redis",
+    "icon": "database-zap",
+    "category": "Databases",
+    "capabilities": {
+      "metrics": true,
+      "logs": false
     },
-    "microsoft.keyvault/vaults": {
-        "icon": "shield",
-        "category": "Security",
-        "capabilities": {
-            "metrics": true,
-            "logs": true
-        },
-        "cardActions": [
-            "metrics",
-            "logs",
-            "inspect"
-        ]
+    "cardActions": [
+      "metrics",
+      "details"
+    ]
+  },
+  "microsoft.eventhub/namespaces": {
+    "displayName": "Event Hubs Namespace",
+    "shortName": "Event Hubs",
+    "icon": "radio-tower",
+    "category": "Messaging",
+    "capabilities": {
+      "metrics": true,
+      "logs": true
     },
-    "microsoft.documentdb/databaseaccounts": {
-        "icon": "database",
-        "category": "Databases",
-        "capabilities": {
-            "metrics": true,
-            "logs": true
-        },
-        "cardActions": [
-            "metrics",
-            "logs",
-            "inspect"
-        ]
+    "cardActions": [
+      "metrics",
+      "logs",
+      "details"
+    ]
+  },
+  "microsoft.servicebus/namespaces": {
+    "displayName": "Service Bus Namespace",
+    "shortName": "Service Bus",
+    "icon": "radio-tower",
+    "category": "Messaging",
+    "capabilities": {
+      "metrics": true,
+      "logs": true
     },
-    "microsoft.dbforpostgresql/flexibleservers": {
-        "icon": "database",
-        "category": "Databases",
-        "capabilities": {
-            "metrics": true,
-            "logs": true
-        },
-        "cardActions": [
-            "metrics",
-            "logs",
-            "inspect"
-        ]
+    "cardActions": [
+      "metrics",
+      "logs",
+      "details"
+    ]
+  },
+  "microsoft.operationalinsights/workspaces": {
+    "displayName": "Log Analytics Workspace",
+    "shortName": "Log Analytics",
+    "icon": "search-code",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": true,
+      "logs": true
     },
-    "microsoft.dbformysql/flexibleservers": {
-        "icon": "database",
-        "category": "Databases",
-        "capabilities": {
-            "metrics": true,
-            "logs": true
-        },
-        "cardActions": [
-            "metrics",
-            "logs",
-            "inspect"
-        ]
+    "cardActions": [
+      "metrics",
+      "logs",
+      "details"
+    ]
+  },
+  "microsoft.keyvault/vaults": {
+    "displayName": "Key Vault",
+    "shortName": "Key Vault",
+    "icon": "shield",
+    "category": "Security",
+    "capabilities": {
+      "metrics": true,
+      "logs": true
     },
-    "microsoft.sql/servers": {
-        "icon": "server",
-        "category": "Databases",
-        "capabilities": {
-            "metrics": true,
-            "logs": true
-        },
-        "cardActions": [
-            "metrics",
-            "logs",
-            "inspect"
-        ]
+    "cardActions": [
+      "metrics",
+      "logs",
+      "details"
+    ]
+  },
+  "microsoft.documentdb/databaseaccounts": {
+    "displayName": "Cosmos DB Account",
+    "shortName": "Cosmos DB",
+    "icon": "database",
+    "category": "Databases",
+    "capabilities": {
+      "metrics": true,
+      "logs": true
     },
-    "microsoft.sql/servers/databases": {
-        "icon": "database",
-        "category": "Databases",
-        "capabilities": {
-            "metrics": true,
-            "logs": true
-        },
-        "cardActions": [
-            "metrics",
-            "logs",
-            "inspect"
-        ]
-    }
+    "cardActions": [
+      "metrics",
+      "logs",
+      "browse",
+      "details"
+    ]
+  },
+  "microsoft.dbforpostgresql/flexibleservers": {
+    "displayName": "PostgreSQL Flexible Server",
+    "shortName": "PostgreSQL",
+    "icon": "database",
+    "category": "Databases",
+    "capabilities": {
+      "metrics": true,
+      "logs": true
+    },
+    "cardActions": [
+      "metrics",
+      "logs",
+      "details"
+    ]
+  },
+  "microsoft.dbformysql/flexibleservers": {
+    "displayName": "MySQL Flexible Server",
+    "shortName": "MySQL",
+    "icon": "database",
+    "category": "Databases",
+    "capabilities": {
+      "metrics": true,
+      "logs": true
+    },
+    "cardActions": [
+      "metrics",
+      "logs",
+      "details"
+    ]
+  },
+  "microsoft.sql/servers": {
+    "displayName": "SQL Server",
+    "shortName": "SQL Server",
+    "icon": "server",
+    "category": "Databases",
+    "capabilities": {
+      "metrics": true,
+      "logs": true
+    },
+    "cardActions": [
+      "metrics",
+      "logs",
+      "details"
+    ]
+  },
+  "microsoft.sql/servers/databases": {
+    "displayName": "SQL Database",
+    "shortName": "SQL DB",
+    "icon": "database",
+    "category": "Databases",
+    "capabilities": {
+      "metrics": true,
+      "logs": true
+    },
+    "cardActions": [
+      "metrics",
+      "logs",
+      "details"
+    ]
+  },
+  "microsoft.alertsmanagement/actionrules": {
+    "displayName": "Alert Processing Rule",
+    "shortName": "Action Rule",
+    "icon": "bell-ring",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/actiongroups": {
+    "displayName": "Action Group",
+    "shortName": "Action Group",
+    "icon": "bell",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/activitylogalerts": {
+    "displayName": "Activity Log Alert",
+    "shortName": "Activity Alert",
+    "icon": "bell-plus",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/metricalerts": {
+    "displayName": "Metric Alert",
+    "shortName": "Metric Alert",
+    "icon": "activity",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/scheduledqueryrules": {
+    "displayName": "Log Search Alert Rule",
+    "shortName": "Log Alert",
+    "icon": "search-alert",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/smartdetectoralertrules": {
+    "displayName": "Smart Detector Alert Rule",
+    "shortName": "Smart Alert",
+    "icon": "sparkles",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/components": {
+    "displayName": "Application Insights",
+    "shortName": "App Insights",
+    "icon": "gauge",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": true,
+      "logs": true
+    },
+    "cardActions": [
+      "metrics",
+      "logs",
+      "details"
+    ]
+  },
+  "microsoft.insights/webtests": {
+    "displayName": "Availability Test",
+    "shortName": "Web Test",
+    "icon": "globe",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": true,
+      "logs": false
+    },
+    "cardActions": [
+      "metrics",
+      "details"
+    ]
+  },
+  "microsoft.insights/datacollectionendpoints": {
+    "displayName": "Data Collection Endpoint",
+    "shortName": "DCE",
+    "icon": "plug",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/logprofiles": {
+    "displayName": "Log Profile",
+    "shortName": "Log Profile",
+    "icon": "file-text",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.operationalinsights/dataexports": {
+    "displayName": "Log Analytics Data Export",
+    "shortName": "Data Export",
+    "icon": "share",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.operationalinsights/savedsearches": {
+    "displayName": "Saved Search",
+    "shortName": "Saved Search",
+    "icon": "bookmark",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  },
+  "microsoft.insights/autoscalesettings": {
+    "displayName": "Autoscale Setting",
+    "shortName": "Autoscale",
+    "icon": "sliders-horizontal",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": true,
+      "logs": false
+    },
+    "cardActions": [
+      "metrics",
+      "details"
+    ]
+  },
+  "microsoft.dashboard/grafana": {
+    "displayName": "Azure Managed Grafana",
+    "shortName": "Grafana",
+    "icon": "layout-dashboard",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": true,
+      "logs": false
+    },
+    "cardActions": [
+      "metrics",
+      "details"
+    ]
+  },
+  "microsoft.insights/workbooks": {
+    "displayName": "Workbook",
+    "shortName": "Workbook",
+    "icon": "book-open",
+    "category": "Monitoring",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    },
+    "cardActions": [
+      "details"
+    ]
+  }
 }

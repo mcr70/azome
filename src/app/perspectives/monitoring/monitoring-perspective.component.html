@@ -7,10 +7,8 @@
       <div class="perspective-heading">
         <div>
           <p class="eyebrow">Perspective</p>
-          <h1 id="monitoring-title">Monitoring</h1>
-          <p class="description">
-            Review resource metrics, Log Analytics workspaces and subscription activity.
-          </p>
+          <h1 id="monitoring-title">{{ config?.title ?? 'Monitoring' }}</h1>
+          <p class="description">{{ config?.description }}</p>
         </div>
         <div class="perspective-actions">
           <app-resource-selection-bar></app-resource-selection-bar>
@@ -25,61 +23,19 @@
       </div>
 
       <div class="view-tabs" role="tablist" aria-label="Monitoring views">
-        <button
-          #overviewTab
-          id="overview-tab"
-          type="button"
-          role="tab"
-          aria-controls="overview-panel"
-          [attr.aria-selected]="activeTab === 'overview'"
-          [tabIndex]="activeTab === 'overview' ? 0 : -1"
-          (click)="selectTab('overview')"
-          (keydown.arrowright)="selectTab('metrics'); metricsTab.focus(); $event.preventDefault()"
-          (keydown.arrowleft)="selectTab('activity'); activityTab.focus(); $event.preventDefault()"
-          (keydown.home)="selectTab('overview'); overviewTab.focus(); $event.preventDefault()"
-          (keydown.end)="selectTab('activity'); activityTab.focus(); $event.preventDefault()">
-          Overview
-        </button>
-        <button
-          #metricsTab
-          id="metrics-tab"
-          type="button"
-          role="tab"
-          aria-controls="metrics-panel"
-          [attr.aria-selected]="activeTab === 'metrics'"
-          [tabIndex]="activeTab === 'metrics' ? 0 : -1"
-          (click)="selectTab('metrics')"
-          (keydown.arrowright)="selectTab('activity'); activityTab.focus(); $event.preventDefault()"
-          (keydown.arrowleft)="selectTab('overview'); overviewTab.focus(); $event.preventDefault()"
-          (keydown.home)="selectTab('overview'); overviewTab.focus(); $event.preventDefault()"
-          (keydown.end)="selectTab('activity'); activityTab.focus(); $event.preventDefault()">
-          Metrics
-        </button>
-        <button
-          #activityTab
-          id="activity-tab"
-          type="button"
-          role="tab"
-          aria-controls="activity-panel"
-          [attr.aria-selected]="activeTab === 'activity'"
-          [tabIndex]="activeTab === 'activity' ? 0 : -1"
-          (click)="selectTab('activity')"
-          (keydown.arrowright)="selectTab('overview'); overviewTab.focus(); $event.preventDefault()"
-          (keydown.arrowleft)="selectTab('metrics'); metricsTab.focus(); $event.preventDefault()"
-          (keydown.home)="selectTab('overview'); overviewTab.focus(); $event.preventDefault()"
-          (keydown.end)="selectTab('activity'); activityTab.focus(); $event.preventDefault()">
-          Activity log
-        </button>
-        <button
-          id="logs-tab"
-          type="button"
-          role="tab"
-          aria-controls="logs-panel"
-          [attr.aria-selected]="activeTab === 'logs'"
-          [tabIndex]="activeTab === 'logs' ? 0 : -1"
-          (click)="selectTab('logs')">
-          Logs
-        </button>
+        @for (tab of config?.tabs ?? []; track tab.id) {
+          <button
+            [id]="tab.id + '-tab'"
+            type="button"
+            role="tab"
+            [attr.aria-controls]="tab.id + '-panel'"
+            [attr.aria-selected]="activeTab === tab.id"
+            [tabIndex]="activeTab === tab.id ? 0 : -1"
+            (click)="selectTab(tab.id)"
+            (keydown)="onTabKeydown($event, tab.id)">
+            {{ tab.label }}
+          </button>
+        }
       </div>
 
       @if (loading && activeTab === 'overview') {
@@ -109,56 +65,44 @@
           @if (!loading && !error) {
             @if (resources.length === 0) {
               <div class="empty-state">
-                No other supported monitoring resources were found in this subscription.
+                {{ activeConfig?.emptyStates?.noData }}
               </div>
             } @else if (filteredResources.length === 0) {
               <div class="empty-state">
-                No monitoring resources match this filter.
+                {{ activeConfig?.emptyStates?.noMatches }}
               </div>
             }
-
-            @for (category of categoryGroups; track category.category) {
-              <app-perspective-category
-                [title]="category.category"
-                kind="Monitoring category"
-                [resourceTypeCount]="category.types.length">
-
-                @for (typeGroup of category.types; track typeGroup.type) {
-                  <app-perspective-type
-                    [label]="typeGroup.label"
-                    [resources]="typeGroup.resources">
-                      @for (resource of typeGroup.resources; track resource.id) {
-                        <ng-container
-                          [ngTemplateOutlet]="resourceCard"
-                          [ngTemplateOutletContext]="{ $implicit: resource }">
-                        </ng-container>
-                      }
-                  </app-perspective-type>
-                }
-              </app-perspective-category>
-            }
+            <app-declarative-resource-view
+              [tab]="activeConfig!"
+              [resources]="overviewResources"
+              [filterQuery]="filterQuery"
+              [showEmptyStates]="false"
+              [additionalCardActions]="monitoringCardActions"
+              (resourceAction)="handleOverviewResourceAction(
+                $event.action,
+                $event.resource.id,
+                $event.event
+              )">
+            </app-declarative-resource-view>
           }
 
           <app-perspective-category
             title="Data Collection & Diagnostics"
             kind="Monitoring category"
             ariaLabel="Diagnostic settings"
-            [resourceTypeCount]="diagnosticCategoryTypeCount">
+            [resourceTypeCount]="diagnosticCategoryTypeCount"
+            [resourceCount]="diagnosticCategoryResourceCount"
+            [collapsible]="activeConfig?.grouping?.levels?.[0]?.collapsible ?? true"
+            [defaultCollapsed]="activeConfig?.grouping?.levels?.[0]?.defaultCollapsed ?? false"
+            [forceExpanded]="filterQuery.trim().length > 0">
 
-            @for (typeGroup of diagnosticResourceTypes; track typeGroup.type) {
-              <section
-                class="resource-type-section"
-                [attr.aria-label]="typeGroup.label">
-                <div class="type-heading">
-                  <h3>{{ typeGroup.label }}</h3>
-                  <div class="grid-heading-actions">
-                    <span>{{ typeGroup.resources.length }}</span>
-                    <app-resource-grid-selection
-                      [resources]="typeGroup.resources"
-                      [label]="typeGroup.label">
-                    </app-resource-grid-selection>
-                  </div>
-                </div>
+            @for (typeGroup of diagnosticResourceTypes; track typeGroup.key) {
+              <app-perspective-type
+                [label]="typeGroup.label"
+                [resources]="typeGroup.resources"
+                [collapsible]="typeGroup.collapsible"
+                [defaultCollapsed]="typeGroup.defaultCollapsed"
+                [forceExpanded]="filterQuery.trim().length > 0">
                 <div class="resource-grid">
                   @for (resource of typeGroup.resources; track resource.id) {
                     <ng-container
@@ -167,16 +111,16 @@
                     </ng-container>
                   }
                 </div>
-              </section>
+              </app-perspective-type>
             }
 
-            <section
-              class="resource-type-section"
-              aria-label="Diagnostic settings">
-              <div class="type-heading">
-                <h3>Diagnostic settings</h3>
-
-                <div class="grid-heading-actions">
+            <app-perspective-type
+              label="Diagnostic settings"
+              [resources]="$any(filteredDiagnosticSettings)"
+              [selectionEnabled]="false"
+              [collapsible]="true"
+              [forceExpanded]="filterQuery.trim().length > 0">
+              <div type-heading-actions class="grid-heading-actions">
                   <button
                     class="refresh-button"
                     type="button"
@@ -192,7 +136,6 @@
                       label="Diagnostic settings">
                     </app-resource-grid-selection>
                   }
-                </div>
               </div>
               @if (loadingDiagnostics) {
                 <p role="status">
@@ -218,41 +161,39 @@
                     </details>
                   </div>
                 }
-                <div class="resource-grid diagnostic-grid">
-                  @for (setting of filteredDiagnosticSettings; track setting.id) {
-                    <app-resource-card
-                      [type]="setting.type"
-                      [name]="setting.name"
-                      [resourceId]="setting.id"
-                      [resourceGroup]="setting.resourceGroup"
-                      [selectable]="true">
-                      <ng-container card-actions>
-                        <app-resource-details-action
-                          [resourceId]="setting.id"
-                          [resourceName]="setting.name"
-                          (detailsClick)="openResourceDetails($event.resourceId, $event.event)">
-                        </app-resource-details-action>
-                      </ng-container>
+                @for (setting of filteredDiagnosticSettings; track setting.id) {
+                  <app-resource-card
+                    [type]="setting.type"
+                    [name]="setting.name"
+                    [resourceId]="setting.id"
+                    [resourceGroup]="setting.resourceGroup"
+                    [selectable]="true">
+                    <ng-container card-actions>
+                      <app-resource-details-action
+                        [resourceId]="setting.id"
+                        [resourceName]="setting.name"
+                        (detailsClick)="openResourceDetails($event.resourceId, $event.event)">
+                      </app-resource-details-action>
+                    </ng-container>
 
-                      <ng-container card-metadata>
-                        <span>{{ setting.resourceGroup || 'Subscription' }}</span>
-                        <span>{{ setting.location || 'Global' }}</span>
-                      </ng-container>
-                    </app-resource-card>
-                  } @empty {
-                    <p class="empty-state">
-                      @if (diagnosticFailures.length > 0 && diagnosticSettings.length === 0) {
-                        No diagnostic settings were found in the resources that could be read.
-                      } @else if (diagnosticSettings.length === 0) {
-                        No diagnostic settings were found.
-                      } @else {
-                        No diagnostic settings match this filter.
-                      }
-                    </p>
-                  }
-                </div>
+                    <ng-container card-metadata>
+                      <span>{{ setting.resourceGroup || 'Subscription' }}</span>
+                      <span>{{ setting.location || 'Global' }}</span>
+                    </ng-container>
+                  </app-resource-card>
+                } @empty {
+                  <p class="empty-state diagnostic-grid">
+                    @if (diagnosticFailures.length > 0 && diagnosticSettings.length === 0) {
+                      No diagnostic settings were found in the resources that could be read.
+                    } @else if (diagnosticSettings.length === 0) {
+                      No diagnostic settings were found.
+                    } @else {
+                      No diagnostic settings match this filter.
+                    }
+                  </p>
+                }
               }
-            </section>
+            </app-perspective-type>
           </app-perspective-category>
         }
 
@@ -360,6 +301,20 @@
   }
 </section>
 
+<ng-template #monitoringCardActions let-resource>
+  @if (resource.type.toLowerCase() === 'microsoft.operationalinsights/workspaces') {
+    <button
+      class="resource-action kql-action"
+      type="button"
+      [attr.aria-label]="'Query logs for ' + resource.name"
+      [disabled]="!resource.properties?.customerId"
+      (click)="openWorkspaceQuery(resource, $event)"
+      title="Query workspace logs">
+      <svg [lucideIcon]="searchIcon" [size]="18" aria-hidden="true"></svg>
+    </button>
+  }
+</ng-template>
+
 <ng-template #resourceCard let-resource>
   <app-resource-card
     [type]="resource.type"
@@ -368,27 +323,31 @@
     [resourceGroup]="resource.resourceGroup"
     [selectable]="true">
     <ng-container card-actions>
-      @if (resource.type.toLowerCase() === 'microsoft.operationalinsights/workspaces') {
-        <button
-          class="resource-action kql-action"
-          type="button"
-          [attr.aria-label]="'Query logs for ' + resource.name"
-          [disabled]="!resource.properties?.customerId"
-          (click)="openWorkspaceQuery(resource, $event)"
-          title="Query workspace logs">
-          <svg [lucideIcon]="searchIcon" [size]="18" aria-hidden="true"></svg>
-        </button>
+      @if (activeConfig?.card?.actions?.includes('metrics')) {
+        <app-resource-metrics-action
+          [resourceId]="resource.id"
+          [resourceName]="resource.name">
+        </app-resource-metrics-action>
       }
-      <app-resource-details-action
-        [resourceId]="resource.id"
-        [resourceName]="resource.name"
-        (detailsClick)="openResourceDetails($event.resourceId, $event.event)">
-      </app-resource-details-action>
+      @if (activeConfig?.card?.actions?.includes('details')) {
+        <app-resource-details-action
+          [resourceId]="resource.id"
+          [resourceName]="resource.name"
+          (detailsClick)="openResourceDetails($event.resourceId, $event.event)">
+        </app-resource-details-action>
+      }
     </ng-container>
 
     <ng-container card-metadata>
-      <span>{{ resource.resourceGroup }}</span>
-      <span>{{ resource.location || 'Global' }}</span>
+      @if (activeConfig?.card?.metadata?.includes('resourceGroup')) {
+        <span>{{ resource.resourceGroup }}</span>
+      }
+      @if (activeConfig?.card?.metadata?.includes('location')) {
+        <span>{{ resource.location || 'Global' }}</span>
+      }
+      @if (activeConfig?.card?.metadata?.includes('type')) {
+        <span>{{ resourceTypeLabel(resource.type) }}</span>
+      }
     </ng-container>
   </app-resource-card>
 </ng-template>
