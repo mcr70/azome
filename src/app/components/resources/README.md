@@ -8,13 +8,10 @@ resources/
 ├── resource-detail-host.component.*
 ├── resource-details-shared.scss
 ├── storage-account/
-│   ├── storage-account-details.component.*
 │   └── browser/
 ├── cosmosdb/browser/
 ├── diagnostic-settings/
 ├── keyvault/details/
-├── nsg/details/
-├── route-table/details/
 └── vnet/details/
 ```
 

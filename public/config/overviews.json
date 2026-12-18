@@ -151,6 +151,84 @@
       }
     ]
   },
+  "Microsoft.Network/routeTables": {
+    "title": "Route Table overview",
+    "variant": "content",
+    "sections": [
+      {
+        "title": "Configuration",
+        "fields": [
+          { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "badgeMap": { "Succeeded": "success", "Failed": "danger" } },
+          { "label": "BGP route propagation", "path": "properties.disableBgpRoutePropagation", "type": "boolean", "trueLabel": "Disabled", "falseLabel": "Enabled" },
+          { "label": "Associated subnets", "path": "properties.subnets", "type": "table", "columns": [{ "label": "Subnet resource ID", "path": "id", "type": "copyable" }] }
+        ]
+      },
+      {
+        "title": "Routes",
+        "fields": [
+          {
+            "label": "Configured routes",
+            "path": "properties.routes",
+            "type": "table",
+            "columns": [
+              { "label": "Name", "path": "name" },
+              { "label": "Address prefix", "path": "properties.addressPrefix", "type": "copyable" },
+              { "label": "Next hop type", "path": "properties.nextHopType", "type": "badge" },
+              { "label": "Next hop IP", "path": "properties.nextHopIpAddress", "type": "copyable" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "Microsoft.Network/networkSecurityGroups": {
+    "title": "Network Security Group overview",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "Custom security rules",
+        "fields": [
+          {
+            "label": "Security rules",
+            "path": "properties.securityRules",
+            "type": "table",
+            "columns": [
+              { "label": "Priority", "path": "properties.priority", "type": "number" },
+              { "label": "Name", "path": "name" },
+              { "label": "Direction", "path": "properties.direction", "type": "badge" },
+              { "label": "Access", "path": "properties.access", "type": "badge", "badgeMap": { "Allow": "success", "Deny": "danger" } },
+              { "label": "Protocol", "path": "properties.protocol" },
+              { "label": "Source", "path": "properties.sourceAddressPrefix", "fallbackPath": "properties.sourceAddressPrefixes" },
+              { "label": "Source port", "path": "properties.sourcePortRange", "fallbackPath": "properties.sourcePortRanges" },
+              { "label": "Destination", "path": "properties.destinationAddressPrefix", "fallbackPath": "properties.destinationAddressPrefixes" },
+              { "label": "Destination port", "path": "properties.destinationPortRange", "fallbackPath": "properties.destinationPortRanges" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Azure default security rules",
+        "fields": [
+          {
+            "label": "Default rules",
+            "path": "properties.defaultSecurityRules",
+            "type": "table",
+            "columns": [
+              { "label": "Priority", "path": "properties.priority", "type": "number" },
+              { "label": "Name", "path": "name" },
+              { "label": "Direction", "path": "properties.direction", "type": "badge" },
+              { "label": "Access", "path": "properties.access", "type": "badge", "badgeMap": { "Allow": "success", "Deny": "danger" } },
+              { "label": "Protocol", "path": "properties.protocol" },
+              { "label": "Source", "path": "properties.sourceAddressPrefix", "fallbackPath": "properties.sourceAddressPrefixes" },
+              { "label": "Source port", "path": "properties.sourcePortRange", "fallbackPath": "properties.sourcePortRanges" },
+              { "label": "Destination", "path": "properties.destinationAddressPrefix", "fallbackPath": "properties.destinationAddressPrefixes" },
+              { "label": "Destination port", "path": "properties.destinationPortRange", "fallbackPath": "properties.destinationPortRanges" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "Microsoft.Insights/actionGroups": {
     "title": "Action group overview",
     "variant": "default",

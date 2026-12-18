@@ -1,6 +1,4 @@
 import { Injectable, Type } from '@angular/core';
-import { RouteTableComponent } from '@components/resources/route-table/details/route-table.component';
-import { NsgComponent } from '@components/resources/nsg/details/nsg.component';
 import { VnetComponent } from '@components/resources/vnet/details/vnet.component';
 import {
   DiagnosticSettingsComponent
@@ -31,8 +29,6 @@ export class ResourceDetailRegistryService {
 
   constructor() {
     this.register('microsoft.insights/diagnosticsettings', DiagnosticSettingsComponent);
-    this.register('microsoft.network/networksecuritygroups', NsgComponent);
-    this.register('microsoft.network/routetables', RouteTableComponent);
     this.register('microsoft.network/virtualnetworks', VnetComponent);
     this.register('microsoft.policyinsights/policystates', PolicyViolationDetailComponent);
     this.register('microsoft.web/sites', WebSiteComponent);
