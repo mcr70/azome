@@ -63,8 +63,7 @@ describe('ResourceGroupListComponent', () => {
       shortName: 'App Service',
       icon: 'globe',
       category: 'Compute',
-      capabilities: { metrics: true, logs: true },
-      cardActions: ['metrics', 'details']
+      capabilities: { metrics: true, logs: true }
     }));
     const panelService = jasmine.createSpyObj<ResourceDetailPanelService>(
       'ResourceDetailPanelService', ['openPanel', 'closePanel', 'togglePin'],

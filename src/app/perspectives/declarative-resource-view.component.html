@@ -4,6 +4,9 @@
 @if (error) {
   <div class="error-message" role="alert">{{ error }}</div>
 }
+@if (catalogError) {
+  <div class="error-message" role="alert">{{ catalogError }}</div>
+}
 @if (!loading && !error) {
   @if (showEmptyStates && resources.length === 0) {
     <div class="empty-state">{{ tab.emptyStates?.noData }}</div>
@@ -71,36 +74,54 @@
         [ngTemplateOutletContext]="{ $implicit: resource }">
       </ng-container>
       @for (action of tab.card?.actions ?? []; track action) {
-        @if (canRenderAction(action, resource) && action === 'details') {
+        @let state = actionState(action, resource);
+        @if (state.kind === 'unavailable') {
+          <button
+            type="button"
+            class="resource-action unavailable-action"
+            aria-disabled="true"
+            [attr.aria-label]="resource.name + ': ' + state.reason"
+            [title]="state.reason"
+            (click)="preventUnavailableAction($event)">
+            <svg
+              [lucideIcon]="action === 'browseData' ? brokenSearchIcon : brokenLinkIcon"
+              [size]="18"
+              aria-hidden="true">
+            </svg>
+          </button>
+        } @else if (state.kind === 'available' && action === 'details') {
           <app-resource-details-action
             [resourceId]="resource.id"
             [resourceName]="resource.name"
             (detailsClick)="activateAction('details', resource)">
           </app-resource-details-action>
-        } @else if (canRenderAction(action, resource) && action === 'metrics') {
+        } @else if (state.kind === 'available' && action === 'metrics') {
           <app-resource-metrics-action
             [resourceId]="resource.id"
             [resourceName]="resource.name">
           </app-resource-metrics-action>
-        } @else if (canRenderAction(action, resource) && action === 'browse') {
+        } @else if (state.kind === 'available' && action === 'logs') {
+          <app-resource-logs-action
+            [resourceId]="resource.id"
+            [resourceName]="resource.name">
+          </app-resource-logs-action>
+        } @else if (state.kind === 'available' && action === 'browseData') {
           <app-resource-browse-action
             [resourceId]="resource.id"
             [resourceName]="resource.name"
-            (browseClick)="activateAction('browse', resource, $event)">
+            (browseClick)="activateAction('browseData', resource, $event)">
           </app-resource-browse-action>
-        } @else if (canRenderAction(action, resource)) {
-          <button
+        } @else if (state.kind === 'available' && action === 'browseUrl' && state.url) {
+          <a
             class="resource-action"
-            [class.browse-action]="action === 'browse'"
-            type="button"
-            [attr.aria-label]="'Open ' + action + ' for ' + resource.name"
-            (click)="activateAction(action, resource, $event)">
-            @if (action === 'browse') {
-              <span aria-hidden="true">⌕</span>
-            } @else {
-              {{ action }}
-            }
-          </button>
+            [href]="state.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            [attr.aria-label]="'Open URL for ' + resource.name"
+            title="Open URL"
+            (click)="$event.stopPropagation()">
+            <svg [lucideIcon]="externalLinkIcon" [size]="18" aria-hidden="true"></svg>
+          </a>
         }
       }
     </ng-container>

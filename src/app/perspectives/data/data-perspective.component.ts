@@ -139,18 +139,12 @@ export class DataPerspectiveComponent implements OnInit, OnDestroy {
     resource: AzureResource,
     event?: Event
   ): void {
-    if (action === 'browse' && this.isBrowsable(resource)) {
+    if (action === 'browseData' && this.isBrowsable(resource)) {
       this.openBrowse(resource, event);
     } else if (action === 'details') {
       this.openResourceDetails(resource.id, event);
     }
   }
-
-  /** Allows only card actions supported by the Data perspective and selected resource. */
-  public readonly canUseCardAction = (
-    action: PerspectiveCardAction,
-    resource: AzureResource
-  ): boolean => action !== 'browse' || this.isBrowsable(resource);
 
   public closePanel(panelId: string): void { this.panelService.closePanel(panelId); }
   public closeBrowse(): void { this.browseResource = null; }

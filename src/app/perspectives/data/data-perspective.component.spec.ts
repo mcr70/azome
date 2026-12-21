@@ -49,14 +49,23 @@ describe('DataPerspectiveComponent', () => {
           { by: 'resource-field', field: 'category', kindLabel: 'Data category' },
           { by: 'resource-field', field: 'type', sortBy: 'label' }
         ] },
-        card: { actions: ['browse', 'details'], metadata: ['resourceGroup', 'location'] },
+        card: { actions: ['browseData', 'details'], metadata: ['resourceGroup', 'location'] },
         emptyStates: { noData: 'No data resources', noMatches: 'No matching data resources' }
       }]
     }));
     const catalog = jasmine.createSpyObj<ResourceCatalogService>(
       'ResourceCatalogService', ['getDisplayName', 'getEntry']
     );
-    catalog.getEntry.and.returnValue(of({ icon: 'circle-question-mark' } as ResourceCatalogEntry));
+    catalog.getEntry.and.callFake((type) => of<ResourceCatalogEntry>({
+      icon: 'circle-question-mark',
+      category: 'Data',
+      capabilities: {
+        metrics: false,
+        logs: false,
+        browseData: Boolean(type?.toLowerCase().includes('storage')
+          || type?.toLowerCase().includes('documentdb'))
+      }
+    }));
     catalog.getDisplayName.and.callFake((type: string) => of(type.toLowerCase().includes('storage')
       ? 'Storage accounts'
       : 'Cosmos DB accounts'));
@@ -112,9 +121,16 @@ describe('DataPerspectiveComponent', () => {
   it('opens the Cosmos DB browser from its card in the existing modal', () => {
     graph.getResourceDetails.and.returnValue(of({ ...cosmos, properties: {} }));
 
-    component.openBrowse(cosmos);
+    const browseButtons = fixture.nativeElement.querySelectorAll('app-resource-browse-action button');
+    expect(browseButtons.length).toBe(2);
+    const cosmosButton = Array.from(browseButtons as NodeListOf<HTMLButtonElement>)
+      .find((button) => button.getAttribute('aria-label')?.includes('catalog'));
+    expect(cosmosButton).toBeDefined();
+    cosmosButton?.click();
     fixture.detectChanges();
 
+    expect(graph.getResourceDetails).toHaveBeenCalledWith(cosmos.id);
+    expect(graph.getResourceDetails).toHaveBeenCalledTimes(1);
     expect(fixture.nativeElement.querySelector('app-data-browse-pane dialog').open).toBeTrue();
     expect(fixture.nativeElement.querySelector('app-cosmos-db-browser')).not.toBeNull();
   });

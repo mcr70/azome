@@ -26,7 +26,7 @@
           ]
         },
         "card": {
-          "actions": ["metrics", "details"],
+          "actions": ["metrics", "logs", "details"],
           "metadata": ["resourceGroup", "location"]
         },
         "emptyStates": {
@@ -61,7 +61,7 @@
           ]
         },
         "card": {
-          "actions": ["metrics", "details"],
+          "actions": ["metrics", "logs", "details"],
           "metadata": ["resourceGroup", "location"]
         },
         "emptyStates": {
@@ -99,7 +99,7 @@
       ]
     },
     "card": {
-      "actions": ["browse", "details"],
+      "actions": ["browseData", "details"],
       "metadata": ["resourceGroup", "location"]
     },
     "emptyStates": {
@@ -128,7 +128,7 @@
       ]
     },
     "card": {
-      "actions": ["metrics", "details"],
+      "actions": ["metrics", "logs", "details"],
       "metadata": ["type","location"]
     },
     "emptyStates": {
@@ -170,7 +170,7 @@
           ]
         },
         "card": {
-          "actions": ["metrics", "details"],
+          "actions": ["metrics", "logs", "details"],
           "metadata": ["resourceGroup", "location", "type"]
         },
         "emptyStates": {

@@ -23,3 +23,15 @@
   border-color: #fca5a5;
   color: #b91c1c;
 }
+
+:host ::ng-deep .resource-actions .resource-action.unavailable-action {
+  border-color: #fca5a5;
+  color: #b91c1c;
+  cursor: not-allowed;
+}
+
+:host ::ng-deep .resource-actions .resource-action.unavailable-action:hover,
+:host ::ng-deep .resource-actions .resource-action.unavailable-action:focus-visible {
+  border-color: #b91c1c;
+  background: #fef2f2;
+}

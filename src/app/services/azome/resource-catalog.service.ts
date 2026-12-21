@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, Optional } from '@angular/core';
 import { Observable, map, of, shareReplay } from 'rxjs';
 import {
-  ResourceCardAction,
   ResourceCatalogEntry,
   ResourceCatalogMap
 } from '@app/models/resource-catalog.model';
@@ -14,16 +13,21 @@ export class ResourceCatalogService {
   constructor(@Optional() private readonly http: HttpClient | null) {
     const catalog$: Observable<ResourceCatalogMap> = this.http
       ? this.http.get<ResourceCatalogMap>('/config/resource-catalog.json')
-      : of({
+      : of<ResourceCatalogMap>({
         '$default': {
           displayName: null,
           shortName: null,
           icon: 'circle-question-mark',
           category: 'Other',
-          capabilities: { metrics: false, logs: false, browseUrlPath: null, defaultInspectTab: 'overview' },
-          cardActions: ['details']
-        } as ResourceCatalogEntry
-      } as ResourceCatalogMap);
+          capabilities: {
+            metrics: false,
+            logs: false,
+            browseUrl: null,
+            browseData: false,
+            defaultInspectTab: 'overview'
+          }
+        }
+      });
     this.catalog$ = catalog$.pipe(
       map((catalog) => this.mergeOverrides(this.normalizeCatalog(catalog))),
       shareReplay(1)
@@ -44,8 +48,7 @@ export class ResourceCatalogService {
       return {
         ...defaultEntry,
         ...matched,
-        capabilities: { ...defaultEntry.capabilities, ...matched.capabilities },
-        cardActions: matched.cardActions ?? defaultEntry.cardActions
+        capabilities: { ...defaultEntry.capabilities, ...matched.capabilities }
       };
     }));
   }
@@ -74,32 +77,11 @@ export class ResourceCatalogService {
     return this.getEntry(resourceType).pipe(map((entry) => entry.capabilities[capability]));
   }
 
-  /** Returns configured actions after checking each action's required capability and data. */
-  getCardActions(resourceType: string, resource?: unknown): Observable<ResourceCardAction[]> {
-    return this.getEntry(resourceType).pipe(map((entry) => entry.cardActions.filter((action) => {
-      if (action === 'metrics' || action === 'logs') {
-        return entry.capabilities[action];
-      }
-      if (action === 'browse') {
-        return Boolean(entry.capabilities.browseUrlPath
-          && this.readPath(resource, entry.capabilities.browseUrlPath));
-      }
-      return true;
-    })));
-  }
-
   /** Resolves a configured browse URL from a resource object. */
   resolveBrowseUrl(resourceType: string, resource: unknown): Observable<string | null> {
-    return this.getEntry(resourceType).pipe(map((entry) => {
-      const path = entry.capabilities.browseUrlPath;
-      const value = path ? this.readPath(resource, path) : null;
-      if (typeof value !== 'string' || !value.trim()) {
-        return null;
-      }
-
-      const url = value.trim();
-      return /^https?:\/\//i.test(url) ? url : `https://${url}`;
-    }));
+    return this.getEntry(resourceType).pipe(
+      map((entry) => resolveResourceBrowseUrl(resource, entry.capabilities.browseUrl))
+    );
   }
 
   private normalizeCatalog(catalog: ResourceCatalogMap): ResourceCatalogMap {
@@ -119,17 +101,39 @@ export class ResourceCatalogService {
   private cloneEntry(entry: ResourceCatalogEntry): ResourceCatalogEntry {
     return {
       ...entry,
-      capabilities: { ...entry.capabilities },
-      cardActions: [...entry.cardActions]
+      capabilities: { ...entry.capabilities }
     };
   }
+}
 
-  private readPath(resource: unknown, path: string): unknown {
-    return path.split('.').reduce<unknown>((current, segment) => {
-      if (!current || typeof current !== 'object') {
-        return undefined;
-      }
-      return (current as Record<string, unknown>)[segment];
-    }, resource);
+/**
+ * Resolves an HTTP(S) URL from a resource property path.
+ *
+ * @param resource Resource containing the property.
+ * @param path Dot-separated property path.
+ * @returns The resolved URL, or null when it is unavailable or invalid.
+ */
+export function resolveResourceBrowseUrl(resource: unknown, path?: string | null): string | null {
+  const value = path?.split('.').reduce<unknown>((current, segment) => {
+    if (!current || typeof current !== 'object') {
+      return undefined;
+    }
+    return (current as Record<string, unknown>)[segment];
+  }, resource);
+
+  if (typeof value !== 'string' || !value.trim() || /\s/.test(value.trim())) {
+    return null;
+  }
+
+  const input = value.trim();
+  if (/^[a-z][a-z\d+.-]*:\/\//i.test(input) && !/^https?:\/\//i.test(input)) {
+    return null;
+  }
+
+  try {
+    const url = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`);
+    return url.hostname ? url.href : null;
+  } catch {
+    return null;
   }
 }

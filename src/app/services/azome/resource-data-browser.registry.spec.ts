@@ -35,4 +35,18 @@ describe('ResourceDataBrowserRegistryService', () => {
     expect(registry.getInputs(resource)).toEqual({ resource });
     expect(TestBed.inject(ResourceDetailRegistryService).getComponent(resource.type)).toBeNull();
   });
+
+  it('normalizes resource types when registering, resolving and building browser inputs', () => {
+    const resource: AzureResourceDetail = {
+      id: 'storage-id',
+      name: 'store',
+      type: '  Microsoft.Storage/storageAccounts  '
+    };
+
+    expect(registry.getComponent(resource.type)).toBe(StorageAccountBrowserComponent);
+    expect(registry.getInputs(resource)).toEqual({ resourceId: resource.id });
+
+    registry.register('  CUSTOM/Type  ', CosmosDbBrowserComponent);
+    expect(registry.getComponent('custom/type')).toBe(CosmosDbBrowserComponent);
+  });
 });

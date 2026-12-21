@@ -330,6 +330,27 @@ describe('MonitoringPerspectiveComponent diagnostic settings', () => {
     fixture.destroy();
   });
 
+  it('opens the logs view with the linked resource as the query target', () => {
+    const resourceId = '/subscriptions/00000000-0000-0000-0000-000000000001'
+      + '/resourceGroups/apps/providers/Microsoft.Web/sites/orders';
+    graph.getResourceDetails.and.returnValue(of({
+      id: resourceId,
+      name: 'orders',
+      type: 'Microsoft.Web/sites',
+      resourceGroup: 'apps'
+    }));
+
+    const fixture = TestBed.createComponent(MonitoringPerspectiveComponent);
+    fixture.detectChanges();
+    queryParamMap.next(convertToParamMap({ view: 'logs', resourceId }));
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.activeTab).toBe('logs');
+    expect(fixture.componentInstance.kqlTargetResource?.id).toBe(resourceId);
+    expect(fixture.nativeElement.textContent).toContain('Queries will be scoped to orders');
+    fixture.destroy();
+  });
+
   it('rejects unsafe resource IDs before resolving a deep link', () => {
     const fixture = TestBed.createComponent(MonitoringPerspectiveComponent);
     fixture.detectChanges();

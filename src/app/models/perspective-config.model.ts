@@ -1,4 +1,4 @@
-export type PerspectiveCardAction = 'metrics' | 'logs' | 'browse' | 'details';
+export type PerspectiveCardAction = 'metrics' | 'logs' | 'browseUrl' | 'browseData' | 'details';
 export type PerspectiveCardMetadata = 'resourceGroup' | 'location' | 'type';
 
 export type GroupingLevel =

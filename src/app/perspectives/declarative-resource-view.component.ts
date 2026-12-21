@@ -1,9 +1,18 @@
-import { Component, EventEmitter, Input, Output, TemplateRef } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, TemplateRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { LucideDynamicIcon, LucideExternalLink, LucideLink2Off, LucideSearchX } from '@lucide/angular';
+import { forkJoin, Subscription } from 'rxjs';
 import { ResourceCardComponent } from '@components/resource-card/resource-card.component';
-import { ResourceBrowseActionComponent, ResourceDetailsActionComponent, ResourceMetricsActionComponent } from '@app/components/resource-card/actions';
+import {
+  ResourceBrowseActionComponent,
+  ResourceDetailsActionComponent,
+  ResourceLogsActionComponent,
+  ResourceMetricsActionComponent
+} from '@app/components/resource-card/actions';
 import { AzureResource } from '@services/azure/resource-graph.service';
-import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
+import { ResourceCatalogService, resolveResourceBrowseUrl } from '@services/azome/resource-catalog.service';
+import { ResourceDataBrowserRegistryService } from '@services/azome/resource-data-browser.registry';
+import { ResourceCatalogEntry } from '@app/models/resource-catalog.model';
 import { PerspectiveCardAction, PerspectiveTabConfig } from '@app/models/perspective-config.model';
 import { matchesTextFilter } from '@app/utils/text-filter';
 import { PerspectiveCategoryComponent } from './perspective-category.component';
@@ -15,6 +24,11 @@ type DeclarativeResource = AzureResource & {
   tags?: Record<string, string>;
 };
 
+type ActionState =
+  | { kind: 'hidden' }
+  | { kind: 'available'; url?: string }
+  | { kind: 'unavailable'; reason: string };
+
 @Component({
   selector: 'app-declarative-resource-view',
   standalone: true,
@@ -23,20 +37,21 @@ type DeclarativeResource = AzureResource & {
     ResourceCardComponent,
     ResourceDetailsActionComponent,
     ResourceMetricsActionComponent,
+    ResourceLogsActionComponent,
     ResourceBrowseActionComponent,
+    LucideDynamicIcon,
     PerspectiveCategoryComponent,
     PerspectiveTypeComponent
   ],
   templateUrl: './declarative-resource-view.component.html',
   styleUrl: './declarative-resource-view.component.scss'
 })
-export class DeclarativeResourceViewComponent {
+export class DeclarativeResourceViewComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) public tab!: PerspectiveTabConfig;
   @Input() public resources: DeclarativeResource[] = [];
   @Input() public filterQuery = '';
   @Input() public loading = false;
   @Input() public error: string | null = null;
-  @Input() public actionFilter?: (action: PerspectiveCardAction, resource: AzureResource) => boolean;
   @Input() public showEmptyStates = true;
   @Input() public additionalCardActions?: TemplateRef<{ $implicit: AzureResource }>;
 
@@ -47,8 +62,59 @@ export class DeclarativeResourceViewComponent {
   }>();
 
   private readonly labels = new Map<string, string>();
+  private entries = new Map<string, ResourceCatalogEntry>();
+  private catalogRequest?: Subscription;
+  private resourceTypesKey = '';
 
-  constructor(private readonly catalog: ResourceCatalogService) {}
+  public catalogError: string | null = null;
+  public readonly externalLinkIcon = LucideExternalLink.icon;
+  public readonly brokenLinkIcon = LucideLink2Off.icon;
+  public readonly brokenSearchIcon = LucideSearchX.icon;
+
+  constructor(
+    private readonly catalog: ResourceCatalogService,
+    private readonly dataBrowsers: ResourceDataBrowserRegistryService
+  ) {}
+
+  /**
+   * Loads catalog entries for the resource types currently displayed.
+   *
+   * @param changes Changed component inputs.
+   */
+  public ngOnChanges(changes: SimpleChanges): void {
+    if (!changes['resources']) {
+      return;
+    }
+
+    const types = [...new Set(this.resources.map((resource) => resource.type.trim().toLowerCase()))].sort();
+    const typesKey = JSON.stringify(types);
+    if (typesKey === this.resourceTypesKey) {
+      return;
+    }
+
+    this.resourceTypesKey = typesKey;
+    this.catalogRequest?.unsubscribe();
+    this.entries.clear();
+    this.catalogError = null;
+    if (types.length === 0) {
+      return;
+    }
+
+    this.catalogRequest = forkJoin(types.map((type) => this.catalog.getEntry(type))).subscribe({
+      next: (entries) => {
+        this.entries = new Map(types.map((type, index) => [type, entries[index]]));
+      },
+      error: (error: unknown) => {
+        console.error('Failed to load resource capabilities:', error);
+        this.catalogError = 'Resource actions could not be loaded. Check the resource catalog and reload the page.';
+      }
+    });
+  }
+
+  /** Cancels any catalog request when this view is destroyed. */
+  public ngOnDestroy(): void {
+    this.catalogRequest?.unsubscribe();
+  }
 
   public get filteredResources(): DeclarativeResource[] {
     return this.resources.filter((resource) => matchesTextFilter(
@@ -81,9 +147,53 @@ export class DeclarativeResourceViewComponent {
     this.resourceAction.emit({ action, resource, event });
   }
 
-  /** Checks whether the host perspective permits a configured card action. */
-  public canRenderAction(action: PerspectiveCardAction, resource: DeclarativeResource): boolean {
-    return this.actionFilter?.(action, resource) ?? true;
+  /**
+   * Determines whether a requested action is available for this resource.
+   *
+   * @param action Action requested by the perspective.
+   * @param resource Resource shown on the card.
+   * @returns Visibility and availability of the action.
+   */
+  public actionState(action: PerspectiveCardAction, resource: DeclarativeResource): ActionState {
+    if (action === 'details') {
+      return { kind: 'available' };
+    }
+
+    const capabilities = this.entries.get(resource.type.trim().toLowerCase())?.capabilities;
+    if (!capabilities) {
+      return { kind: 'hidden' };
+    }
+
+    if (action === 'metrics' || action === 'logs') {
+      return { kind: capabilities[action] ? 'available' : 'hidden' };
+    }
+
+    if (action === 'browseData') {
+      if (!capabilities.browseData) {
+        return { kind: 'hidden' };
+      }
+      return this.dataBrowsers.getComponent(resource.type)
+        ? { kind: 'available' }
+        : { kind: 'unavailable', reason: 'No data browser is registered for this resource type.' };
+    }
+
+    if (!capabilities.browseUrl) {
+      return { kind: 'hidden' };
+    }
+    const url = resolveResourceBrowseUrl(resource, capabilities.browseUrl);
+    return url
+      ? { kind: 'available', url }
+      : { kind: 'unavailable', reason: 'The resource URL is missing or unavailable in the query result.' };
+  }
+
+  /**
+   * Prevents an unavailable action from selecting its containing card.
+   *
+   * @param event Click or keyboard event.
+   */
+  public preventUnavailableAction(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   /** Resolves resource type display names and caches them for this view. */

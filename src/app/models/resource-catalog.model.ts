@@ -1,9 +1,8 @@
-export type ResourceCardAction = 'metrics' | 'logs' | 'browse' | 'details';
-
 export interface ResourceCapabilities {
   metrics: boolean;
   logs: boolean;
-  browseUrlPath?: string | null;
+  browseUrl?: string | null;
+  browseData?: boolean;
   defaultInspectTab?: 'overview' | 'properties' | 'json';
 }
 
@@ -13,7 +12,6 @@ export interface ResourceCatalogEntry {
   icon: string;
   category: string;
   capabilities: ResourceCapabilities;
-  cardActions: ResourceCardAction[];
 }
 
 export type ResourceCatalogMap = Record<string, ResourceCatalogEntry>;

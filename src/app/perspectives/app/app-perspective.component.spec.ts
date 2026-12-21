@@ -60,7 +60,11 @@ describe('AppPerspectiveComponent', () => {
       'ResourceCatalogService', ['getDisplayName', 'getEntry']
     );
     catalog.getDisplayName.and.returnValue(of('Web apps'));
-    catalog.getEntry.and.returnValue(of({ icon: 'circle-question-mark' } as ResourceCatalogEntry));
+    catalog.getEntry.and.returnValue(of<ResourceCatalogEntry>({
+      icon: 'circle-question-mark',
+      category: 'Compute',
+      capabilities: { metrics: true, logs: true }
+    }));
     await TestBed.configureTestingModule({
       imports: [AppPerspectiveComponent],
       providers: [

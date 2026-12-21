@@ -20,6 +20,23 @@ perspectives:
 - `perspective-utils.ts` – helpers for pinned/floating panel selection and
   short resource type names.
 
+## Declarative card actions
+
+`public/config/perspectives.json` specifies the actions and their order for
+each declarative resource list. `public/config/resource-catalog.json` specifies
+which resource types support `metrics`, `logs`, `browseUrl`, and `browseData`.
+An action is displayed only when requested by the perspective and supported
+by the resource type. `details` is optional and needs no capability flag.
+Unknown types use the catalog's conservative `$default` capabilities.
+
+`browseUrl` contains a resource property path, such as
+`properties.defaultHostName`; the perspective query must include that property.
+An unavailable URL is shown as a non-activatable broken-link action. `browseData`
+requires a component in `ResourceDataBrowserRegistryService`; a missing
+registration is shown as a non-activatable broken-search action. The tooltip
+and accessible label explain each error. Data browsing is hosted by the Data
+perspective.
+
 ## Resource selection
 
 Click a resource card to select it or remove its selection. Selectable cards show
