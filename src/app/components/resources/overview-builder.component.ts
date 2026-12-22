@@ -7,6 +7,7 @@ import {
   OverviewField,
   OverviewFieldType,
   OverviewSection,
+  OverviewTableColumn,
   ResourceOverviewConfig
 } from '@app/models/overview-config.model';
 import { ResourceOverviewConfigService } from '@services/azome/resource-overview-config.service';
@@ -27,13 +28,28 @@ export class OverviewBuilderComponent {
   @Output() cancelled = new EventEmitter<void>();
   @Output() reset = new EventEmitter<ResourceOverviewConfig | null>();
 
-  public readonly types: OverviewFieldType[] = ['text', 'number', 'date', 'boolean', 'badge', 'link', 'copyable', 'list', 'split-list', 'table', 'json'];
+  public readonly types: OverviewFieldType[] = [
+    'text',
+    'number',
+    'date',
+    'boolean',
+    'badge',
+    'link',
+    'copyable',
+    'resource-id',
+    'list',
+    'split-list',
+    'table',
+    'json'
+  ];
   public readonly badgeStyles = BADGE_STYLES;
   public search = '';
   public copied = false;
   public config: ResourceOverviewConfig = { title: 'Overview', sections: [] };
   public overrideTypes: string[] = [];
   public selectedSectionIndex = -1;
+
+  private readonly advancedOptionsInitialState = new WeakMap<object, boolean>();
 
   constructor(private readonly configs: ResourceOverviewConfigService) {}
 
@@ -64,6 +80,20 @@ export class OverviewBuilderComponent {
 
   get selectedSectionTitle(): string {
     return this.config.sections[this.selectedSectionIndex]?.title || 'General';
+  }
+
+  /**
+   * Determines whether advanced options should initially be expanded.
+   *
+   * @param item Overview field or table column to inspect.
+   * @returns Whether the item has a configured empty-value message.
+   */
+  public initiallyExpandAdvancedOptions(item: OverviewField | OverviewTableColumn): boolean {
+    if (!this.advancedOptionsInitialState.has(item)) {
+      this.advancedOptionsInitialState.set(item, Boolean(item.emptyText));
+    }
+
+    return this.advancedOptionsInitialState.get(item) ?? false;
   }
 
   addField(candidate: ExtractedFieldCandidate): void {

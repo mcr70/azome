@@ -67,6 +67,124 @@
     ]
   },
 
+  "microsoft.network/virtualnetworks": {
+    "title": "Virtual network overview",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "Address space & configuration",
+        "fields": [
+          {
+            "label": "Address prefixes",
+            "path": "properties.addressSpace.addressPrefixes",
+            "type": "list",
+            "emptyText": "No address prefixes configured"
+          },
+          {
+            "label": "DNS servers",
+            "path": "properties.dhcpOptions.dnsServers",
+            "type": "list",
+            "emptyText": "Azure-provided DNS (default)"
+          },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger"
+            }
+          }
+        ]
+      },
+      {
+        "title": "Subnets",
+        "fields": [
+          {
+            "label": "Configured subnets",
+            "path": "properties.subnets",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Address prefix",
+                "path": "properties.addressPrefix",
+                "type": "text"
+              },
+              {
+                "label": "Network security group",
+                "path": "properties.networkSecurityGroup.id",
+                "type": "resource-id",
+                "emptyText": "Not associated"
+              },
+              {
+                "label": "Route table",
+                "path": "properties.routeTable.id",
+                "type": "resource-id",
+                "emptyText": "Not associated"
+              },
+              {
+                "label": "Provisioning state",
+                "path": "properties.provisioningState",
+                "type": "badge",
+                "badgeMap": {
+                  "Succeeded": "success",
+                  "Failed": "danger"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Virtual network peerings",
+        "fields": [
+          {
+            "label": "Peerings",
+            "path": "properties.virtualNetworkPeerings",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Remote virtual network",
+                "path": "properties.remoteVirtualNetwork.id",
+                "type": "resource-id"
+              },
+              {
+                "label": "Remote address prefixes",
+                "path": "properties.remoteVirtualNetworkAddressSpace.addressPrefixes",
+                "type": "text"
+              },
+              {
+                "label": "Peering state",
+                "path": "properties.peeringState",
+                "type": "badge",
+                "badgeMap": {
+                  "Connected": "success",
+                  "Initiated": "warning",
+                  "Disconnected": "danger"
+                }
+              },
+              {
+                "label": "Virtual network access",
+                "path": "properties.allowVirtualNetworkAccess",
+                "type": "boolean"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
   "Microsoft.Web/sites": {
     "title": "Web app overview",
     "variant": "content",

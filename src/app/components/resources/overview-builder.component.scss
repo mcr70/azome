@@ -212,6 +212,23 @@ select {
   min-width: 0;
 }
 
+.advanced-options {
+  margin-top: 0.6rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid #e2e8f0;
+}
+
+.advanced-options summary {
+  color: #64748b;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.advanced-options .empty-text-input {
+  margin-top: 0.6rem;
+}
+
 .field-grid.table-column-row {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(8rem, 0.7fr) auto;
   min-width: 34rem;

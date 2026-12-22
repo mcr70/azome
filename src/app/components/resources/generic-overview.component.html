@@ -32,7 +32,11 @@
                 <tr class="overview-wide-field-title">
                   <th colspan="2" scope="rowgroup">{{ field.label }}</th>
                 </tr>
-                @if (field.type === 'json') {
+                @if (isEmptyValue(value(field)) && field.emptyText) {
+                  <tr>
+                    <td colspan="2">{{ field.emptyText }}</td>
+                  </tr>
+                } @else if (field.type === 'json') {
                   <tr class="overview-json-row">
                     <td colspan="2">
                       <pre class="overview-json-block">{{ json(value(field)) }}</pre>
@@ -54,32 +58,57 @@
                             @for (row of tableRows(field); track $index) {
                               <tr>
                                 @for (column of field.columns; track column.label) {
-                                  <td [class.overview-subtable-compact]="column.type === 'badge' || column.type === 'boolean' || column.type === 'date'">
-                                    @switch (column.type ?? 'text') {
-                                      @case ('boolean') {
-                                        {{ cellValue(row, column) ? (column.trueLabel ?? 'Yes') : (column.falseLabel ?? 'No') }}
-                                      }
-                                      @case ('date') {
-                                        {{ cellDateValue(row, column) | date:'medium' }}
-                                      }
-                                      @case ('badge') {
-                                        <span class="overview-badge" [class]="'overview-badge ' + cellBadgeClass(row, column)">
+                                  <td
+                                    [class.overview-subtable-compact]="
+                                      column.type === 'badge'
+                                      || column.type === 'boolean'
+                                      || column.type === 'date'
+                                      || column.type === 'resource-id'
+                                    ">
+                                    @if (isEmptyValue(cellValue(row, column)) && column.emptyText) {
+                                      {{ column.emptyText }}
+                                    } @else {
+                                      @switch (column.type ?? 'text') {
+                                        @case ('boolean') {
+                                          {{ cellValue(row, column) ? (column.trueLabel ?? 'Yes') : (column.falseLabel ?? 'No') }}
+                                        }
+                                        @case ('date') {
+                                          {{ cellDateValue(row, column) | date:'medium' }}
+                                        }
+                                        @case ('badge') {
+                                          <span class="overview-badge" [class]="'overview-badge ' + cellBadgeClass(row, column)">
+                                            {{ display(cellValue(row, column)) }}
+                                          </span>
+                                        }
+                                        @case ('link') {
+                                          <a [href]="(column.prefix ?? '') + display(cellValue(row, column))" target="_blank" rel="noopener">
+                                            {{ display(cellValue(row, column)) }}
+                                          </a>
+                                        }
+                                        @case ('copyable') {
                                           {{ display(cellValue(row, column)) }}
-                                        </span>
-                                      }
-                                      @case ('link') {
-                                        <a [href]="(column.prefix ?? '') + display(cellValue(row, column))" target="_blank" rel="noopener">
+                                          <button type="button" class="overview-copy-btn" (click)="copy(cellValue(row, column))" aria-label="Copy">
+                                            <svg [lucideIcon]="copyIcon" [size]="14"></svg>
+                                          </button>
+                                        }
+                                        @case ('resource-id') {
+                                          @if (!isEmptyValue(cellValue(row, column))) {
+                                            <span class="overview-resource-id" [title]="display(cellValue(row, column))">
+                                              {{ resourceIdName(cellValue(row, column)) }}
+                                            </span>
+                                            <button
+                                              type="button"
+                                              class="overview-copy-btn resource-id-copy"
+                                              (click)="copy(cellValue(row, column))"
+                                              aria-label="Copy full resource ID"
+                                              title="Copy full resource ID">
+                                              <svg [lucideIcon]="copyIcon" [size]="14"></svg>
+                                            </button>
+                                          }
+                                        }
+                                        @default {
                                           {{ display(cellValue(row, column)) }}
-                                        </a>
-                                      }
-                                      @case ('copyable') {
-                                        {{ display(cellValue(row, column)) }}
-                                        <button type="button" class="overview-copy-btn" (click)="copy(cellValue(row, column))" aria-label="Copy">
-                                          <svg [lucideIcon]="copyIcon" [size]="14"></svg>
-                                        </button>
-                                      }
-                                      @default {
-                                        {{ display(cellValue(row, column)) }}
+                                        }
                                       }
                                     }
                                   </td>
@@ -96,41 +125,60 @@
                 <tr>
                   <th scope="row">{{ field.label }}</th>
                   <td>
-                    @switch (field.type ?? 'text') {
-                      @case ('boolean') {
-                        {{ value(field) ? (field.trueLabel ?? 'Yes') : (field.falseLabel ?? 'No') }}
-                      }
-                      @case ('date') {
-                        {{ dateValue(field) | date:'medium' }}
-                      }
-                      @case ('badge') {
-                        <span class="overview-badge" [class]="'overview-badge ' + badgeClass(field)">
-                          {{ display(value(field)) }}
-                        </span>
-                      }
-                      @case ('link') {
-                        <a [href]="(field.prefix ?? '') + display(value(field))" target="_blank" rel="noopener">
-                          {{ display(value(field)) }}
-                        </a>
-                      }
-                      @case ('copyable') {
-                        {{ display(value(field)) }}
-                        <button type="button" class="overview-copy-btn" (click)="copy(value(field))" aria-label="Copy">
-                          <svg [lucideIcon]="copyIcon" [size]="14"></svg>
-                        </button>
-                      }
-                      @case ('list') {
-                        @for (item of items(value(field), field); track $index) {
-                          <span class="overview-tag">{{ display(item) }}</span>
+                    @if (isEmptyValue(value(field)) && field.emptyText) {
+                      {{ field.emptyText }}
+                    } @else {
+                      @switch (field.type ?? 'text') {
+                        @case ('boolean') {
+                          {{ value(field) ? (field.trueLabel ?? 'Yes') : (field.falseLabel ?? 'No') }}
                         }
-                      }
-                      @case ('split-list') {
-                        @for (item of items(value(field), field); track $index) {
-                          <span class="overview-tag">{{ display(item) }}</span>
+                        @case ('date') {
+                          {{ dateValue(field) | date:'medium' }}
                         }
-                      }
-                      @default {
-                        {{ display(value(field)) }}
+                        @case ('badge') {
+                          <span class="overview-badge" [class]="'overview-badge ' + badgeClass(field)">
+                            {{ display(value(field)) }}
+                          </span>
+                        }
+                        @case ('link') {
+                          <a [href]="(field.prefix ?? '') + display(value(field))" target="_blank" rel="noopener">
+                            {{ display(value(field)) }}
+                          </a>
+                        }
+                        @case ('copyable') {
+                          {{ display(value(field)) }}
+                          <button type="button" class="overview-copy-btn" (click)="copy(value(field))" aria-label="Copy">
+                            <svg [lucideIcon]="copyIcon" [size]="14"></svg>
+                          </button>
+                        }
+                        @case ('resource-id') {
+                          @if (!isEmptyValue(value(field))) {
+                            <span class="overview-resource-id" [title]="display(value(field))">
+                              {{ resourceIdName(value(field)) }}
+                            </span>
+                            <button
+                              type="button"
+                              class="overview-copy-btn resource-id-copy"
+                              (click)="copy(value(field))"
+                              aria-label="Copy full resource ID"
+                              title="Copy full resource ID">
+                              <svg [lucideIcon]="copyIcon" [size]="14"></svg>
+                            </button>
+                          }
+                        }
+                        @case ('list') {
+                          @for (item of items(value(field), field); track $index) {
+                            <span class="overview-tag">{{ display(item) }}</span>
+                          }
+                        }
+                        @case ('split-list') {
+                          @for (item of items(value(field), field); track $index) {
+                            <span class="overview-tag">{{ display(item) }}</span>
+                          }
+                        }
+                        @default {
+                          {{ display(value(field)) }}
+                        }
                       }
                     }
                   </td>

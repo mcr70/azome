@@ -1,4 +1,16 @@
-export type OverviewFieldType = 'text' | 'number' | 'date' | 'boolean' | 'badge' | 'link' | 'copyable' | 'list' | 'split-list' | 'json' | 'table';
+export type OverviewFieldType =
+  | 'text'
+  | 'number'
+  | 'date'
+  | 'boolean'
+  | 'badge'
+  | 'link'
+  | 'copyable'
+  | 'resource-id'
+  | 'list'
+  | 'split-list'
+  | 'json'
+  | 'table';
 export type OverviewVariant = 'default' | 'wide' | 'content';
 
 export const BADGE_STYLES = ['neutral', 'success', 'warning', 'danger'] as const;
@@ -19,6 +31,7 @@ export interface OverviewField {
   badgeMap?: Record<string, string>;
   separator?: string;
   hideIfEmpty?: boolean;
+  emptyText?: string;
   when?: { path: string; equals?: unknown; notEquals?: unknown };
   columns?: OverviewTableColumn[];
 }
@@ -27,11 +40,12 @@ export interface OverviewTableColumn {
   label: string;
   path: string;
   fallbackPath?: string;
-  type?: 'text' | 'number' | 'date' | 'boolean' | 'badge' | 'link' | 'copyable';
+  type?: 'text' | 'number' | 'date' | 'boolean' | 'badge' | 'link' | 'copyable' | 'resource-id';
   prefix?: string;
   trueLabel?: string;
   falseLabel?: string;
   badgeMap?: Record<string, string>;
+  emptyText?: string;
 }
 
 export interface OverviewSection {

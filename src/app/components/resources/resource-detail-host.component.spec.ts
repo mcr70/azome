@@ -47,6 +47,31 @@ describe('ResourceDetailHostComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Customized');
   });
 
+  it('uses the generic overview for virtual networks when no detail component is registered', () => {
+    overviewConfigs.getConfig.and.returnValue({
+      title: 'Virtual network overview',
+      sections: [{
+        title: 'Address space',
+        fields: [{
+          label: 'Address prefixes',
+          path: 'properties.addressSpace.addressPrefixes',
+          type: 'list'
+        }]
+      }]
+    });
+    fixture.componentRef.setInput('resource', {
+      id: '/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet',
+      name: 'vnet',
+      type: 'Microsoft.Network/virtualNetworks',
+      properties: { addressSpace: { addressPrefixes: ['10.0.0.0/16'] } }
+    });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.currentComponent.name).toBe('GenericOverviewComponent');
+    expect(fixture.nativeElement.textContent).toContain('Address prefixes');
+    expect(fixture.nativeElement.textContent).toContain('10.0.0.0/16');
+  });
+
   it('opens and closes the overview editor', () => {
     const editButton = Array.from(
       fixture.nativeElement.querySelectorAll('.edit-overview') as NodeListOf<HTMLButtonElement>

@@ -65,4 +65,94 @@ describe('GenericOverviewComponent badges', () => {
     expect(getComputedStyle(badges[0]).borderStyle).toBe('solid');
     expect(getComputedStyle(badges[2]).backgroundColor).toBe('rgb(226, 232, 240)');
   });
+
+  it('displays short resource IDs and copies the full ID for fields and table cells', () => {
+    const networkSecurityGroupId = [
+      '/subscriptions/sub/resourceGroups/rg/providers',
+      'Microsoft.Network/networkSecurityGroups/web-nsg'
+    ].join('/');
+    const routeTableId = [
+      '/subscriptions/sub/resourceGroups/rg/providers',
+      'Microsoft.Network/routeTables/private-routes'
+    ].join('/');
+    const writeText = spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+    fixture.componentRef.setInput('resource', {
+      type: 'test/type',
+      networkSecurityGroupId,
+      subnets: [{ routeTableId }]
+    });
+    fixture.componentRef.setInput('config', {
+      title: 'Overview',
+      sections: [{
+        fields: [
+          {
+            label: 'Network security group',
+            path: 'networkSecurityGroupId',
+            type: 'resource-id'
+          },
+          {
+            label: 'Subnets',
+            path: 'subnets',
+            type: 'table',
+            columns: [{
+              label: 'Route table',
+              path: 'routeTableId',
+              type: 'resource-id'
+            }]
+          }
+        ]
+      }]
+    });
+    fixture.detectChanges();
+
+    const names = fixture.nativeElement.querySelectorAll('.overview-resource-id') as NodeListOf<HTMLElement>;
+    const copyButtons = fixture.nativeElement.querySelectorAll(
+      '.resource-id-copy'
+    ) as NodeListOf<HTMLButtonElement>;
+    expect(Array.from(names).map((name) => name.textContent?.trim()))
+      .toEqual(['web-nsg', 'private-routes']);
+    expect(names[0].title).toBe(networkSecurityGroupId);
+    expect(names[1].title).toBe(routeTableId);
+
+    copyButtons[0].click();
+    copyButtons[1].click();
+    expect(writeText.calls.allArgs()).toEqual([[networkSecurityGroupId], [routeTableId]]);
+  });
+
+  it('shows configured empty text for empty fields and table cells', () => {
+    fixture.componentRef.setInput('resource', {
+      type: 'test/type',
+      dnsServers: [],
+      subnets: [{ routeTableId: null }]
+    });
+    fixture.componentRef.setInput('config', {
+      title: 'Overview',
+      sections: [{
+        fields: [
+          {
+            label: 'DNS servers',
+            path: 'dnsServers',
+            type: 'list',
+            emptyText: 'Azure-provided DNS (default)'
+          },
+          {
+            label: 'Subnets',
+            path: 'subnets',
+            type: 'table',
+            columns: [{
+              label: 'Route table',
+              path: 'routeTableId',
+              type: 'resource-id',
+              emptyText: 'Not associated'
+            }]
+          }
+        ]
+      }]
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Azure-provided DNS (default)');
+    expect(fixture.nativeElement.textContent).toContain('Not associated');
+    expect(fixture.nativeElement.querySelector('.resource-id-copy')).toBeNull();
+  });
 });

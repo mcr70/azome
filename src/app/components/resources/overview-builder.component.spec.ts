@@ -93,4 +93,64 @@ describe('OverviewBuilderComponent badge mappings', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.badge-mapping-notice')).toBeNull();
   });
+
+  it('edits resource-id types and empty text for fields and table columns', async () => {
+    fixture.componentInstance.config.sections[0].fields.push(
+      {
+        label: 'Resource ID',
+        path: 'properties.resourceId',
+        type: 'resource-id',
+        emptyText: 'Not configured'
+      },
+      {
+        label: 'References',
+        path: 'properties.references',
+        type: 'table',
+        columns: [{
+          label: 'Target',
+          path: 'targetId',
+          type: 'resource-id',
+          emptyText: 'No target'
+        }]
+      }
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const fieldCards = Array.from(
+      fixture.nativeElement.querySelectorAll('.field-card') as NodeListOf<HTMLElement>
+    );
+    const resourceIdCard = fieldCards.find((card) =>
+      card.querySelector('.field-heading strong')?.textContent === 'Resource ID'
+    ) as HTMLElement;
+    const tableCard = fieldCards.find((card) =>
+      card.querySelector('.field-heading strong')?.textContent === 'References'
+    ) as HTMLElement;
+    const stateCard = fieldCards.find((card) =>
+      card.querySelector('.field-heading strong')?.textContent === 'State'
+    ) as HTMLElement;
+
+    expect((stateCard.querySelector('.advanced-options') as HTMLDetailsElement).open)
+      .toBeFalse();
+    expect((resourceIdCard.querySelector('.advanced-options') as HTMLDetailsElement).open)
+      .toBeTrue();
+    expect((resourceIdCard.querySelector('.field-grid select') as HTMLSelectElement)
+      .selectedOptions[0].textContent?.trim())
+      .toBe('resource-id');
+    expect((resourceIdCard.querySelector('.empty-text-input input') as HTMLInputElement).value)
+      .toBe('Not configured');
+    expect((tableCard.querySelector('.table-column-row select') as HTMLSelectElement).value)
+      .toBe('resource-id');
+    const tableAdvancedOptions = tableCard.querySelectorAll(
+      '.advanced-options'
+    ) as NodeListOf<HTMLDetailsElement>;
+    expect(tableAdvancedOptions[0].open).toBeFalse();
+    expect(tableAdvancedOptions[1].open).toBeTrue();
+    const tableEmptyTextInputs = tableCard.querySelectorAll(
+      '.empty-text-input input'
+    ) as NodeListOf<HTMLInputElement>;
+    expect(tableEmptyTextInputs[1].value)
+      .toBe('No target');
+  });
 });

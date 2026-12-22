@@ -1,5 +1,4 @@
 import { Injectable, Type } from '@angular/core';
-import { VnetComponent } from '@components/resources/vnet/details/vnet.component';
 import {
   DiagnosticSettingsComponent
 } from '@components/resources/diagnostic-settings/diagnostic-settings.component';
@@ -26,7 +25,6 @@ export class ResourceDetailRegistryService {
 
   constructor() {
     this.register('microsoft.insights/diagnosticsettings', DiagnosticSettingsComponent);
-    this.register('microsoft.network/virtualnetworks', VnetComponent);
     this.register('microsoft.policyinsights/policystates', PolicyViolationDetailComponent);
   }
 

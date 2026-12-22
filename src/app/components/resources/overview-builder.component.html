@@ -103,6 +103,15 @@
                 <label><span>Path</span><input [(ngModel)]="field.path"></label>
                 <label><span>Type</span><select [(ngModel)]="field.type"><option [ngValue]="undefined">text</option>@for (type of types; track type) { <option [ngValue]="type">{{ type }}</option> }</select></label>
               </div>
+              <details
+                class="advanced-options"
+                [open]="initiallyExpandAdvancedOptions(field)">
+                <summary>Advanced options</summary>
+                <label class="empty-text-input">
+                  <span>Text when empty (optional)</span>
+                  <input [(ngModel)]="field.emptyText" placeholder="Leave blank for no message">
+                </label>
+              </details>
               @if (field.type === 'boolean') {
                 <div class="field-grid"><label><span>True label</span><input [(ngModel)]="field.trueLabel"></label><label><span>False label</span><input [(ngModel)]="field.falseLabel"></label></div>
               }
@@ -175,6 +184,7 @@
                           <option value="badge">badge</option>
                           <option value="link">link</option>
                           <option value="copyable">copyable</option>
+                          <option value="resource-id">resource-id</option>
                         </select>
                       </label>
                       <button
@@ -184,6 +194,15 @@
                         aria-label="Remove column"
                       >×</button>
                     </div>
+                    <details
+                      class="advanced-options"
+                      [open]="initiallyExpandAdvancedOptions(column)">
+                      <summary>Advanced options</summary>
+                      <label class="empty-text-input">
+                        <span>Text when empty (optional)</span>
+                        <input [(ngModel)]="column.emptyText" placeholder="Leave blank for no message">
+                      </label>
+                    </details>
                   }
                 </div>
               }

@@ -76,10 +76,37 @@ export class GenericOverviewComponent implements ResourceDetailItem {
       if (field.when.notEquals !== undefined && actual === field.when.notEquals) return false;
     }
     const value = this.value(field);
-    return field.hideIfEmpty === false || !(value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0));
+    return field.hideIfEmpty === false
+      || !this.isEmptyValue(value)
+      || Boolean(field.emptyText);
   }
   sectionVisible(section: OverviewSection): boolean { return section.fields.some(field => this.visible(field)); }
   display(value: unknown): string { return value instanceof Date ? value.toLocaleString() : String(value ?? ''); }
+  /**
+   * Determines whether an overview value is empty.
+   *
+   * @param value Value to check.
+   * @returns Whether the value is null, undefined, empty text, or an empty array.
+   */
+  isEmptyValue(value: unknown): boolean {
+    return value === null
+      || value === undefined
+      || value === ''
+      || (Array.isArray(value) && value.length === 0);
+  }
+
+  /**
+   * Gets the final path segment of a resource ID for concise display.
+   *
+   * @param value Full resource ID or another value to display.
+   * @returns The last non-empty path segment, or the original display value.
+   */
+  resourceIdName(value: unknown): string {
+    const fullValue = this.display(value);
+    const segments = fullValue.split('/').filter(Boolean);
+    return segments[segments.length - 1] ?? fullValue;
+  }
+
   items(value: unknown, field: OverviewField): unknown[] {
     if (Array.isArray(value)) return value;
     return String(value ?? '').split(field.separator ?? ',').map(item => item.trim()).filter(Boolean);
