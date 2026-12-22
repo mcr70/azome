@@ -4,11 +4,12 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '@environments/environment';
 import {
   AzureTaggedAppResource,
+  NetworkTopology,
   ResourceGraphQueryResult,
   ResourceGraphService
 } from './resource-graph.service';
 
-describe('ResourceGraphService tagged apps', () => {
+describe('ResourceGraphService', () => {
   let service: ResourceGraphService;
   let http: HttpTestingController;
   const url = `${environment.azure.resourceManagerUrl}/providers/Microsoft.ResourceGraph/resources?api-version=2021-03-01`;
@@ -18,6 +19,122 @@ describe('ResourceGraphService tagged apps', () => {
     type: 'microsoft.documentdb/databaseaccounts',
     tags: { 'azome-apps': 'Orders, Reporting' }
   };
+
+  describe('network topology', () => {
+    const vnetId = '/subscriptions/test/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub';
+    const subnetId = `${vnetId}/subnets/app`;
+    const network = {
+      id: vnetId,
+      name: 'hub',
+      type: 'microsoft.network/virtualnetworks',
+      resourceGroup: 'network',
+      location: 'westeurope',
+      properties: {
+        subnets: [{
+          id: subnetId,
+          name: 'app',
+          properties: {
+            addressPrefix: '10.0.1.0/24',
+            natGateway: {
+              id: '/subscriptions/test/resourceGroups/network/providers/Microsoft.Network/natGateways/nat'
+            },
+            delegations: [{ properties: { serviceName: 'Microsoft.Web/serverFarms' } }],
+            serviceEndpoints: [{ service: 'Microsoft.Storage' }]
+          }
+        }]
+      }
+    };
+
+    it('paginates both inventories and matches subnet attachments by case-insensitive ID', () => {
+      let result: NetworkTopology[] | undefined;
+      service.getNetworkTopologies().subscribe((topologies) => result = topologies);
+
+      const requests = http.match(url);
+      expect(requests.length).toBe(2);
+      const networksRequest = requests.find((request) => request.request.body.query.includes('virtualnetworks'));
+      const attachmentsRequest = requests.find((request) => request.request.body.query.includes('privateendpoints'));
+      expect(networksRequest).toBeDefined();
+      expect(attachmentsRequest).toBeDefined();
+      networksRequest!.flush({ data: [network], $skipToken: 'networks-page-2' });
+      attachmentsRequest!.flush({
+        data: [{
+          id: '/pe/storage',
+          name: 'storage-pe',
+          type: 'Microsoft.Network/privateEndpoints',
+          properties: { subnet: { id: subnetId.toUpperCase() } }
+        }],
+        $skipToken: 'attachments-page-2'
+      });
+      expect(result).toBeUndefined();
+
+      const secondPages = http.match(url);
+      const networkPage = secondPages.find((request) => request.request.body.options.$skipToken === 'networks-page-2');
+      const attachmentPage = secondPages.find(
+        (request) => request.request.body.options.$skipToken === 'attachments-page-2'
+      );
+      networkPage!.flush({ data: [] });
+      attachmentPage!.flush({
+        data: [{
+          id: '/nic/app',
+          name: 'app-nic',
+          type: 'Microsoft.Network/networkInterfaces',
+          properties: {
+            ipConfigurations: [
+              { properties: { subnet: { id: subnetId } } },
+              { properties: { subnet: { id: subnetId.toUpperCase() } } }
+            ],
+            virtualMachine: {
+              id: '/subscriptions/other/resourceGroups/apps/providers/Microsoft.Compute/virtualMachines/vm'
+            }
+          }
+        }, {
+          id: '/pe/other',
+          name: 'unmatched',
+          type: 'Microsoft.Network/privateEndpoints',
+          properties: { subnet: { id: '/different/subnet' } }
+        }]
+      });
+
+      const subnet = result?.[0].subnets[0];
+      expect(subnet?.natGateway?.name).toBe('nat');
+      expect(subnet?.delegations).toEqual(['Microsoft.Web/serverFarms']);
+      expect(subnet?.serviceEndpoints).toEqual(['Microsoft.Storage']);
+      expect(subnet?.privateEndpoints).toEqual([{ id: '/pe/storage', name: 'storage-pe' }]);
+      expect(subnet?.networkInterfaces.length).toBe(1);
+      expect(subnet?.networkInterfaces[0].virtualMachine?.name).toBe('vm');
+    });
+
+    it('rejects truncated data without a continuation token instead of showing an empty topology', () => {
+      const next = jasmine.createSpy('next');
+      const error = jasmine.createSpy('error');
+      service.getNetworkTopologies().subscribe({ next, error });
+
+      const requests = http.match(url);
+      requests[0].flush({ data: [network], resultTruncated: 'true' });
+      if (!requests[1].cancelled) {
+        requests[1].flush({ data: [] });
+      }
+
+      expect(next).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalled();
+    });
+
+    it('does not emit partial topology when an attachment page fails', () => {
+      const next = jasmine.createSpy('next');
+      const error = jasmine.createSpy('error');
+      service.getNetworkTopologies().subscribe({ next, error });
+
+      const requests = http.match(url);
+      const networksRequest = requests.find((request) => request.request.body.query.includes('virtualnetworks'));
+      const attachmentsRequest = requests.find((request) => request.request.body.query.includes('privateendpoints'));
+      networksRequest!.flush({ data: [network] });
+      attachmentsRequest!.flush({ data: [], $skipToken: 'next-page' });
+      http.expectOne(url).flush('Forbidden', { status: 403, statusText: 'Forbidden' });
+
+      expect(next).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalled();
+    });
+  });
 
   beforeEach(() => {
     TestBed.configureTestingModule({

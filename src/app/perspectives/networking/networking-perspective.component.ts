@@ -72,6 +72,7 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   public activeTab = 'categories';
   public filterQuery = '';
   public loadingDetails = false;
+  public detailsError: string | null = null;
   public panels: ResourcePanelConfig[] = [];
 
   private readonly destroy$ = new Subject<void>();
@@ -190,17 +191,21 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
     }
 
     this.loadingDetails = true;
+    this.detailsError = null;
     this.resourceGraph.getResourceDetails(resourceId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (details) => {
           if (details) {
             this.panelService.openPanel(details);
+          } else {
+            this.detailsError = 'Resource details are unavailable in the configured subscription or with your access.';
           }
           this.loadingDetails = false;
         },
         error: (err) => {
           console.error('Failed to fetch resource details:', err);
+          this.detailsError = 'Resource details could not be loaded. Check your access and try again.';
           this.loadingDetails = false;
         }
       });
@@ -320,7 +325,15 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
             topology.name,
             subnet.name,
             subnet.networkSecurityGroupName,
-            subnet.routeTableName
+            subnet.routeTableName,
+            subnet.natGateway?.name,
+            ...subnet.delegations,
+            ...subnet.serviceEndpoints,
+            ...subnet.privateEndpoints.map((endpoint) => endpoint.name),
+            ...subnet.networkInterfaces.flatMap((networkInterface) => [
+              networkInterface.name,
+              networkInterface.virtualMachine?.name
+            ])
           )
         )
       }))

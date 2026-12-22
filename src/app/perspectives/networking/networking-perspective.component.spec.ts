@@ -28,7 +28,16 @@ describe('NetworkingPerspectiveComponent', () => {
         networkSecurityGroupId: '/nsg/frontend',
         networkSecurityGroupName: 'frontend-nsg',
         routeTableId: null,
-        routeTableName: null
+        routeTableName: null,
+        natGateway: { id: '/nat/frontend', name: 'frontend-nat' },
+        delegations: ['Microsoft.Web/serverFarms'],
+        serviceEndpoints: ['Microsoft.Storage'],
+        privateEndpoints: [{ id: '/pe/storage', name: 'storage-pe' }],
+        networkInterfaces: [{
+          id: '/nic/app',
+          name: 'app-nic',
+          virtualMachine: { id: '/vm/web', name: 'web-vm' }
+        }]
       },
       {
         name: 'backend',
@@ -36,7 +45,12 @@ describe('NetworkingPerspectiveComponent', () => {
         networkSecurityGroupId: null,
         networkSecurityGroupName: null,
         routeTableId: null,
-        routeTableName: null
+        routeTableName: null,
+        natGateway: null,
+        delegations: [],
+        serviceEndpoints: [],
+        privateEndpoints: [],
+        networkInterfaces: []
       }
     ],
     peerings: []
@@ -148,6 +162,42 @@ describe('NetworkingPerspectiveComponent', () => {
     expect(graph.getResourceDetails).toHaveBeenCalledWith('/nsg/frontend');
     expect(panels.openPanel).toHaveBeenCalled();
     expect(component.loadingDetails).toBeFalse();
+  });
+
+  it('finds attached resources and settings without losing their subnet context', () => {
+    for (const query of ['storage-pe', 'frontend-nat', 'web-vm', 'Microsoft.Web/serverFarms']) {
+      component.onFilterChange(query);
+      expect(component.filteredTopologies.length).withContext(query).toBe(1);
+      expect(component.filteredTopologies[0].subnets.map((subnet) => subnet.name))
+        .withContext(query).toEqual(['frontend']);
+    }
+  });
+
+  it('shows subnet relationships and opens an attached resource', () => {
+    component.selectTab('topology');
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('frontend-nat');
+    expect(element.textContent).toContain('Microsoft.Web/serverFarms');
+    expect(element.textContent).toContain('Microsoft.Storage');
+    expect(element.textContent).toContain('Private endpoints (1)');
+    expect(element.textContent).toContain('Network interfaces (1)');
+    const endpointButton = Array.from(element.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'storage-pe');
+    expect(endpointButton).toBeDefined();
+    endpointButton?.click();
+    expect(graph.getResourceDetails).toHaveBeenCalledWith('/pe/storage');
+  });
+
+  it('reports an unavailable referenced resource', () => {
+    graph.getResourceDetails.and.returnValue(of(null));
+    component.openResourceDetails('/vm/external');
+    fixture.detectChanges();
+
+    expect(component.detailsError).toContain('unavailable');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent)
+      .toContain('unavailable');
   });
 
   it('maps subnets into selectable subnet resources', () => {

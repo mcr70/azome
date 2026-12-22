@@ -162,9 +162,39 @@
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 16px;
   margin: 8px 0 0;
+}
+
+.topology-scope {
+  color: #64748b;
+  font-size: 0.8125rem;
+}
+
+.subnet-settings,
+.attachment-group {
+  margin-top: 10px;
+  color: #475569;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.subnet-settings p {
+  margin: 4px 0;
+}
+
+.attachment-group summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.attachment-group ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding-left: 20px;
 }
 
 .control-btn {
