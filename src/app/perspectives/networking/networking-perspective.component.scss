@@ -174,27 +174,23 @@
 }
 
 .subnet-settings,
-.attachment-group {
+.subnet-overview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   margin-top: 10px;
   color: #475569;
   font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
 
-.subnet-settings p {
-  margin: 4px 0;
+.overview-button {
+  flex-basis: 100%;
 }
 
-.attachment-group summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.attachment-group ul {
-  display: grid;
-  gap: 6px;
-  margin: 8px 0 0;
-  padding-left: 20px;
+.control-btn:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 3px;
 }
 
 .control-btn {

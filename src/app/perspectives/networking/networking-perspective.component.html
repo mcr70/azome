@@ -168,56 +168,28 @@
                       @if (subnet.delegations.length > 0 || subnet.serviceEndpoints.length > 0) {
                         <div class="subnet-settings">
                           @if (subnet.delegations.length > 0) {
-                            <p><strong>Delegations:</strong> {{ subnet.delegations.join(', ') }}</p>
+                            <span>Delegations ({{ subnet.delegations.length }})</span>
                           }
                           @if (subnet.serviceEndpoints.length > 0) {
-                            <p><strong>Service endpoints:</strong> {{ subnet.serviceEndpoints.join(', ') }}</p>
+                            <span>Service endpoints ({{ subnet.serviceEndpoints.length }})</span>
                           }
                         </div>
                       }
-                      @if (subnet.privateEndpoints.length > 0) {
-                        <details class="attachment-group">
-                          <summary>Private endpoints ({{ subnet.privateEndpoints.length }})</summary>
-                          <ul>
-                            @for (endpoint of subnet.privateEndpoints; track endpoint.id) {
-                              <li>
-                                <button
-                                  type="button"
-                                  class="control-btn"
-                                  (click)="openResourceDetails(endpoint.id, $event)">
-                                  {{ endpoint.name }}
-                                </button>
-                              </li>
-                            }
-                          </ul>
-                        </details>
-                      }
-                      @if (subnet.networkInterfaces.length > 0) {
-                        <details class="attachment-group">
-                          <summary>Network interfaces ({{ subnet.networkInterfaces.length }})</summary>
-                          <ul>
-                            @for (networkInterface of subnet.networkInterfaces; track networkInterface.id) {
-                              <li>
-                                <button
-                                  type="button"
-                                  class="control-btn"
-                                  (click)="openResourceDetails(networkInterface.id, $event)">
-                                  {{ networkInterface.name }}
-                                </button>
-                                @if (networkInterface.virtualMachine; as virtualMachine) {
-                                  <span> · VM: </span>
-                                  <button
-                                    type="button"
-                                    class="control-btn"
-                                    (click)="openResourceDetails(virtualMachine.id, $event)">
-                                    {{ virtualMachine.name }}
-                                  </button>
-                                }
-                              </li>
-                            }
-                          </ul>
-                        </details>
-                      }
+                      <div class="subnet-overview-actions">
+                        @if (subnet.privateEndpoints.length > 0) {
+                          <span>Private endpoints ({{ subnet.privateEndpoints.length }})</span>
+                        }
+                        @if (subnet.networkInterfaces.length > 0) {
+                          <span>Network interfaces ({{ subnet.networkInterfaces.length }})</span>
+                        }
+                        <button
+                          type="button"
+                          class="control-btn overview-button"
+                          [attr.aria-label]="'Open subnet overview for ' + subnet.name"
+                          (click)="openSubnetOverview(topology, subnet, $event)">
+                          Open subnet overview
+                        </button>
+                      </div>
                     </ng-container>
                   </app-resource-card>
                 }
@@ -258,5 +230,27 @@
       (close)="closePanel($event)"
       (togglePin)="togglePanelPin($event)">
     </app-resource-detail-pane>
+  }
+
+  @if (selectedSubnet; as selected) {
+    <app-subnet-overview-dialog
+      [subnet]="selected.subnet"
+      [virtualNetworkName]="selected.virtualNetworkName"
+      [detailsOpen]="!!subnetResourcePanel"
+      [loadingDetails]="loadingDetails"
+      [detailsError]="subnetDetailsError"
+      (closeOverview)="closeSubnetOverview(true)"
+      (closeResourceDetails)="subnetResourcePanel && closePanel(subnetResourcePanel.id)"
+      (resourceSelected)="openResourceDetails($event, undefined, true)">
+      @if (subnetResourcePanel; as panel) {
+        <app-resource-detail-pane
+          [panel]="panel"
+          [pinned]="panel.pinned"
+          [overlay]="true"
+          (close)="closePanel($event)"
+          (togglePin)="togglePanelPin($event)">
+        </app-resource-detail-pane>
+      }
+    </app-subnet-overview-dialog>
   }
 </section>

@@ -1,4 +1,6 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewEncapsulation } from '@angular/core';
+import {
+  Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild, ViewEncapsulation
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { LucideCopy, LucideDynamicIcon } from '@lucide/angular';
@@ -22,6 +24,7 @@ import { ResourceOverviewConfigService } from '@services/azome/resource-overview
 export class ResourceDetailPaneComponent implements OnChanges {
   @Input({ required: true }) panel!: ResourcePanelConfig;
   @Input() pinned = false;
+  @Input() overlay = false;
   @Input() canDuplicate = true;
   @Output() close = new EventEmitter<string>();
   @Output() togglePin = new EventEmitter<string>();
@@ -31,6 +34,8 @@ export class ResourceDetailPaneComponent implements OnChanges {
   public view: 'overview' | 'tags' | 'json' = 'overview';
   public jsonCopied = false;
   private copyFeedbackTimeout?: ReturnType<typeof setTimeout>;
+
+  @ViewChild(DetailsPanelComponent) private detailsPanel?: DetailsPanelComponent;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['panel']) this.view = 'overview';
@@ -63,6 +68,11 @@ export class ResourceDetailPaneComponent implements OnChanges {
   public get variant(): 'default' | 'wide' | 'content' {
     const component = this.registry.getComponent(this.resource.type);
     return component?.preferredVariant || this.overviewConfigs.getConfig(this.resource.type)?.variant || 'default';
+  }
+
+  /** Moves keyboard focus into the resource details panel. */
+  public focusCloseButton(): void {
+    this.detailsPanel?.focusCloseButton();
   }
 
 

@@ -1,13 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import {
+  AzureResourceDetail,
   NetworkTopology,
   ResourceGraphService
 } from '@services/azure/resource-graph.service';
-import { ResourceDetailPanelService } from '@services/azome/resource-detail-panel.service';
+import { ResourceDetailPanelService, ResourcePanelConfig } from '@services/azome/resource-detail-panel.service';
 import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
 import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
+import { ResourceSelectionService } from '@services/azome/resource-selection.service';
 import { NetworkingPerspectiveComponent } from './networking-perspective.component';
 
 describe('NetworkingPerspectiveComponent', () => {
@@ -15,6 +19,7 @@ describe('NetworkingPerspectiveComponent', () => {
   let component: NetworkingPerspectiveComponent;
   let graph: jasmine.SpyObj<ResourceGraphService>;
   let panels: jasmine.SpyObj<ResourceDetailPanelService>;
+  let panelState: BehaviorSubject<ResourcePanelConfig[]>;
   const hubVnet: NetworkTopology = {
     id: '/subscriptions/test/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub',
     name: 'hub',
@@ -83,11 +88,24 @@ describe('NetworkingPerspectiveComponent', () => {
       name: 'frontend-nsg',
       type: 'Microsoft.Network/networkSecurityGroups'
     }));
+    panelState = new BehaviorSubject<ResourcePanelConfig[]>([]);
     panels = jasmine.createSpyObj<ResourceDetailPanelService>(
       'ResourceDetailPanelService',
       ['openPanel', 'closePanel', 'togglePin'],
-      { panels$: of([]) }
+      { panels$: panelState.asObservable() }
     );
+    panels.openPanel.and.callFake((resource) => {
+      panelState.next([{ id: 'resource-panel', resource, pinned: false, createdAt: 1 }]);
+      return 'resource-panel';
+    });
+    panels.closePanel.and.callFake((panelId) => {
+      panelState.next(panelState.value.filter((panel) => panel.id !== panelId));
+    });
+    panels.togglePin.and.callFake((panelId) => {
+      panelState.next(panelState.value.map((panel) =>
+        panel.id === panelId ? { ...panel, pinned: !panel.pinned } : panel
+      ));
+    });
     const configService = jasmine.createSpyObj<PerspectiveConfigService>(
       'PerspectiveConfigService', ['getPerspective']
     );
@@ -123,6 +141,8 @@ describe('NetworkingPerspectiveComponent', () => {
       imports: [NetworkingPerspectiveComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: ResourceGraphService, useValue: graph },
         { provide: ResourceDetailPanelService, useValue: panels },
         { provide: PerspectiveConfigService, useValue: configService },
@@ -173,21 +193,175 @@ describe('NetworkingPerspectiveComponent', () => {
     }
   });
 
-  it('shows subnet relationships and opens an attached resource', () => {
+  it('shows compact subnet counts and opens a searchable subnet overview', () => {
     component.selectTab('topology');
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain('frontend-nat');
-    expect(element.textContent).toContain('Microsoft.Web/serverFarms');
-    expect(element.textContent).toContain('Microsoft.Storage');
+    expect(element.textContent).not.toContain('storage-pe');
+    expect(element.textContent).not.toContain('app-nic');
     expect(element.textContent).toContain('Private endpoints (1)');
     expect(element.textContent).toContain('Network interfaces (1)');
-    const endpointButton = Array.from(element.querySelectorAll('button'))
-      .find((button) => button.textContent?.trim() === 'storage-pe');
-    expect(endpointButton).toBeDefined();
-    endpointButton?.click();
+    element.querySelector<HTMLButtonElement>('[aria-label="Open subnet overview for frontend"]')?.click();
+    fixture.detectChanges();
+
+    const dialog = element.querySelector<HTMLDialogElement>('dialog');
+    expect(dialog?.open).toBeTrue();
+    expect(dialog?.textContent).toContain('Microsoft.Web/serverFarms');
+    expect(dialog?.textContent).toContain('Microsoft.Storage');
+    expect(dialog?.textContent).toContain('storage-pe');
+    expect(dialog?.textContent).toContain('app-nic');
+    expect(dialog?.textContent).toContain('web-vm');
+
+    const input = dialog?.querySelector<HTMLInputElement>('input');
+    expect(input).toBeTruthy();
+    input!.value = 'web-vm';
+    input!.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(dialog?.textContent).toContain('app-nic');
+    expect(dialog?.textContent).not.toContain('storage-pe');
+  });
+
+  it('keeps the overview visible behind resource details and preserves its context', async () => {
+    component.selectTab('topology');
+    component.openSubnetOverview(hubVnet, hubVnet.subnets[0]);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const dialog = element.querySelector<HTMLDialogElement>('dialog')!;
+    const input = dialog.querySelector<HTMLInputElement>('input')!;
+    input.value = 'storage';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const content = dialog.querySelector<HTMLElement>('.dialog-content')!;
+    const endpointButton = Array.from(dialog.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'storage-pe')!;
+    content.style.maxHeight = '100px';
+    endpointButton.focus();
+    expect(content.scrollTop).toBeGreaterThan(0);
+    const scrollPosition = content.scrollTop;
+    endpointButton.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
     expect(graph.getResourceDetails).toHaveBeenCalledWith('/pe/storage');
+    expect(dialog.open).toBeTrue();
+    expect(dialog.querySelector('.dialog-layout')?.hasAttribute('inert')).toBeTrue();
+    const backdrop = dialog.querySelector('app-resource-detail-pane .backdrop');
+    const dialogBounds = dialog.getBoundingClientRect();
+    const panelElement = dialog.querySelector<HTMLElement>('app-resource-detail-pane .panel-container')!;
+    panelElement.style.animation = 'none';
+    expect(backdrop).not.toBeNull();
+    expect(document.elementFromPoint(10, 10)).toBe(backdrop);
+    expect(document.elementFromPoint(dialogBounds.left + 20, dialogBounds.top + 20)).toBe(backdrop);
+    const panelAtRight = document.elementFromPoint(window.innerWidth - 10, window.innerHeight / 2);
+    expect(panelElement.contains(panelAtRight)).toBeTrue();
+    expect(panels.openPanel).toHaveBeenCalled();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Close panel');
+
+    component.closePanel('resource-panel');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(dialog.open).toBeTrue();
+    expect(dialog.querySelector('.dialog-layout')?.hasAttribute('inert')).toBeFalse();
+    expect(dialog.querySelector('app-resource-detail-pane')).toBeNull();
+    expect(document.activeElement).toBe(endpointButton);
+    expect(input.value).toBe('storage');
+    expect(content.scrollTop).toBe(scrollPosition);
+    expect(dialog.textContent).toContain('storage-pe');
+    expect(dialog.textContent).not.toContain('app-nic');
+  });
+
+  it('keeps the overview open and reports resource detail failures inside it', () => {
+    spyOn(console, 'error');
+    graph.getResourceDetails.and.returnValue(throwError(() => new Error('denied')));
+    component.selectTab('topology');
+    component.openSubnetOverview(hubVnet, hubVnet.subnets[0]);
+    fixture.detectChanges();
+
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector<HTMLDialogElement>('dialog')!;
+    const endpointButton = Array.from(dialog.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'storage-pe');
+    endpointButton?.click();
+    fixture.detectChanges();
+
+    expect(dialog.open).toBeTrue();
+    expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('could not be loaded');
+    expect(panels.openPanel).not.toHaveBeenCalled();
+  });
+
+  it('pins the resource panel in the workspace while keeping the subnet overview open', () => {
+    component.selectTab('topology');
+    component.openSubnetOverview(hubVnet, hubVnet.subnets[0]);
+    fixture.detectChanges();
+
+    component.openResourceDetails('/pe/storage', undefined, true);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const dialog = element.querySelector<HTMLDialogElement>('dialog')!;
+    dialog.querySelector<HTMLButtonElement>('[aria-label="Pin panel"]')?.click();
+    fixture.detectChanges();
+
+    expect(dialog.open).toBeTrue();
+    expect(dialog.querySelector('app-resource-detail-pane')).toBeNull();
+    expect(panelState.value.length).toBe(1);
+    expect(panelState.value[0].pinned).toBeTrue();
+    expect(panels.closePanel).not.toHaveBeenCalled();
+  });
+
+  it('closes resource details before the subnet overview when Escape is pressed', () => {
+    component.selectTab('topology');
+    component.openSubnetOverview(hubVnet, hubVnet.subnets[0]);
+    component.openResourceDetails('/pe/storage', undefined, true);
+    fixture.detectChanges();
+
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector<HTMLDialogElement>('dialog')!;
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    fixture.detectChanges();
+    expect(dialog.open).toBeTrue();
+    expect(panels.closePanel).toHaveBeenCalledWith('resource-panel');
+    expect(dialog.querySelector('app-resource-detail-pane')).toBeNull();
+
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    fixture.detectChanges();
+    expect(component.selectedSubnet).toBeNull();
+  });
+
+  it('cancels a pending resource lookup when the overview is closed', () => {
+    const details = new Subject<AzureResourceDetail | null>();
+    graph.getResourceDetails.and.returnValue(details);
+    component.selectTab('topology');
+    component.openSubnetOverview(hubVnet, hubVnet.subnets[0]);
+    component.openResourceDetails('/pe/storage', undefined, true);
+    component.closeSubnetOverview();
+
+    details.next({ id: '/pe/storage', name: 'storage', type: 'Microsoft.Network/privateEndpoints' });
+
+    expect(component.loadingDetails).toBeFalse();
+    expect(panels.openPanel).not.toHaveBeenCalled();
+  });
+
+  it('closes the overview on cancel without selecting the subnet', async () => {
+    component.selectTab('topology');
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const overviewButton = element.querySelector<HTMLButtonElement>('[aria-label="Open subnet overview for frontend"]')!;
+    overviewButton.focus();
+    overviewButton.click();
+    fixture.detectChanges();
+
+    const dialog = element.querySelector<HTMLDialogElement>('dialog')!;
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.selectedSubnet).toBeNull();
+    expect(element.querySelector('dialog')).toBeNull();
+    expect(TestBed.inject(ResourceSelectionService).selectedResources).toEqual([]);
+    expect(document.activeElement).toBe(overviewButton);
   });
 
   it('reports an unavailable referenced resource', () => {

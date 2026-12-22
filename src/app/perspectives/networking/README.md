@@ -20,10 +20,9 @@ Public IP addresses belong with the resources referencing them, not directly to 
 
 The current VNet → subnet view includes peerings, subnet address prefixes, NSG and route
 table associations, delegations, service endpoints, NAT gateways, private endpoints, and
-network interfaces with VM references when available. Private endpoints and network
-interfaces currently expand inline; this becomes unwieldy in larger subnets.
+network interfaces with VM references when available.
 
-## Next: compact topology and subnet overview
+## Compact topology and subnet overview
 
 Keep the VNet → subnet layout, but make subnet cards concise and consistent in size:
 
@@ -37,12 +36,10 @@ Keep the VNet → subnet layout, but make subnet cards concise and consistent in
 - Keep the existing resource detail panel for individual resources. The subnet overview
   describes relationships; resource details describe a selected resource.
 
-Prefer opening an individual resource's details over the subnet overview, keeping the
-overview available underneath, if this works cleanly with the existing panel implementation.
-Do not introduce a complex nested-dialog solution solely to achieve this. If it does not
-fit naturally, temporarily hide or close the subnet overview while resource details are
-open and provide a straightforward return to the same subnet, preserving its search and
-scroll position where practical. Existing pinned-panel behavior must remain usable.
+Individual resource details use the existing resource panel, displayed over the dimmed
+subnet dialog. The overview remains open with its search and scroll position intact. Closing
+the resource panel returns to the overview; pinning it moves the panel into the workspace
+while keeping the overview open.
 
 Dialogs and panels must work with a keyboard: users need a visible indication of the
 current control, a way to close the active view, and a predictable return to the control
@@ -51,7 +48,7 @@ visible indicator needed for keyboard navigation.
 
 ### Private endpoints and network interfaces
 
-Use explicit resource ID references to associate a private endpoint with its network
+As a future improvement, use explicit resource ID references to associate a private endpoint with its network
 interface or interfaces; do not infer relationships from names. Display associated NICs
 within the private endpoint entry instead of repeating them as independent items by default.
 Keep each NIC accessible as an individual resource, and show other or unmatched NICs
@@ -61,7 +58,7 @@ Where the data is available, show useful context such as private IP addresses, p
 endpoint targets, and VM references. Handle multiple IPs, missing relationships, and
 unavailable details without guessing or hiding unmatched resources.
 
-Filtering must find attached resources and retain their VNet and subnet context. Selecting
+Topology filtering must find attached resources and retain their VNet and subnet context. Selecting
 an attached resource should open the existing resource detail panel. Only show populated
 groups; preserve the distinction between an absent association and data that could not be
 loaded. Failed requests must be visible rather than presented as empty results. A resource
@@ -102,8 +99,8 @@ Graph does not supply.
 
 ## Later phases
 
-1. Implement the compact topology and subnet overview, then correlate private endpoints
-   and network interfaces using explicit references.
+1. Correlate private endpoints and network interfaces using explicit references and show
+   useful associated IP and target information where available.
 2. Add load balancer frontend and backend relationships, followed by other supported
    firewalls, gateways, Bastion, and connectivity resources.
 3. Add a DNS view for zones and VNet links, followed by private endpoint zone-group

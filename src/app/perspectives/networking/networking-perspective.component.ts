@@ -1,9 +1,10 @@
 // src/app/perspectives/networking/networking-perspective.component.ts
 
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { afterNextRender, Component, Injector, OnDestroy, OnInit, QueryList, ViewChildren } from '@angular/core';
 import { Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import {
+  NetworkSubnet,
   NetworkTopology,
   ResourceGraphService
 } from '@services/azure/resource-graph.service';
@@ -32,6 +33,7 @@ import {
 import { AzureResource } from '@services/azure/resource-graph.service';
 import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
 import { DeclarativeResourceViewComponent } from '../declarative-resource-view.component';
+import { SubnetOverviewDialogComponent } from './subnet-overview-dialog.component';
 
 type NetworkingResource = AzureResource & { category?: string };
 
@@ -55,7 +57,8 @@ type NetworkingResource = AzureResource & { category?: string };
     ResourceSelectionBarComponent,
     ResourceNsgActionComponent,
     ResourceRouteTableActionComponent,
-    DeclarativeResourceViewComponent
+    DeclarativeResourceViewComponent,
+    SubnetOverviewDialogComponent
   ],
   templateUrl: './networking-perspective.component.html',
   styleUrls: ['../perspective-shared.scss', './networking-perspective.component.scss']
@@ -73,15 +76,24 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   public filterQuery = '';
   public loadingDetails = false;
   public detailsError: string | null = null;
+  public subnetDetailsError: string | null = null;
+  public selectedSubnet: { subnet: NetworkSubnet; virtualNetworkName: string } | null = null;
   public panels: ResourcePanelConfig[] = [];
 
   private readonly destroy$ = new Subject<void>();
   private resourceRequest?: Subscription;
+  private resourceDetailsRequest?: Subscription;
+  private pendingSubnetDetails = false;
+  private subnetDetailPanelId: string | null = null;
+  private subnetOverviewOpener: HTMLElement | null = null;
+
+  @ViewChildren(ResourceDetailPaneComponent) private detailPanes?: QueryList<ResourceDetailPaneComponent>;
 
   constructor(
     private readonly resourceGraph: ResourceGraphService,
     private readonly panelService: ResourceDetailPanelService,
-    private readonly configService: PerspectiveConfigService
+    private readonly configService: PerspectiveConfigService,
+    private readonly injector: Injector
   ) {}
 
   /** 
@@ -98,7 +110,12 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
     this.loadTopologies();
     this.panelService.panels$
       .pipe(takeUntil(this.destroy$))
-      .subscribe((panels) => this.panels = panels);
+      .subscribe((panels) => {
+        this.panels = panels;
+        if (this.subnetDetailPanelId && !panels.some((panel) => panel.id === this.subnetDetailPanelId)) {
+          this.subnetDetailPanelId = null;
+        }
+      });
   }
 
   public get activeConfig(): PerspectiveTabConfig | undefined {
@@ -109,6 +126,7 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
     if (id === this.activeTab) {
       return;
     }
+    this.closeSubnetOverview();
     this.activeTab = id;
     if (id === 'categories') {
       this.loadResources();
@@ -140,6 +158,7 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   }
 
   public refresh(): void {
+    this.closeSubnetOverview();
     this.loadResources();
     this.loadTopologies();
   }
@@ -149,18 +168,25 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
    */
   public ngOnDestroy(): void {
     this.resourceRequest?.unsubscribe();
+    this.resourceDetailsRequest?.unsubscribe();
     this.destroy$.next();
     this.destroy$.complete();
   }
 
   /** Panels pinned into the side-by-side slots. */
   public get pinnedPanels(): ResourcePanelConfig[] {
-    return selectPinnedPanels(this.panels);
+    return selectPinnedPanels(this.panels).filter((panel) => panel.id !== this.subnetDetailPanelId);
   }
 
   /** The floating resource details panel, if one is open. */
   public get floatingPanel(): ResourcePanelConfig | null {
-    return selectFloatingPanel(this.panels);
+    const panel = selectFloatingPanel(this.panels);
+    return panel?.id === this.subnetDetailPanelId ? null : panel;
+  }
+
+  /** The resource details panel currently displayed over the subnet overview. */
+  public get subnetResourcePanel(): ResourcePanelConfig | null {
+    return this.panels.find((panel) => panel.id === this.subnetDetailPanelId) ?? null;
   }
 
   /**
@@ -179,8 +205,13 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
    * 
    * @param resourceId ARM resource ID; ignored when empty (unassigned NSG/route table).
    * @param event Optional click event; prevented to keep the card selection.
+   * @param fromSubnetOverview Whether the request originated in the subnet overview.
    */
-  public openResourceDetails(resourceId: string | null | undefined, event?: Event): void {
+  public openResourceDetails(
+    resourceId: string | null | undefined,
+    event?: Event,
+    fromSubnetOverview = false
+  ): void {
     if (event) {
       event.preventDefault();
       event.stopPropagation();
@@ -190,25 +221,92 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const overview = fromSubnetOverview ? this.selectedSubnet : null;
+    this.resourceDetailsRequest?.unsubscribe();
+    this.pendingSubnetDetails = !!overview;
     this.loadingDetails = true;
     this.detailsError = null;
-    this.resourceGraph.getResourceDetails(resourceId)
+    this.subnetDetailsError = null;
+    this.resourceDetailsRequest = this.resourceGraph.getResourceDetails(resourceId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (details) => {
+          this.pendingSubnetDetails = false;
+          if (overview && this.selectedSubnet !== overview) {
+            this.loadingDetails = false;
+            return;
+          }
           if (details) {
-            this.panelService.openPanel(details);
+            const panelId = this.panelService.openPanel(details);
+            if (overview) {
+              this.subnetDetailPanelId = panelId;
+              afterNextRender(() => {
+                if (this.subnetDetailPanelId === panelId) {
+                  this.detailPanes?.find((panel) => panel.panel.id === panelId)?.focusCloseButton();
+                }
+              }, { injector: this.injector });
+            }
           } else {
-            this.detailsError = 'Resource details are unavailable in the configured subscription or with your access.';
+            const message = 'Resource details are unavailable in the configured subscription or with your access.';
+            if (overview) {
+              this.subnetDetailsError = message;
+            } else {
+              this.detailsError = message;
+            }
           }
           this.loadingDetails = false;
         },
         error: (err) => {
+          this.pendingSubnetDetails = false;
           console.error('Failed to fetch resource details:', err);
-          this.detailsError = 'Resource details could not be loaded. Check your access and try again.';
+          const message = 'Resource details could not be loaded. Check your access and try again.';
+          if (overview && this.selectedSubnet === overview) {
+            this.subnetDetailsError = message;
+          } else if (!overview) {
+            this.detailsError = message;
+          }
           this.loadingDetails = false;
         }
       });
+  }
+
+  /**
+   * Opens the overview for a subnet without changing its resource selection.
+   *
+   * @param topology Virtual network containing the subnet.
+   * @param subnet Subnet to inspect.
+   * @param event Click event from the overview action, used to restore focus on close.
+   */
+  public openSubnetOverview(topology: NetworkTopology, subnet: NetworkSubnet, event?: Event): void {
+    this.selectedSubnet = { subnet, virtualNetworkName: topology.name };
+    this.subnetOverviewOpener = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    this.subnetDetailsError = null;
+    this.subnetDetailPanelId = null;
+  }
+
+  /**
+   * Closes the subnet overview and discards its temporary return context.
+   *
+   * @param restoreFocus Whether to return keyboard focus to the overview action.
+   */
+  public closeSubnetOverview(restoreFocus = false): void {
+    const opener = this.subnetOverviewOpener;
+    if (this.pendingSubnetDetails) {
+      this.resourceDetailsRequest?.unsubscribe();
+      this.pendingSubnetDetails = false;
+      this.loadingDetails = false;
+    }
+    this.selectedSubnet = null;
+    this.subnetDetailPanelId = null;
+    this.subnetDetailsError = null;
+    this.subnetOverviewOpener = null;
+    if (restoreFocus && opener) {
+      afterNextRender(() => {
+        if (!this.selectedSubnet && opener.isConnected) {
+          opener.focus();
+        }
+      }, { injector: this.injector });
+    }
   }
 
   /** Opens a resource details pane for an action emitted by the declarative list. */
@@ -281,6 +379,9 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
    */
   public togglePanelPin(panelId: string): void {
     this.panelService.togglePin(panelId);
+    if (this.subnetDetailPanelId === panelId) {
+      this.subnetDetailPanelId = null;
+    }
   }
 
   /** Loads the virtual network topologies of the configured subscription. */
