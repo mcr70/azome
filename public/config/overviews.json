@@ -53,12 +53,12 @@
               {
                 "label": "Subnet ID",
                 "path": "properties.subnet.id",
-                "type": "copyable"
+                "type": "resource-id"
               },
               {
                 "label": "Public IP ID",
                 "path": "properties.publicIPAddress.id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -229,7 +229,7 @@
           { "label": "SKU", "path": "sku.name", "fallbackPath": "sku.size", "type": "badge" },
           { "label": "SKU tier", "path": "sku.tier", "type": "text" },
           { "label": "SKU capacity", "path": "sku.capacity", "type": "number" },
-          { "label": "App Service plan", "path": "properties.serverFarmId", "type": "copyable" },
+          { "label": "App Service plan", "path": "properties.serverFarmId", "type": "resource-id" },
           { "label": "Always On", "path": "properties.siteConfig.alwaysOn", "type": "boolean" }
         ]
       },
@@ -323,7 +323,7 @@
         "fields": [
           { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "badgeMap": { "Succeeded": "success", "Failed": "danger" } },
           { "label": "BGP route propagation", "path": "properties.disableBgpRoutePropagation", "type": "boolean", "trueLabel": "Disabled", "falseLabel": "Enabled" },
-          { "label": "Associated subnets", "path": "properties.subnets", "type": "table", "columns": [{ "label": "Subnet resource ID", "path": "id", "type": "copyable" }] }
+          { "label": "Associated subnets", "path": "properties.subnets", "type": "table", "columns": [{ "label": "Subnet resource ID", "path": "id", "type": "resource-id" }] }
         ]
       },
       {
@@ -423,8 +423,8 @@
         "fields": [
           { "label": "Email", "path": "properties.emailReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Email", "path": "emailAddress", "type": "copyable" }, { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }] },
           { "label": "Webhooks", "path": "properties.webhookReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "URI", "path": "serviceUri", "type": "link", "prefix": "" }, { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }] },
-          { "label": "Azure Functions", "path": "properties.azureFunctionReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Function", "path": "functionAppResourceId" }, { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }] },
-          { "label": "Logic Apps", "path": "properties.logicAppReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Resource ID", "path": "resourceId" }, { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }] },
+          { "label": "Azure Functions", "path": "properties.azureFunctionReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Function", "path": "functionAppResourceId", "type": "resource-id" }, { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }] },
+          { "label": "Logic Apps", "path": "properties.logicAppReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Resource ID", "path": "resourceId", "type": "resource-id" }, { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }] },
           { "label": "Event Hubs", "path": "properties.eventHubReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Event Hub", "path": "eventHubName" }, { "label": "Common schema", "path": "useCommonAlertSchema", "type": "boolean" }] },
           { "label": "SMS", "path": "properties.smsReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Country code", "path": "countryCode" }, { "label": "Phone number", "path": "phoneNumber", "type": "copyable" }] },
           { "label": "Voice", "path": "properties.voiceReceivers", "type": "table", "columns": [{ "label": "Name", "path": "name" }, { "label": "Country code", "path": "countryCode" }, { "label": "Phone number", "path": "phoneNumber", "type": "copyable" }] },
@@ -547,7 +547,8 @@
               },
               {
                 "label": "Resource Id",
-                "path": "resourceId"
+                "path": "resourceId",
+                "type": "resource-id"
               }
             ]
           },
@@ -813,7 +814,7 @@
           {
             "label": "Log Analytics workspace",
             "path": "properties.WorkspaceResourceId",
-            "type": "copyable"
+            "type": "resource-id"
           }
         ]
       },
@@ -1121,7 +1122,7 @@
           {
             "label": "Associated to",
             "path": "properties.ipConfiguration.id",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Resource GUID",
@@ -1381,7 +1382,7 @@
           {
             "label": "Network security group",
             "path": "properties.networkSecurityGroup.id",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Custom DNS servers",
@@ -1421,12 +1422,12 @@
               {
                 "label": "Subnet ID",
                 "path": "properties.subnet.id",
-                "type": "copyable"
+                "type": "resource-id"
               },
               {
                 "label": "Public IP ID",
                 "path": "properties.publicIPAddress.id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -1748,7 +1749,7 @@
           {
             "label": "Log Analytics workspace",
             "path": "properties.workspaceResourceId",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Created",
@@ -1853,7 +1854,7 @@
           {
             "label": "Source VM",
             "path": "properties.source.id",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Collection ID",
@@ -1923,7 +1924,7 @@
           {
             "label": "Key Vault ID",
             "path": "properties.keyVaultId",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Key Vault secret name",
@@ -2806,7 +2807,7 @@
           {
             "label": "Host machine",
             "path": "properties.containerResourceId",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Last inventory upload",
@@ -3072,7 +3073,7 @@
               {
                 "label": "Subnet ID",
                 "path": "id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -3170,7 +3171,7 @@
           {
             "label": "Virtual network",
             "path": "properties.virtualNetwork.id",
-            "type": "copyable"
+            "type": "resource-id"
           }
         ]
       }
@@ -3291,7 +3292,7 @@
               {
                 "label": "Public IP ID",
                 "path": "id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -3308,7 +3309,7 @@
               {
                 "label": "Subnet ID",
                 "path": "id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -3346,7 +3347,7 @@
           {
             "label": "Subnet",
             "path": "properties.subnet.id",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Resource GUID",
@@ -3387,7 +3388,7 @@
               {
                 "label": "Target resource ID",
                 "path": "properties.privateLinkServiceId",
-                "type": "copyable"
+                "type": "resource-id"
               },
               {
                 "label": "Description",
@@ -3409,7 +3410,7 @@
               {
                 "label": "Network interface ID",
                 "path": "id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -3783,7 +3784,7 @@
           {
             "label": "Firewall policy",
             "path": "properties.firewallPolicy.id",
-            "type": "copyable"
+            "type": "resource-id"
           }
         ]
       },
@@ -3813,12 +3814,12 @@
               {
                 "label": "Subnet ID",
                 "path": "properties.subnet.id",
-                "type": "copyable"
+                "type": "resource-id"
               },
               {
                 "label": "Public IP ID",
                 "path": "properties.publicIPAddress.id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -3840,12 +3841,12 @@
           {
             "label": "Management subnet",
             "path": "properties.managementIpConfiguration.properties.subnet.id",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Management public IP",
             "path": "properties.managementIpConfiguration.properties.publicIPAddress.id",
-            "type": "copyable"
+            "type": "resource-id"
           }
         ]
       }
@@ -3917,7 +3918,7 @@
               {
                 "label": "Rule collection group ID",
                 "path": "id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -3934,7 +3935,7 @@
               {
                 "label": "Firewall ID",
                 "path": "id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -4062,7 +4063,7 @@
           {
             "label": "OS disk ID",
             "path": "properties.storageProfile.osDisk.managedDisk.id",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Boot diagnostics",
@@ -4102,7 +4103,7 @@
               {
                 "label": "Managed disk ID",
                 "path": "managedDisk.id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -4124,7 +4125,7 @@
               {
                 "label": "NIC ID",
                 "path": "id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -4161,7 +4162,7 @@
           {
             "label": "Virtual network",
             "path": "properties.virtualNetwork.id",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Resource GUID",
@@ -4218,7 +4219,7 @@
               {
                 "label": "Subnet ID",
                 "path": "subnet.id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -4252,12 +4253,12 @@
           {
             "label": "Source resource",
             "path": "properties.source",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Metric resource ID",
             "path": "properties.metricResourceId",
-            "type": "copyable"
+            "type": "resource-id"
           }
         ]
       }
@@ -4610,7 +4611,7 @@
           {
             "label": "Managed identity ID",
             "path": "properties.securitySettings.encryptionSettings.kekIdentity.identityId",
-            "type": "copyable"
+            "type": "resource-id"
           }
         ]
       }
@@ -4797,7 +4798,7 @@
               {
                 "label": "Private endpoint ID",
                 "path": "properties.privateEndpoint.id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -4858,12 +4859,12 @@
           {
             "label": "Managed resource group",
             "path": "properties.managedResourceGroupId",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Access connector ID",
             "path": "properties.accessConnector.id",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Created",
@@ -4906,7 +4907,7 @@
           {
             "label": "Custom virtual network",
             "path": "properties.parameters.customVirtualNetworkId.value",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Private subnet",
@@ -4942,7 +4943,7 @@
               {
                 "label": "Private endpoint ID",
                 "path": "properties.privateEndpoint.id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -5064,7 +5065,7 @@
               {
                 "label": "Subnet ID",
                 "path": "id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -5180,7 +5181,7 @@
           {
             "label": "Image reference ID",
             "path": "properties.virtualMachineProfile.storageProfile.imageReference.id",
-            "type": "copyable"
+            "type": "resource-id"
           },
           {
             "label": "Image publisher",
@@ -5225,12 +5226,12 @@
               {
                 "label": "Primary subnet ID",
                 "path": "properties.ipConfigurations.0.properties.subnet.id",
-                "type": "copyable"
+                "type": "resource-id"
               },
               {
                 "label": "NSG ID",
                 "path": "properties.networkSecurityGroup.id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           },
@@ -5342,12 +5343,12 @@
               {
                 "label": "Subnet ID",
                 "path": "properties.subnet.id",
-                "type": "copyable"
+                "type": "resource-id"
               },
               {
                 "label": "Public IP ID",
                 "path": "properties.publicIPAddress.id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -5458,7 +5459,7 @@
               {
                 "label": "Pool ID",
                 "path": "id",
-                "type": "copyable"
+                "type": "resource-id"
               }
             ]
           }
@@ -5757,7 +5758,7 @@
             "type": "table",
             "columns": [
               { "label": "Name", "path": "name" },
-              { "label": "Workspace resource ID", "path": "workspaceResourceId", "type": "copyable" },
+              { "label": "Workspace resource ID", "path": "workspaceResourceId", "type": "resource-id" },
               { "label": "Workspace ID", "path": "workspaceId", "type": "copyable" }
             ]
           }
