@@ -11,6 +11,7 @@ import {
 } from '@app/models/overview-config.model';
 import { ResourceOverviewConfigService } from '@services/azome/resource-overview-config.service';
 import { ExtractedFieldCandidate, extractResourcePaths } from './extract-resource-paths';
+import { resolveOverviewPath } from './resolve-overview-path';
 
 @Component({
   selector: 'app-overview-builder',
@@ -119,7 +120,14 @@ export class OverviewBuilderComponent {
   }
   addColumn(field: OverviewField): void { field.columns = [...(field.columns ?? []), { label: 'Column', path: '' }]; }
   removeColumn(field: OverviewField, index: number): void { field.columns?.splice(index, 1); }
-  addBadgeMap(field: OverviewField): void { field.badgeMap = { ...(field.badgeMap ?? {}), 'New value': 'neutral' }; }
+  /**
+   * Adds a badge value with the default outlined style.
+   *
+   * @param field Field whose badge mapping is being edited.
+   */
+  addBadgeMap(field: OverviewField): void {
+    field.badgeMap = { ...(field.badgeMap ?? {}), 'New value': '' };
+  }
   renameBadge(field: OverviewField, oldKey: string, newKey: string): void {
     field.badgeMap = Object.fromEntries(
       Object.entries(field.badgeMap ?? {}).map(([key, value]) => [
@@ -139,9 +147,34 @@ export class OverviewBuilderComponent {
     return isBadgeStyle(style);
   }
 
-  /** Returns the supported style used to display a badge preview. */
+  /**
+   * Selects the style used to display a badge preview.
+   *
+   * @param style Configured badge style, if present.
+   * @returns The outlined default, a supported style, or neutral for an unknown style.
+   */
   badgePreviewStyle(style: string | null | undefined): string {
+    if (!style) {
+      return 'default';
+    }
+
     return isBadgeStyle(style) ? style : 'neutral';
+  }
+
+  /**
+   * Finds a current resource value without a badge mapping.
+   *
+   * @param field Badge field to check against the current resource.
+   * @returns The unmapped value, or null when no warning is needed.
+   */
+  unmappedBadgeValue(field: OverviewField): string | null {
+    const value = resolveOverviewPath(this.resource, field);
+    if (value === null || value === undefined || value === '') {
+      return null;
+    }
+
+    const key = String(value);
+    return Object.hasOwn(field.badgeMap ?? {}, key) ? null : key;
   }
   save(): void { this.configs.saveOverride(this.resource.type, this.config); this.refreshOverrideTypes(); this.saved.emit(this.config); }
   resetToDefault(): void { this.configs.removeOverride(this.resource.type); this.refreshOverrideTypes(); this.reset.emit(this.configs.getConfig(this.resource.type)); }

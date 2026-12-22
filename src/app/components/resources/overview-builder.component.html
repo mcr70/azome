@@ -115,6 +115,11 @@
               @if (field.type === 'badge') {
                 <div class="sub-editor">
                   <div class="sub-heading"><strong>Badge values</strong><button type="button" class="quiet" (click)="addBadgeMap(field)">+ Add value</button></div>
+                  @if (unmappedBadgeValue(field); as currentValue) {
+                    <p class="badge-mapping-notice" aria-live="polite">
+                      Current resource value <strong>{{ currentValue }}</strong> has no badge mapping.
+                    </p>
+                  }
                   @for (entry of (field.badgeMap | keyvalue : null); track $index) {
                     <div class="field-grid badge-row">
                       <label>
@@ -128,7 +133,7 @@
                           [ngClass]="badgePreviewStyle(entry.value)"
                           [(ngModel)]="field.badgeMap![entry.key]"
                         >
-                          <option value="">Default (neutral)</option>
+                          <option value="">Default (outline)</option>
                           @for (style of badgeStyles; track style) {
                             <option [value]="style">{{ style }}</option>
                           }

@@ -88,7 +88,17 @@ export class GenericOverviewComponent implements ResourceDetailItem {
     return this.validBadgeStyle(field.badgeMap?.[String(this.value(field))]);
   }
 
+  /**
+   * Selects the display style for a configured or unmapped badge value.
+   *
+   * @param style Configured badge style, if present.
+   * @returns The outlined default, a supported style, or neutral for an unknown style.
+   */
   private validBadgeStyle(style: string | undefined): string {
+    if (!style) {
+      return 'default';
+    }
+
     return isBadgeStyle(style) ? style : 'neutral';
   }
   json(value: unknown): string { return JSON.stringify(value, null, 2); }
