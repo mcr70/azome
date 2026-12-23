@@ -107,7 +107,8 @@ describe('ResourceGraphService', () => {
       expect(subnet?.privateEndpoints).toEqual([{
         id: '/pe/storage',
         name: 'storage-pe',
-        resourceGroup: 'private'
+        resourceGroup: 'private',
+        networkInterfaces: []
       }]);
       expect(subnet?.networkInterfaces.length).toBe(1);
       expect(subnet?.networkInterfaces[0].virtualMachine?.name).toBe('vm');
@@ -173,6 +174,230 @@ describe('ResourceGraphService', () => {
       const subnets = service.buildNetworkTopologies(resources)[0].subnets;
       expect(subnets.map((subnet) => subnet.networkInterfaces[0]?.id))
         .toEqual(['/nic/multiple', '/nic/multiple']);
+    });
+
+    it('nests explicitly linked NICs under their PE and preserves unresolved or conflicting references', () => {
+      const missingNicId = '/subscriptions/test/resourceGroups/nics/providers/Microsoft.Network/networkInterfaces/missing';
+      const endpoint: NetworkingInventoryResource = {
+        id: '/pe/storage',
+        name: 'storage-pe',
+        type: 'Microsoft.Network/privateEndpoints',
+        resourceGroup: 'private',
+        location: 'westeurope',
+        category: 'Private endpoints',
+        topologyRole: 'privateEndpoint',
+        properties: {
+          subnet: { id: subnetId },
+          networkInterfaces: [{ id: '/NIC/ONE' }, { id: missingNicId }, { id: '/nic/conflict' }]
+        }
+      };
+      const createNic = (id: string, privateEndpointId?: string): NetworkingInventoryResource => ({
+        id,
+        name: id.split('/').pop()!,
+        type: 'Microsoft.Network/networkInterfaces',
+        resourceGroup: 'nics',
+        location: 'westeurope',
+        category: '',
+        topologyRole: 'networkInterface',
+        properties: {
+          privateEndpoint: privateEndpointId ? { id: privateEndpointId } : undefined,
+          virtualMachine: { id: '/vm/web' },
+          ipConfigurations: [
+            { properties: { subnet: { id: subnetId }, privateIPAddress: '10.0.1.4' } },
+            { properties: { subnet: { id: subnetId.toUpperCase() }, privateIPAddress: '10.0.1.5' } }
+          ]
+        }
+      });
+      const [topology] = service.buildNetworkTopologies([
+        network,
+        endpoint,
+        createNic('/nic/one'),
+        createNic('/nic/two', '/PE/STORAGE'),
+        createNic('/nic/conflict', '/pe/other'),
+        createNic('/nic/standalone')
+      ]);
+      const subnet = topology.subnets[0];
+      const nested = subnet.privateEndpoints[0].networkInterfaces;
+
+      expect(nested.map((nic) => nic.id)).toEqual(['/nic/one', missingNicId, '/nic/two']);
+      expect(nested[0].privateIpAddresses).toEqual(['10.0.1.4', '10.0.1.5']);
+      expect(nested[0].virtualMachine?.name).toBe('web');
+      expect(nested[1].unavailable).toBeTrue();
+      expect(nested[1].resourceGroup).toBe('nics');
+      expect(subnet.networkInterfaces.map((nic) => nic.id)).toEqual(['/nic/conflict', '/nic/standalone']);
+    });
+
+    it('keeps linked NICs in other subnets and includes referenced NICs without subnet configurations', () => {
+      const secondSubnetId = `${vnetId}/subnets/other`;
+      const resources: NetworkingInventoryResource[] = [{
+        ...network,
+        properties: {
+          subnets: [
+            ...network.properties.subnets,
+            { id: secondSubnetId, name: 'other', properties: {} }
+          ]
+        }
+      }, {
+        id: '/pe/storage',
+        name: 'storage-pe',
+        type: 'Microsoft.Network/privateEndpoints',
+        resourceGroup: 'private',
+        location: 'westeurope',
+        category: 'Private endpoints',
+        topologyRole: 'privateEndpoint',
+        properties: {
+          subnet: { id: subnetId },
+          networkInterfaces: [{ id: '/nic/multiple' }, { id: '/nic/no-subnet' }]
+        }
+      }, {
+        id: '/nic/multiple',
+        name: 'multiple',
+        type: 'Microsoft.Network/networkInterfaces',
+        resourceGroup: 'nics',
+        location: 'westeurope',
+        category: '',
+        topologyRole: 'networkInterface',
+        properties: {
+          ipConfigurations: [
+            { properties: { subnet: { id: subnetId }, privateIPAddress: '10.0.1.4' } },
+            { properties: { subnet: { id: secondSubnetId }, privateIPAddress: '10.0.2.4' } }
+          ]
+        }
+      }, {
+        id: '/nic/no-subnet',
+        name: 'no-subnet',
+        type: 'Microsoft.Network/networkInterfaces',
+        resourceGroup: 'nics',
+        location: 'westeurope',
+        category: '',
+        topologyRole: 'networkInterface',
+        properties: {
+          ipConfigurations: [{ properties: { privateIPAddress: '10.0.1.5' } }]
+        }
+      }];
+
+      const [first, second] = service.buildNetworkTopologies(resources)[0].subnets;
+      const nested = first.privateEndpoints[0].networkInterfaces;
+
+      expect(nested.map((nic) => nic.id)).toEqual(['/nic/multiple', '/nic/no-subnet']);
+      expect(nested.map((nic) => nic.privateIpAddresses)).toEqual([['10.0.1.4'], ['10.0.1.5']]);
+      expect(first.networkInterfaces).toEqual([]);
+      expect(second.networkInterfaces[0].id).toBe('/nic/multiple');
+      expect(second.networkInterfaces[0].privateIpAddresses).toEqual(['10.0.2.4']);
+    });
+
+    it('places frontends and gateways by subnet and backend-only load balancers by VNet', () => {
+      const secondSubnetId = `${vnetId}/subnets/other`;
+      const nicId = '/nic/backend';
+      const poolId = '/lb/public/backendAddressPools/backend';
+      const resources: NetworkingInventoryResource[] = [{
+        ...network,
+        properties: {
+          subnets: [
+            ...network.properties.subnets,
+            { id: secondSubnetId, name: 'other', properties: {} }
+          ]
+        }
+      }, {
+        id: nicId,
+        name: 'backend',
+        type: 'Microsoft.Network/networkInterfaces',
+        resourceGroup: 'compute',
+        location: 'westeurope',
+        category: '',
+        topologyRole: 'networkInterface',
+        properties: {
+          ipConfigurations: [{
+            id: `${nicId}/ipConfigurations/ip1`,
+            properties: {
+              subnet: { id: subnetId },
+              loadBalancerBackendAddressPools: [{ id: poolId.toUpperCase() }]
+            }
+          }]
+        }
+      }, {
+        id: '/lb/internal',
+        name: 'internal',
+        type: 'Microsoft.Network/loadBalancers',
+        resourceGroup: 'edge',
+        location: 'westeurope',
+        category: 'Load balancing',
+        topologyRole: 'loadBalancer',
+        properties: {
+          frontendIPConfigurations: [
+            { name: 'first', properties: { subnet: { id: subnetId }, privateIPAddress: '10.0.1.10' } },
+            { name: 'second', properties: { subnet: { id: subnetId.toUpperCase() }, privateIPAddress: '10.0.1.11' } },
+            { name: 'other', properties: { subnet: { id: secondSubnetId } } },
+            { name: 'public', properties: {} }
+          ],
+          backendAddressPools: [{
+            id: '/lb/internal/backendAddressPools/backend',
+            properties: { backendIPConfigurations: [{ id: `${nicId}/ipConfigurations/ip1` }] }
+          }]
+        }
+      }, {
+        id: '/lb/public',
+        name: 'public',
+        type: 'Microsoft.Network/loadBalancers',
+        resourceGroup: 'edge',
+        location: 'westeurope',
+        category: 'Load balancing',
+        topologyRole: 'loadBalancer',
+        properties: {
+          frontendIPConfigurations: [{ name: 'public', properties: {} }]
+        }
+      }, {
+        id: '/lb/unrelated',
+        name: 'unrelated',
+        type: 'Microsoft.Network/loadBalancers',
+        resourceGroup: 'edge',
+        location: 'westeurope',
+        category: 'Load balancing',
+        topologyRole: 'loadBalancer',
+        properties: { frontendIPConfigurations: [{ name: 'public', properties: {} }] }
+      }, {
+        id: '/gateway/application',
+        name: 'application',
+        type: 'Microsoft.Network/applicationGateways',
+        resourceGroup: 'edge',
+        location: 'westeurope',
+        category: 'Load balancing',
+        topologyRole: 'gateway',
+        properties: {
+          gatewayIPConfigurations: [
+            { properties: { subnet: { id: secondSubnetId } } },
+            { properties: { subnet: { id: secondSubnetId.toUpperCase() } } }
+          ]
+        }
+      }, {
+        id: '/gateway/vpn',
+        name: 'vpn',
+        type: 'Microsoft.Network/virtualNetworkGateways',
+        resourceGroup: 'edge',
+        location: 'westeurope',
+        category: 'Virtual networks',
+        topologyRole: 'gateway',
+        properties: { ipConfigurations: [{ properties: { subnet: { id: subnetId } } }] }
+      }, {
+        id: '/firewall/management',
+        name: 'firewall',
+        type: 'Microsoft.Network/azureFirewalls',
+        resourceGroup: 'edge',
+        location: 'westeurope',
+        category: 'Security',
+        topologyRole: 'gateway',
+        properties: { managementIpConfiguration: { properties: { subnet: { id: subnetId } } } }
+      }];
+
+      const [topology] = service.buildNetworkTopologies(resources);
+      expect(topology.subnets[0].loadBalancers[0].frontends).toEqual([
+        { name: 'first', privateIpAddress: '10.0.1.10' },
+        { name: 'second', privateIpAddress: '10.0.1.11' }
+      ]);
+      expect(topology.subnets[1].loadBalancers.map((item) => item.name)).toEqual(['internal']);
+      expect(topology.subnets[0].gateways.map((item) => item.name)).toEqual(['vpn', 'firewall']);
+      expect(topology.subnets[1].gateways.map((item) => item.name)).toEqual(['application']);
+      expect(topology.backendLoadBalancers.map((item) => item.name)).toEqual(['public']);
     });
 
     it('preserves embedded peering data and uses its ARM ID when present', () => {

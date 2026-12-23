@@ -240,7 +240,8 @@ describe('NetworkingPerspectiveComponent', () => {
     expect(element.querySelector('.subnet-header .subnet-counts')?.textContent)
       .toContain('Service endpoints (1)');
     expect(element.querySelector('.subnet-settings')).toBeNull();
-    expect(element.querySelector('.empty-message')?.textContent).toContain('No associated resources found.');
+    expect(element.querySelector('.empty-message')?.textContent)
+      .toContain('No supported associated resources found');
   });
 
   it('opens groups of ten resources but initially closes groups of eleven', () => {
@@ -248,13 +249,15 @@ describe('NetworkingPerspectiveComponent', () => {
     subnet.privateEndpoints = Array.from({ length: 10 }, (_, index) => ({
       id: `/pe/${index}`,
       name: `pe-${index}`,
-      resourceGroup: 'private'
+      resourceGroup: 'private',
+      networkInterfaces: []
     }));
     subnet.networkInterfaces = Array.from({ length: 11 }, (_, index) => ({
       id: `/nic/${index}`,
       name: `nic-${index}`,
       resourceGroup: 'compute',
-      virtualMachine: null
+      virtualMachine: null,
+      privateIpAddresses: []
     }));
     component.selectTab('topology');
     fixture.detectChanges();
@@ -330,6 +333,108 @@ describe('NetworkingPerspectiveComponent', () => {
       type: 'Microsoft.Network/networkInterfaces',
       resourceGroup: 'compute'
     }]);
+  });
+
+  it('shows a linked NIC under its private endpoint with selectable NIC details and addresses', () => {
+    const endpoint = inventory[1];
+    const nic = inventory[2];
+    graph.executeObjectQuery.and.returnValue(of([
+      inventory[0],
+      { ...endpoint, properties: { ...endpoint.properties, networkInterfaces: [{ id: '/NIC/APP' }] } },
+      {
+        ...nic,
+        properties: {
+          ...nic.properties,
+          ipConfigurations: [{ properties: { subnet: { id: subnetId }, privateIPAddress: '10.0.1.4' } }]
+        }
+      }
+    ]));
+    component.refresh();
+    component.selectTab('topology');
+    component.onFilterChange('app-nic');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const endpointCard = element.querySelector<HTMLElement>('[data-resource-id="/pe/storage"]')!;
+
+    expect(endpointCard.textContent).toContain('NIC: app-nic');
+    expect(endpointCard.textContent).toContain('10.0.1.4');
+    expect(endpointCard.textContent).toContain('VM: web');
+    expect(element.querySelector('[aria-label="Network interfaces"]')).toBeNull();
+    expect(element.querySelector('[aria-label="Other network interfaces"]')).toBeNull();
+    endpointCard.querySelector<HTMLButtonElement>('[aria-label="Show details for network interface app-nic"]')!.click();
+    expect(panels.openPanel).toHaveBeenCalledWith(jasmine.objectContaining({ id: '/nic/app' }));
+    endpointCard.querySelector<HTMLInputElement>('[aria-label="Select network interface app-nic"]')!.click();
+    expect(TestBed.inject(ResourceSelectionService).selectedResources).toEqual([{
+      id: '/nic/app',
+      name: 'app-nic',
+      type: 'Microsoft.Network/networkInterfaces',
+      resourceGroup: 'compute'
+    }]);
+  });
+
+  it('shows load balancers and gateways at their explicit subnet or VNet backend relationship', () => {
+    const internal: NetworkingInventoryResource = {
+      id: '/lb/internal',
+      name: 'internal-lb',
+      type: 'Microsoft.Network/loadBalancers',
+      resourceGroup: 'edge',
+      location: 'westeurope',
+      category: 'Load balancing',
+      topologyRole: 'loadBalancer',
+      properties: {
+        frontendIPConfigurations: [{
+          name: 'private-front',
+          properties: { subnet: { id: subnetId }, privateIPAddress: '10.0.1.10' }
+        }]
+      }
+    };
+    const gateway: NetworkingInventoryResource = {
+      id: '/gateway/app',
+      name: 'app-gateway',
+      type: 'Microsoft.Network/applicationGateways',
+      resourceGroup: 'edge',
+      location: 'westeurope',
+      category: 'Load balancing',
+      topologyRole: 'gateway',
+      properties: { gatewayIPConfigurations: [{ properties: { subnet: { id: subnetId } } }] }
+    };
+    const publicLb: NetworkingInventoryResource = {
+      id: '/lb/public',
+      name: 'public-lb',
+      type: 'Microsoft.Network/loadBalancers',
+      resourceGroup: 'edge',
+      location: 'westeurope',
+      category: 'Load balancing',
+      topologyRole: 'loadBalancer',
+      properties: {
+        backendAddressPools: [{
+          properties: { loadBalancerBackendAddresses: [{ properties: { virtualNetwork: { id: vnetId } } }] }
+        }]
+      }
+    };
+    graph.executeObjectQuery.and.returnValue(of([...inventory, internal, gateway, publicLb]));
+    component.refresh();
+    component.selectTab('topology');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[aria-label="Load balancers (backend associations)"]')?.textContent)
+      .toContain('public-lb');
+
+    element.querySelector<HTMLButtonElement>('.subnet-toggle')!.click();
+    fixture.detectChanges();
+    const loadBalancers = element.querySelector<HTMLElement>('[aria-label="Load balancers"]')!;
+    const gateways = element.querySelector<HTMLElement>('[aria-label="Gateways and firewalls"]')!;
+    expect(loadBalancers.textContent).toContain('10.0.1.10');
+    expect(gateways.textContent).toContain('app-gateway');
+    gateways.querySelector<HTMLButtonElement>('[aria-label="Show details for app-gateway"]')!.click();
+    expect(panels.openPanel).toHaveBeenCalledWith(jasmine.objectContaining({ id: '/gateway/app' }));
+
+    component.onFilterChange('private-front');
+    expect(component.filteredTopologies[0]?.subnets[0].name).toBe('frontend');
+    component.onFilterChange('app-gateway');
+    expect(component.filteredTopologies[0]?.subnets[0].name).toBe('frontend');
+    component.onFilterChange('application gateway');
+    expect(component.filteredTopologies[0]?.subnets[0].name).toBe('frontend');
   });
 
   it('finds attached resources and keeps their VNet and subnet visible', () => {

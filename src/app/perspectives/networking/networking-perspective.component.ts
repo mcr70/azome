@@ -14,6 +14,7 @@ import { NetworkGraphComponent } from './network-graph.component';
 import { ResourceDetailPaneComponent } from '@components/resources/resource-detail-pane.component';
 import { ResourceDetailPanelService, ResourcePanelConfig } from '@services/azome/resource-detail-panel.service';
 import { ResourceTypeIconComponent } from '@components/resource-card/resource-type-icon.component';
+import { ResourceCardComponent } from '@components/resource-card/resource-card.component';
 import { ResourceDetailsActionComponent } from '@components/resource-card/actions';
 import { ResourceGridSelectionComponent } from '@components/resource-grid-selection/resource-grid-selection.component';
 import { TextFilterComponent } from '@components/text-filter/text-filter.component';
@@ -35,6 +36,14 @@ import {
 import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
 import { DeclarativeResourceViewComponent } from '../declarative-resource-view.component';
 import { SubnetGroupComponent } from './subnet-group.component';
+import { PerspectiveTypeComponent } from '../perspective-type.component';
+
+const GATEWAY_TYPE_NAMES: Record<string, string> = {
+  'microsoft.network/applicationgateways': 'application gateway',
+  'microsoft.network/virtualnetworkgateways': 'virtual network gateway vpn gateway',
+  'microsoft.network/azurefirewalls': 'azure firewall',
+  'microsoft.network/bastionhosts': 'bastion'
+};
 
 /**
  * Networking perspective.
@@ -50,12 +59,14 @@ import { SubnetGroupComponent } from './subnet-group.component';
     NetworkGraphComponent,
     ResourceDetailPaneComponent,
     ResourceTypeIconComponent,
+    ResourceCardComponent,
     ResourceDetailsActionComponent,
     ResourceGridSelectionComponent,
     TextFilterComponent,
     ResourceSelectionBarComponent,
     DeclarativeResourceViewComponent,
-    SubnetGroupComponent
+    SubnetGroupComponent,
+    PerspectiveTypeComponent
   ],
   templateUrl: './networking-perspective.component.html',
   styleUrls: ['../perspective-shared.scss', './networking-perspective.component.scss']
@@ -329,6 +340,11 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
         'virtual network',
         'Microsoft.Network/virtualNetworks',
         ...topology.addressPrefixes,
+        ...topology.backendLoadBalancers.flatMap((loadBalancer) => [
+          'load balancer loadbalancers',
+          loadBalancer.name,
+          loadBalancer.resourceGroup
+        ]),
         ...topology.peerings.flatMap((peering) => [
           'peering',
           peering.name,
@@ -372,13 +388,33 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
       ...subnet.privateEndpoints.flatMap((endpoint) => [
         'private endpoint privateendpoints',
         endpoint.name,
-        endpoint.resourceGroup
+        endpoint.resourceGroup,
+        ...endpoint.networkInterfaces.flatMap((nic) => [
+          'network interface networkinterfaces nic',
+          nic.name,
+          nic.resourceGroup,
+          nic.virtualMachine?.name,
+          ...nic.privateIpAddresses
+        ])
+      ]),
+      ...subnet.loadBalancers.flatMap((loadBalancer) => [
+        'load balancer loadbalancers',
+        loadBalancer.name,
+        loadBalancer.resourceGroup,
+        ...loadBalancer.frontends.flatMap((frontend) => [frontend.name, frontend.privateIpAddress])
+      ]),
+      ...subnet.gateways.flatMap((gateway) => [
+        gateway.type,
+        GATEWAY_TYPE_NAMES[gateway.type.toLowerCase()],
+        gateway.name,
+        gateway.resourceGroup
       ]),
       ...subnet.networkInterfaces.flatMap((networkInterface) => [
         'network interface networkinterfaces nic',
         networkInterface.name,
         networkInterface.resourceGroup,
-        networkInterface.virtualMachine?.name
+        networkInterface.virtualMachine?.name,
+        ...networkInterface.privateIpAddresses
       ])
     ];
   }

@@ -29,7 +29,13 @@
           <span>Private endpoints ({{ subnet.privateEndpoints.length }})</span>
         }
         @if (subnet.networkInterfaces.length) {
-          <span>Network interfaces ({{ subnet.networkInterfaces.length }})</span>
+          <span>{{ networkInterfaceLabel }} ({{ subnet.networkInterfaces.length }})</span>
+        }
+        @if (subnet.loadBalancers.length) {
+          <span>Load balancers ({{ subnet.loadBalancers.length }})</span>
+        }
+        @if (subnet.gateways.length) {
+          <span>Gateways and firewalls ({{ subnet.gateways.length }})</span>
         }
         @if (subnet.delegations.length) {
           <span>Delegations ({{ subnet.delegations.length }})</span>
@@ -78,8 +84,9 @@
   }
 
   <div class="subnet-content" [id]="contentId" [hidden]="!expanded && !forceExpanded">
-    @if (!controlResources.length && !subnet.privateEndpoints.length && !subnet.networkInterfaces.length) {
-      <p class="empty-message">No associated resources found.</p>
+    @if (!controlResources.length && !subnet.privateEndpoints.length && !subnet.networkInterfaces.length
+      && !subnet.loadBalancers.length && !subnet.gateways.length) {
+      <p class="empty-message">No supported associated resources found in the visible inventory.</p>
     }
     @if (controlResources.length) {
       <app-perspective-type
@@ -104,6 +111,62 @@
         }
       </app-perspective-type>
     }
+    @if (subnet.loadBalancers.length) {
+      <app-perspective-type
+        label="Load balancers"
+        [resources]="subnet.loadBalancers"
+        [defaultCollapsed]="subnet.loadBalancers.length > 10"
+        [forceExpanded]="forceExpanded">
+        @for (loadBalancer of subnet.loadBalancers; track loadBalancer.id) {
+          <app-resource-card
+            [resourceId]="loadBalancer.id"
+            [name]="loadBalancer.name"
+            [type]="loadBalancer.type"
+            [resourceGroup]="loadBalancer.resourceGroup"
+            [selectable]="true">
+            <app-resource-details-action
+              card-actions
+              [resourceId]="loadBalancer.id"
+              [resourceName]="loadBalancer.name"
+              (detailsClick)="details.emit($event.resourceId)">
+            </app-resource-details-action>
+            <div card-metadata class="frontend-list">
+              @for (frontend of loadBalancer.frontends; track $index) {
+                <span>
+                  Frontend: {{ frontend.name }}
+                  @if (frontend.privateIpAddress) {
+                    - {{ frontend.privateIpAddress }}
+                  }
+                </span>
+              }
+            </div>
+          </app-resource-card>
+        }
+      </app-perspective-type>
+    }
+    @if (subnet.gateways.length) {
+      <app-perspective-type
+        label="Gateways and firewalls"
+        [resources]="subnet.gateways"
+        [defaultCollapsed]="subnet.gateways.length > 10"
+        [forceExpanded]="forceExpanded">
+        @for (gateway of subnet.gateways; track gateway.id) {
+          <app-resource-card
+            [resourceId]="gateway.id"
+            [name]="gateway.name"
+            [type]="gateway.type"
+            [resourceGroup]="gateway.resourceGroup"
+            [selectable]="true">
+            <app-resource-details-action
+              card-actions
+              [resourceId]="gateway.id"
+              [resourceName]="gateway.name"
+              (detailsClick)="details.emit($event.resourceId)">
+            </app-resource-details-action>
+          </app-resource-card>
+        }
+      </app-perspective-type>
+    }
     @if (subnet.privateEndpoints.length) {
       <app-perspective-type
         label="Private endpoints"
@@ -116,20 +179,52 @@
             [name]="endpoint.name"
             type="Microsoft.Network/privateEndpoints"
             [resourceGroup]="endpoint.resourceGroup"
-            [selectable]="true">
+            [selectable]="true"
+            [hasFooter]="endpoint.networkInterfaces.length > 0">
             <app-resource-details-action
               card-actions
               [resourceId]="endpoint.id"
               [resourceName]="endpoint.name"
               (detailsClick)="details.emit($event.resourceId)">
             </app-resource-details-action>
+            @if (endpoint.networkInterfaces.length) {
+              <div card-footer class="endpoint-interfaces">
+                @for (nic of endpoint.networkInterfaces; track nic.id) {
+                  <div class="endpoint-interface">
+                    <input
+                      type="checkbox"
+                      [checked]="selection.isSelected(nic.id)"
+                      [attr.aria-label]="'Select network interface ' + nic.name"
+                      (change)="toggleNetworkInterface(nic)">
+                    <button
+                      type="button"
+                      class="related-link"
+                      [attr.aria-label]="'Show details for network interface ' + nic.name"
+                      (click)="details.emit(nic.id)">
+                      NIC: {{ nic.name }}
+                    </button>
+                    @if (nic.unavailable) {
+                      <span>(not in visible inventory)</span>
+                    }
+                    @if (nic.privateIpAddresses.length) {
+                      <span>{{ nic.privateIpAddresses.join(', ') }}</span>
+                    }
+                    @if (nic.virtualMachine; as vm) {
+                      <button type="button" class="related-link" (click)="details.emit(vm.id)">
+                        VM: {{ vm.name }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
           </app-resource-card>
         }
       </app-perspective-type>
     }
     @if (subnet.networkInterfaces.length) {
       <app-perspective-type
-        label="Network interfaces"
+        [label]="networkInterfaceLabel"
         [resources]="networkInterfaceResources"
         [defaultCollapsed]="subnet.networkInterfaces.length > 10"
         [forceExpanded]="forceExpanded">
@@ -154,6 +249,9 @@
                 (click)="$event.stopPropagation(); details.emit(vm.id)">
                 VM: {{ vm.name }}
               </button>
+            }
+            @if (nic.privateIpAddresses.length) {
+              <span card-metadata>{{ nic.privateIpAddresses.join(', ') }}</span>
             }
           </app-resource-card>
         }

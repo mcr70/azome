@@ -129,6 +129,32 @@
                   }
                 </div>
               }
+              @if (topology.backendLoadBalancers.length) {
+                <div class="vnet-connectivity">
+                  <app-perspective-type
+                    label="Load balancers (backend associations)"
+                    [resources]="topology.backendLoadBalancers"
+                    [defaultCollapsed]="topology.backendLoadBalancers.length > 10"
+                    [forceExpanded]="!!filterQuery.trim()">
+                    @for (loadBalancer of topology.backendLoadBalancers; track loadBalancer.id) {
+                      <app-resource-card
+                        [resourceId]="loadBalancer.id"
+                        [name]="loadBalancer.name"
+                        [type]="loadBalancer.type"
+                        [resourceGroup]="loadBalancer.resourceGroup"
+                        [selectable]="true">
+                        <app-resource-details-action
+                          card-actions
+                          [resourceId]="loadBalancer.id"
+                          [resourceName]="loadBalancer.name"
+                          (detailsClick)="openResourceDetails($event.resourceId, $event.event)">
+                        </app-resource-details-action>
+                      </app-resource-card>
+                    }
+                  </app-perspective-type>
+                  <p>These load balancers reference backends in this VNet; their frontends may be elsewhere.</p>
+                </div>
+              }
               <div class="subnet-grid">
                 @for (subnet of topology.subnets; track subnet.resource.id) {
                   <app-subnet-group

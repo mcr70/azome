@@ -134,7 +134,8 @@
   font-size: 0.875rem;
 }
 
-.vm-link {
+.vm-link,
+.related-link {
   padding: 0;
   border: 0;
   background: transparent;
@@ -142,5 +143,28 @@
   cursor: pointer;
   font: inherit;
   text-align: left;
+}
+
+.frontend-list,
+.endpoint-interfaces {
+  display: grid;
+  gap: 6px;
+}
+
+.endpoint-interface {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.related-link:hover,
+.related-link:focus-visible,
+.vm-link:hover,
+.vm-link:focus-visible {
+  text-decoration: underline;
 }
 

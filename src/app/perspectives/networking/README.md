@@ -16,11 +16,41 @@ Topology describes configured relationships, not effective routes, reachability,
 verified DNS resolution. A subnet association is not necessarily resource ownership.
 Public IP addresses belong with the resources referencing them, not directly to a subnet.
 
+## Categories and resources outside the topology
+
+Categories is the intended inventory for supported network resources, including those
+that cannot be placed in the VNet/subnet topology. It does not yet include every network
+resource type; for example, NICs support topology but are not listed in Categories.
+
+Keep the following cases distinct:
+
+- **Independent of a VNet:** resources such as Front Door, public DNS zones, and Local
+  Network Gateways can be in use without appearing under a VNet.
+- **Unattached:** resources such as public IPs, NSGs, route tables, and NAT gateways
+  can exist without an association. Their association rules differ by resource type.
+- **Association unknown:** incomplete inventory, permissions, or missing relationship
+  data can prevent an association from being resolved. This does not prove a resource
+  is unattached.
+
+A future **Unattached** filter or group in Categories should include a resource only when
+its relevant associations can be checked reliably. Surface unknown cases separately;
+do not label them orphaned or unused. Include currently unsupported resource types in the
+inventory as their use cases and relationship data are established.
+
+## DNS direction
+
+DNS should have its own view for public and private zones, VNet links, and later resolver
+and private endpoint relationships. Topology can provide a compact DNS summary or a link
+to that view when a relationship is known, without embedding the full DNS inventory in
+VNet or subnet groups. DNS resolvers and their subnet associations can also be represented
+in Topology when supported. A configured VNet link alone does not verify name resolution.
+
 ## Topology: current foundation
 
 The current VNet → subnet view includes peerings, subnet address prefixes, NSG and route
-table associations, delegations, service endpoints, NAT gateways, private endpoints, and
-network interfaces with VM references when available.
+table associations, delegations, service endpoints, NAT gateways, private endpoints, network
+interfaces with VM references, load balancers, VPN and Application Gateways, Azure Firewall,
+and Bastion when their relationships are available.
 
 ## Expandable subnet groups
 
@@ -28,7 +58,8 @@ Each VNet contains full-width, expandable subnet groups. The compact header show
 name, address prefixes, attached resource counts, and counts of delegations and service endpoints.
 While a subnet is collapsed, quick links open associated NSG, route table, and NAT gateway resources.
 Expanding it replaces the quick links with resource cards for network controls, private endpoints,
-and network interfaces. Subnet settings are available in the subnet's overview pane.
+network interfaces, load balancer frontends, and gateways or firewalls. Subnet settings are
+available in the subnet's overview pane.
 Resource groups with at most ten entries are initially open; larger groups are initially closed.
 Subnets themselves start closed.
 
@@ -47,15 +78,13 @@ in the inventory use the cached query result; other references are fetched on de
 
 ### Private endpoints and network interfaces
 
-As a future improvement, use explicit resource ID references to associate a private endpoint with its network
-interface or interfaces; do not infer relationships from names. Display associated NICs
-within the private endpoint entry instead of repeating them as independent items by default.
-Keep each NIC accessible as an individual resource, and show other or unmatched NICs
-separately. Counts should clearly indicate what they count.
-
-Where the data is available, show useful context such as private IP addresses, private
-endpoint targets, and VM references. Handle multiple IPs, missing relationships, and
-unavailable details without guessing or hiding unmatched resources.
+Private endpoint and NIC references are correlated using their full resource IDs, never their
+names. A NIC linked to a private endpoint appears under its endpoint with its available
+subnet-specific private IPs and VM reference; the NIC can still be selected and opened.
+NICs without an unambiguous relationship remain in the separate network interface group.
+When a referenced NIC is absent from the visible inventory, the known reference is marked
+unavailable rather than silently omitted. Interface counts in the subnet heading count the
+separate group; NICs shown under private endpoints are not counted twice.
 
 Topology filtering searches VNet, peering, subnet and attached-resource names, relevant types,
 address prefixes, available resource groups, VNet location, and subnet settings. It retains the
@@ -71,24 +100,16 @@ so it need not be forced into the single-resource overview configuration.
 
 ## Load balancers and connectivity
 
-Load balancers are an essential part of topology and should be added after the compact
-subnet overview:
-
-- Show an internal load balancer's frontend in the subnet it explicitly references, with
-  its name and private frontend IP when available.
-- A public frontend and its public IP do not themselves place a load balancer in a subnet.
-  Show it in VNet connectivity context when known backend relationships justify that
-  association; otherwise it remains discoverable in Categories.
-- Describe backend pools and their resources as backend relationships, not as evidence
-  that the load balancer itself resides in each backend subnet. A load balancer may have
-  multiple frontends, pools, and relevant subnet associations.
-- If an association cannot be resolved or is outside the accessible scope, show the known
-  reference or an unavailable state rather than inventing a relationship.
-
-Consider a compact VNet-level **Connectivity / Edge** summary for load balancers, gateways,
-and similar resources once their relationships are available. Application Gateway, Azure
-Firewall, Bastion, and VPN gateways should likewise be placed according to actual
-relationships. Configured relationships do not establish effective routing or health.
+- Internal load balancer frontends appear in the subnet they explicitly reference, with
+  their names and private IPs when available. Multiple frontends can reference the same or
+  different subnets.
+- A public frontend and public IP do not place a load balancer in a subnet. When a visible
+  backend relationship identifies a VNet, a VNet-level card describes that relationship
+  without claiming that the frontend resides there. Otherwise the resource remains in Categories.
+- Application Gateways, virtual network gateways, Azure Firewall, and Bastion appear under
+  subnets referenced by their IP configurations. Local network gateways, virtual-hub firewalls,
+  and other resources without a resolved subnet relationship remain in Categories.
+- Subnet cards represent configured associations, not effective routes, connectivity or health.
 
 Use Azure Resource Graph for inventory and association discovery, with pagination. Match
 resources using normalized full resource IDs, not names. Scope is the configured
@@ -100,10 +121,8 @@ Graph does not supply.
 
 ## Later phases
 
-1. Correlate private endpoints and network interfaces using explicit references and show
-   useful associated IP and target information where available.
-2. Add load balancer frontend and backend relationships, followed by other supported
-   firewalls, gateways, Bastion, and connectivity resources.
+1. Add private endpoint target information and further useful IP details where available.
+2. Expand connectivity relationships, such as VPN connections and other gateway types.
 3. Add a DNS view for zones and VNet links, followed by private endpoint zone-group
    references and, if useful, record sets.
 4. Evolve Graph using shared relationship data when appropriate. Keep effective routing,

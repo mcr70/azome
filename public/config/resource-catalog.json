@@ -166,6 +166,20 @@
     "category": "Networking",
     "capabilities": { "metrics": false, "logs": false }
   },
+  "microsoft.network/azurefirewalls": {
+    "displayName": "Azure Firewall",
+    "shortName": "Firewall",
+    "icon": "shield",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false }
+  },
+  "microsoft.network/bastionhosts": {
+    "displayName": "Bastion",
+    "shortName": "Bastion",
+    "icon": "shield",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false }
+  },
   "microsoft.network/frontdoors": {
     "displayName": "Front Door",
     "shortName": "Front Door",

@@ -3,6 +3,7 @@ import { EMPTY, Observable, of } from 'rxjs';
 import { expand, map, reduce } from 'rxjs/operators';
 import { environment } from '@environments/environment';
 import { AzureDataResource } from './data.model';
+import { buildNetworkTopologies } from './network-topology';
 import { ResourceGraphApiService } from './resource-graph-api.service';
 
 export type AppResourceCategory =
@@ -78,8 +79,31 @@ export interface NetworkingInventoryResource extends AzureResourceDetail {
     subnets?: AzureSubnet[];
     virtualNetworkPeerings?: AzurePeering[];
     subnet?: { id?: string };
-    ipConfigurations?: { properties?: { subnet?: { id?: string } } }[];
+    networkInterfaces?: { id?: string }[];
+    privateEndpoint?: { id?: string };
+    ipConfigurations?: NetworkIpConfiguration[];
+    gatewayIPConfigurations?: NetworkIpConfiguration[];
+    managementIpConfiguration?: NetworkIpConfiguration;
+    frontendIPConfigurations?: NetworkIpConfiguration[];
+    backendAddressPools?: {
+      id?: string;
+      name?: string;
+      properties?: {
+        backendIPConfigurations?: { id?: string }[];
+        loadBalancerBackendAddresses?: { properties?: { virtualNetwork?: { id?: string } } }[];
+      };
+    }[];
     virtualMachine?: { id?: string };
+  };
+}
+
+export interface NetworkIpConfiguration {
+  id?: string;
+  name?: string;
+  properties?: {
+    subnet?: { id?: string };
+    privateIPAddress?: string;
+    loadBalancerBackendAddressPools?: { id?: string }[];
   };
 }
 
@@ -156,7 +180,24 @@ export interface NetworkResourceReference {
 
 export interface NetworkInterfaceReference extends NetworkResourceReference {
   virtualMachine: NetworkResourceReference | null;
+  privateIpAddresses: string[];
+  unavailable?: boolean;
 }
+
+export interface PrivateEndpointReference extends NetworkResourceReference {
+  networkInterfaces: NetworkInterfaceReference[];
+}
+
+export interface NetworkLoadBalancerReference extends NetworkResourceReference {
+  type: string;
+  frontends: { name: string; privateIpAddress?: string }[];
+}
+
+export interface NetworkTypedResourceReference extends NetworkResourceReference {
+  type: string;
+}
+
+export type NetworkGatewayReference = NetworkTypedResourceReference;
 
 export interface NetworkTopology {
   id: string;
@@ -166,6 +207,7 @@ export interface NetworkTopology {
   addressPrefixes: string[];
   subnets: NetworkSubnet[];
   peerings: NetworkPeering[];
+  backendLoadBalancers: NetworkTypedResourceReference[];
 }
 
 export interface NetworkPeering {
@@ -187,8 +229,10 @@ export interface NetworkSubnet {
   natGateway: NetworkResourceReference | null;
   delegations: string[];
   serviceEndpoints: string[];
-  privateEndpoints: NetworkResourceReference[];
+  privateEndpoints: PrivateEndpointReference[];
   networkInterfaces: NetworkInterfaceReference[];
+  loadBalancers: NetworkLoadBalancerReference[];
+  gateways: NetworkGatewayReference[];
 }
 
 export interface SecurityRule {
@@ -474,118 +518,7 @@ export class ResourceGraphService {
    * @returns Virtual network topologies with their discovered subnet attachments.
    */
   public buildNetworkTopologies(resources: NetworkingInventoryResource[]): NetworkTopology[] {
-    if (resources.some((resource) => typeof resource.topologyRole !== 'string'
-      || typeof resource.category !== 'string')) {
-      throw new Error('Networking query results must include category and topologyRole.');
-    }
-
-    const subnetIndex = new Map<string, NetworkSubnet>();
-    const topologies = resources
-      .filter((resource) => resource.topologyRole === 'vnet')
-      .map((resource) => this.toTopology(resource, subnetIndex));
-
-    for (const attachment of resources) {
-      if (attachment.topologyRole === 'privateEndpoint') {
-        const subnet = subnetIndex.get((attachment.properties?.subnet?.id ?? '').toLowerCase());
-        subnet?.privateEndpoints.push({
-          id: attachment.id,
-          name: attachment.name,
-          resourceGroup: attachment.resourceGroup
-        });
-      } else if (attachment.topologyRole === 'networkInterface') {
-        const subnetIds = new Set(
-          (attachment.properties?.ipConfigurations ?? [])
-            .map((configuration) => configuration.properties?.subnet?.id?.toLowerCase())
-            .filter((id): id is string => !!id)
-        );
-        const virtualMachineId = attachment.properties?.virtualMachine?.id;
-        const virtualMachine = virtualMachineId
-          ? { id: virtualMachineId, name: this.resourceName(virtualMachineId) ?? virtualMachineId }
-          : null;
-
-        for (const subnetId of subnetIds) {
-          subnetIndex.get(subnetId)?.networkInterfaces.push({
-            id: attachment.id,
-            name: attachment.name,
-            resourceGroup: attachment.resourceGroup,
-            virtualMachine
-          });
-        }
-      }
-    }
-
-    return topologies;
-  }
-
-  /**
-   * Maps a virtual network and indexes its subnets for attachment lookup.
-   *
-   * @param resource Virtual network returned by Resource Graph.
-   * @param subnetIndex Lookup populated with normalized subnet IDs.
-   * @returns The mapped virtual network topology.
-   */
-  private toTopology(
-    resource: NetworkingInventoryResource,
-    subnetIndex: Map<string, NetworkSubnet>
-  ): NetworkTopology {
-    return {
-      id: resource.id,
-      name: resource.name,
-      resourceGroup: resource.resourceGroup,
-      location: resource.location,
-      addressPrefixes: resource.properties?.addressSpace?.addressPrefixes ?? [],
-      subnets: (resource.properties?.subnets ?? []).map((subnet) => {
-        const natGatewayId = subnet.properties.natGateway?.id;
-        const subnetId = subnet.id ?? `${resource.id}/subnets/${subnet.name}`;
-        const mapped: NetworkSubnet = {
-          name: subnet.name,
-          resource: {
-            ...subnet,
-            id: subnetId,
-            type: 'Microsoft.Network/virtualNetworks/subnets',
-            resourceGroup: resource.resourceGroup
-          },
-          addressPrefixes: subnet.properties.addressPrefixes ?? this.toArray(subnet.properties.addressPrefix),
-          networkSecurityGroupId: subnet.properties.networkSecurityGroup?.id ?? null,
-          networkSecurityGroupName: this.resourceName(subnet.properties.networkSecurityGroup?.id),
-          routeTableId: subnet.properties.routeTable?.id ?? null,
-          routeTableName: this.resourceName(subnet.properties.routeTable?.id),
-          natGateway: natGatewayId
-            ? { id: natGatewayId, name: this.resourceName(natGatewayId) ?? natGatewayId }
-            : null,
-          delegations: (subnet.properties.delegations ?? [])
-            .map((delegation) => delegation.properties?.serviceName)
-            .filter((name): name is string => !!name),
-          serviceEndpoints: (subnet.properties.serviceEndpoints ?? [])
-            .map((endpoint) => endpoint.service)
-            .filter((service): service is string => !!service),
-          privateEndpoints: [],
-          networkInterfaces: []
-        };
-        subnetIndex.set(subnetId.toLowerCase(), mapped);
-        return mapped;
-      }),
-      peerings: (resource.properties?.virtualNetworkPeerings ?? []).map((peering) => ({
-        name: peering.name,
-        resource: {
-          ...peering,
-          id: peering.id ?? `${resource.id}/virtualNetworkPeerings/${peering.name}`,
-          type: 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings',
-          resourceGroup: resource.resourceGroup
-        },
-        remoteVirtualNetworkId: peering.properties.remoteVirtualNetwork?.id ?? null,
-        remoteVirtualNetworkName: this.resourceName(peering.properties.remoteVirtualNetwork?.id),
-        peeringState: peering.properties.peeringState ?? null
-      }))
-    };
-  }
-
-  private toArray(value: string | undefined): string[] {
-    return value ? [value] : [];
-  }
-
-  private resourceName(resourceId: string | undefined): string | null {
-    return resourceId ? resourceId.split('/').pop() ?? null : null;
+    return buildNetworkTopologies(resources);
   }
 
 

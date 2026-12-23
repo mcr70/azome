@@ -8,6 +8,7 @@ import {
 import { ResourceTypeIconComponent } from '@components/resource-card/resource-type-icon.component';
 import {
   AzureResource,
+  NetworkInterfaceReference,
   NetworkResourceReference,
   NetworkSubnet,
   NetworkTopology
@@ -83,9 +84,30 @@ export class SubnetGroupComponent {
     return this.toResources(this.subnet.networkInterfaces, 'Microsoft.Network/networkInterfaces');
   }
 
+  /** @returns A label distinguishing standalone NICs from NICs shown under private endpoints. */
+  public get networkInterfaceLabel(): string {
+    return this.subnet.privateEndpoints.some((endpoint) => endpoint.networkInterfaces.length > 0)
+      ? 'Other network interfaces'
+      : 'Network interfaces';
+  }
+
   /** Toggles the subnet's attached-resource groups. */
   public toggle(): void {
     this.expanded = !this.expanded;
+  }
+
+  /**
+   * Toggles selection of a NIC displayed under its private endpoint.
+   *
+   * @param nic Network interface to select or deselect.
+   */
+  public toggleNetworkInterface(nic: NetworkInterfaceReference): void {
+    this.selection.toggleResources([{
+      id: nic.id,
+      name: nic.name,
+      type: 'Microsoft.Network/networkInterfaces',
+      resourceGroup: nic.resourceGroup ?? ''
+    }]);
   }
 
   /**
