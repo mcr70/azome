@@ -1,0 +1,222 @@
+<section class="dns-view" aria-label="DNS inventory">
+  <div class="dns-controls">
+    <label for="dns-search">Search DNS resources</label>
+    <input
+      id="dns-search"
+      [(ngModel)]="query"
+      placeholder="Name, resource group or type">
+    <label class="unlinked-filter">
+      <input type="checkbox" [(ngModel)]="unlinkedOnly">
+      Unlinked private zones only
+    </label>
+  </div>
+
+  @if (groups.length === 0) {
+    <div class="empty-state">
+      @if (resources.length === 0) {
+        No DNS zones or resolvers were found in this subscription.
+      } @else {
+        No DNS resources match this filter.
+      }
+    </div>
+  }
+
+  @for (group of groups; track group.title) {
+    <app-perspective-category
+      [title]="group.title"
+      kind="DNS resources"
+      [resourceCount]="group.resources.length"
+      [collapsible]="true"
+      [defaultCollapsed]="false"
+      [forceExpanded]="query.trim().length > 0">
+      @if (group.title === 'DNS resolvers') {
+        <div class="dns-resolver-list">
+          @for (resource of group.resources; track resource.id) {
+            <app-resource-card
+              [type]="resource.type"
+              [name]="resource.name"
+              [resourceId]="resource.id"
+              [resourceGroup]="resource.resourceGroup"
+              [selectable]="false"
+              maxWidth="none">
+              <div card-metadata class="dns-resolver-metadata">
+                <span>Resource group: {{ resource.resourceGroup }}</span>
+                <span>State: {{ resource.properties['dnsResolverState'] ?? '—' }}</span>
+                <span>Provisioning: {{ resource.properties['provisioningState'] ?? '—' }}</span>
+                <span>VNet: {{ vnetName(resource.properties['virtualNetwork']?.id ?? '—') }}</span>
+              </div>
+              <app-resource-details-action
+                card-actions
+                [resourceId]="resource.id"
+                [resourceName]="resource.name"
+                (detailsClick)="resourceDetails.emit($event.resourceId)">
+              </app-resource-details-action>
+            </app-resource-card>
+          }
+        </div>
+      } @else {
+        <div class="dns-zone-list">
+          @for (resource of group.resources; track resource.id) {
+            <article class="dns-zone">
+              <header class="dns-zone-header">
+                <button
+                  type="button"
+                  class="dns-zone-toggle"
+                  [attr.aria-expanded]="selected?.id === resource.id"
+                  [attr.aria-controls]="zoneContentId(resource)"
+                  [attr.aria-label]="(selected?.id === resource.id ? 'Collapse' : 'Expand')
+                    + ' DNS zone ' + resource.name"
+                  (click)="toggleZone(resource)">
+                  <app-resource-type-icon
+                    [type]="resource.type"
+                    [size]="24">
+                  </app-resource-type-icon>
+                  <span class="dns-zone-summary">
+                    <span class="dns-zone-title">
+                      <strong>{{ resource.name }}</strong>
+                    </span>
+                    <span class="dns-zone-metadata">
+                      <span>Resource group: {{ resource.resourceGroup }}</span>
+                      @if (resource.dnsGroup === 'Private DNS zones') {
+                        <span>
+                          VNet links:
+                          {{ resource.properties['numberOfVirtualNetworkLinks'] ?? '—' }}
+                        </span>
+                        <span>
+                          Record sets: {{ resource.properties['numberOfRecordSets'] ?? '—' }}
+                        </span>
+                        @if (resource.properties['numberOfVirtualNetworkLinks'] === 0) {
+                          <span class="dns-badge warning">Unlinked</span>
+                        }
+                      } @else {
+                        <span>
+                          Record sets: {{ resource.properties['numberOfRecordSets'] ?? '—' }}
+                        </span>
+                      }
+                    </span>
+                  </span>
+                  <span class="dns-disclosure-indicator" aria-hidden="true"></span>
+                </button>
+                <app-resource-details-action
+                  [resourceId]="resource.id"
+                  [resourceName]="resource.name"
+                  (detailsClick)="resourceDetails.emit($event.resourceId)">
+                </app-resource-details-action>
+              </header>
+
+              <div
+                class="dns-zone-content"
+                [id]="zoneContentId(resource)"
+                [hidden]="selected?.id !== resource.id">
+                @if (selected?.id === resource.id) {
+                  @if (resource.dnsGroup === 'Private DNS zones') {
+                    <section class="zone-section" aria-labelledby="dns-links-title">
+                      <h3 id="dns-links-title">VNet links</h3>
+                      @if (linksLoading) {
+                        <p class="status-message" role="status">Loading VNet links…</p>
+                      } @else if (linksError) {
+                        <p class="error-message" role="alert">{{ linksError }}</p>
+                      } @else if (links.length === 0) {
+                        <p class="empty-state">This zone has no VNet links.</p>
+                      } @else {
+                        <div class="dns-link-list">
+                          @for (link of links; track link.id) {
+                            <article class="dns-link-card">
+                              <h4>
+                                {{ vnetName(link.properties.virtualNetwork?.id ?? link.name) }}
+                              </h4>
+                              <p>
+                                State:
+                                {{ link.properties.virtualNetworkLinkState
+                                  ?? link.properties.provisioningState
+                                  ?? 'Unknown' }}
+                              </p>
+                              @if (link.properties.registrationEnabled !== undefined) {
+                                <span
+                                  class="dns-badge"
+                                  [class.warning]="!link.properties.registrationEnabled">
+                                  Auto-registration
+                                  {{ link.properties.registrationEnabled ? 'on' : 'off' }}
+                                </span>
+                              } @else {
+                                <span class="dns-badge">Auto-registration unknown</span>
+                              }
+                            </article>
+                          }
+                        </div>
+                      }
+                    </section>
+                  }
+
+                  <section class="zone-section" aria-labelledby="dns-records-title">
+                    <div class="records-heading">
+                      <h3 id="dns-records-title">Record sets</h3>
+                      <label for="dns-record-search">Search record sets</label>
+                      <input
+                        id="dns-record-search"
+                        [(ngModel)]="recordQuery"
+                        placeholder="Name, type or value">
+                    </div>
+                    @if (recordsLoading) {
+                      <p class="status-message" role="status">Loading record sets…</p>
+                    } @else if (recordsError) {
+                      <p class="error-message" role="alert">{{ recordsError }}</p>
+                    } @else if (records.length === 0) {
+                      <p class="empty-state">This zone has no record sets.</p>
+                    } @else if (recordGroups.length === 0) {
+                      <p class="empty-state">No record sets match this search.</p>
+                    } @else {
+                      <div class="record-type-groups">
+                        @for (recordGroup of recordGroups; track recordGroup.type) {
+                          <details
+                            class="record-type-group"
+                            [open]="recordGroup.records.length <= 10">
+                            <summary>
+                              <span>{{ recordGroup.type }}</span>
+                              <span>{{ recordGroup.records.length }} record sets</span>
+                            </summary>
+                            <div class="record-card-grid">
+                              @for (
+                                record of recordGroup.records;
+                                track record.id ?? record.name + record.type
+                              ) {
+                                <app-resource-card
+                                  [type]="recordResourceType(resource, record)"
+                                  [name]="fqdn(record)"
+                                  [resourceId]="recordResourceId(resource, record)"
+                                  [resourceGroup]="resource.resourceGroup"
+                                  [selectable]="false"
+                                  maxWidth="none">
+                                  <div card-metadata class="record-card-metadata">
+                                    <span>Type: {{ recordType(record) }}</span>
+                                    <span>TTL: {{ record.properties['ttl'] ?? '—' }}</span>
+                                    <span class="record-value">
+                                      {{ recordValue(record) || '—' }}
+                                    </span>
+                                    @if (matchesPrivateEndpoint(record)) {
+                                      <span class="dns-badge">Known private endpoint IP</span>
+                                    }
+                                  </div>
+                                  <app-resource-details-action
+                                    card-actions
+                                    [resourceId]="recordResourceId(resource, record)"
+                                    [resourceName]="fqdn(record)"
+                                    (detailsClick)="showRecordDetails(resource, record)">
+                                  </app-resource-details-action>
+                                </app-resource-card>
+                              }
+                            </div>
+                          </details>
+                        }
+                      </div>
+                    }
+                  </section>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </app-perspective-category>
+  }
+</section>

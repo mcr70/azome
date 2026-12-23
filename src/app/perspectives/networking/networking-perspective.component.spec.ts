@@ -3,12 +3,16 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
-import { NetworkingInventoryResource, ResourceGraphService } from '@services/azure/resource-graph.service';
+import {
+  NetworkingInventoryResource,
+  ResourceGraphService
+} from '@services/azure/resource-graph.service';
 import { ResourceGraphApiService } from '@services/azure/resource-graph-api.service';
 import { ResourceDetailPanelService, ResourcePanelConfig } from '@services/azome/resource-detail-panel.service';
 import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
 import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
 import { ResourceSelectionService } from '@services/azome/resource-selection.service';
+import { DnsRecordSet, DnsResource } from './dns-view.service';
 import { NetworkingPerspectiveComponent } from './networking-perspective.component';
 
 describe('NetworkingPerspectiveComponent', () => {
@@ -151,12 +155,14 @@ describe('NetworkingPerspectiveComponent', () => {
   });
 
   it('uses one paginated inventory for both views without adding NICs to categories', () => {
-    expect(graph.executeObjectQuery).toHaveBeenCalledOnceWith('network query', true);
+    expect(graph.executeObjectQuery).toHaveBeenCalledWith('network query', true);
+    expect(graph.executeObjectQuery.calls.count()).toBe(2);
+    expect(graph.executeObjectQuery.calls.argsFor(1)[0]).toContain('microsoft.network/dnszones');
     expect(component.resources.map((resource) => resource.name)).toEqual(['hub', 'storage-pe']);
     expect(component.topologies[0].subnets[0].networkInterfaces[0].name).toBe('app-nic');
     component.selectTab('topology');
     component.selectTab('categories');
-    expect(graph.executeObjectQuery).toHaveBeenCalledTimes(1);
+    expect(graph.executeObjectQuery).toHaveBeenCalledTimes(2);
   });
 
   it('expands subnet groups without opening a dialog or changing selection', () => {
@@ -294,6 +300,44 @@ describe('NetworkingPerspectiveComponent', () => {
     }));
     expect(graph.getResourceDetails).not.toHaveBeenCalled();
     expect(element.querySelector('.subnet-toggle')?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('opens DNS record details from the loaded ARM record set', () => {
+    const zoneId = [
+      '/subscriptions/test/resourceGroups/dns/providers/Microsoft.Network',
+      'privateDnsZones/internal.test'
+    ].join('/');
+    const zone: DnsResource = {
+      id: zoneId,
+      name: 'internal.test',
+      type: 'Microsoft.Network/privateDnsZones',
+      dnsGroup: 'Private DNS zones',
+      resourceGroup: 'dns',
+      subscriptionId: 'test',
+      location: 'global',
+      properties: {}
+    };
+    const record: DnsRecordSet = {
+      id: `${zone.id}/A/api`,
+      name: 'api',
+      type: 'Microsoft.Network/privateDnsZones/A',
+      properties: {
+        ttl: 300,
+        aRecords: [{ ipv4Address: '10.0.0.4' }]
+      }
+    };
+
+    component.openDnsRecordDetails({ zone, record });
+
+    expect(panels.openPanel).toHaveBeenCalledWith(jasmine.objectContaining({
+      id: record.id,
+      name: 'api.internal.test',
+      type: record.type,
+      location: zone.location,
+      resourceGroup: zone.resourceGroup,
+      properties: record.properties
+    }));
+    expect(graph.getResourceDetails).not.toHaveBeenCalled();
   });
 
   it('opens the VNet and directional peering overviews from the cached inventory', () => {

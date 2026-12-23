@@ -835,6 +835,199 @@
       }
     ]
   },
+  "microsoft.network/dnszones/a": {
+    "title": "DNS A Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.TTL", "fallbackPath": "properties.ttl", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "A records",
+          "path": "properties.ARecords",
+          "fallbackPath": "properties.aRecords",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true },
+        { "label": "Alias target", "path": "properties.targetResource.id", "type": "resource-id", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/dnszones/aaaa": {
+    "title": "DNS AAAA Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.TTL", "fallbackPath": "properties.ttl", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "AAAA records",
+          "path": "properties.AAAARecords",
+          "fallbackPath": "properties.aaaaRecords",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true },
+        { "label": "Alias target", "path": "properties.targetResource.id", "type": "resource-id", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/dnszones/caa": {
+    "title": "DNS CAA Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.TTL", "fallbackPath": "properties.ttl", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "CAA records",
+          "path": "properties.caaRecords",
+          "fallbackPath": "properties.CAARecords",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/dnszones/cname": {
+    "title": "DNS CNAME Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.TTL", "fallbackPath": "properties.ttl", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "CNAME record",
+          "path": "properties.CNAMERecord",
+          "fallbackPath": "properties.cnameRecord",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true },
+        { "label": "Alias target", "path": "properties.targetResource.id", "type": "resource-id", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/dnszones/mx": {
+    "title": "DNS MX Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.TTL", "fallbackPath": "properties.ttl", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "MX records",
+          "path": "properties.MXRecords",
+          "fallbackPath": "properties.mxRecords",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/dnszones/ns": {
+    "title": "DNS NS Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.TTL", "fallbackPath": "properties.ttl", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "NS records",
+          "path": "properties.NSRecords",
+          "fallbackPath": "properties.nsRecords",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/dnszones/ptr": {
+    "title": "DNS PTR Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.TTL", "fallbackPath": "properties.ttl", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "PTR records",
+          "path": "properties.PTRRecords",
+          "fallbackPath": "properties.ptrRecords",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/dnszones/soa": {
+    "title": "DNS SOA Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.TTL", "fallbackPath": "properties.ttl", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "SOA record",
+          "path": "properties.SOARecord",
+          "fallbackPath": "properties.soaRecord",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/dnszones/srv": {
+    "title": "DNS SRV Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.TTL", "fallbackPath": "properties.ttl", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "SRV records",
+          "path": "properties.SRVRecords",
+          "fallbackPath": "properties.srvRecords",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/dnszones/txt": {
+    "title": "DNS TXT Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.TTL", "fallbackPath": "properties.ttl", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "TXT records",
+          "path": "properties.TXTRecords",
+          "fallbackPath": "properties.txtRecords",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
+  },
 
   "microsoft.appconfiguration/configurationstores": {
     "title": "Overview",
@@ -3458,6 +3651,166 @@
         ]
       }
     ]
+  },
+  "microsoft.network/privatednszones/a": {
+    "title": "Private DNS A Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.ttl", "fallbackPath": "properties.TTL", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "A records",
+          "path": "properties.aRecords",
+          "fallbackPath": "properties.ARecords",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Auto-registered", "path": "properties.isAutoRegistered", "type": "boolean", "hideIfEmpty": true },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/privatednszones/aaaa": {
+    "title": "Private DNS AAAA Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.ttl", "fallbackPath": "properties.TTL", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "AAAA records",
+          "path": "properties.aaaaRecords",
+          "fallbackPath": "properties.AAAARecords",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Auto-registered", "path": "properties.isAutoRegistered", "type": "boolean", "hideIfEmpty": true },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/privatednszones/cname": {
+    "title": "Private DNS CNAME Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.ttl", "fallbackPath": "properties.TTL", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "CNAME record",
+          "path": "properties.cnameRecord",
+          "fallbackPath": "properties.CNAMERecord",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Auto-registered", "path": "properties.isAutoRegistered", "type": "boolean", "hideIfEmpty": true },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/privatednszones/mx": {
+    "title": "Private DNS MX Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.ttl", "fallbackPath": "properties.TTL", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "MX records",
+          "path": "properties.mxRecords",
+          "fallbackPath": "properties.MXRecords",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Auto-registered", "path": "properties.isAutoRegistered", "type": "boolean", "hideIfEmpty": true },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/privatednszones/ptr": {
+    "title": "Private DNS PTR Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.ttl", "fallbackPath": "properties.TTL", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "PTR records",
+          "path": "properties.ptrRecords",
+          "fallbackPath": "properties.PTRRecords",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Auto-registered", "path": "properties.isAutoRegistered", "type": "boolean", "hideIfEmpty": true },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/privatednszones/soa": {
+    "title": "Private DNS SOA Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.ttl", "fallbackPath": "properties.TTL", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "SOA record",
+          "path": "properties.soaRecord",
+          "fallbackPath": "properties.SOARecord",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Auto-registered", "path": "properties.isAutoRegistered", "type": "boolean", "hideIfEmpty": true },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/privatednszones/srv": {
+    "title": "Private DNS SRV Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.ttl", "fallbackPath": "properties.TTL", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "SRV records",
+          "path": "properties.srvRecords",
+          "fallbackPath": "properties.SRVRecords",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Auto-registered", "path": "properties.isAutoRegistered", "type": "boolean", "hideIfEmpty": true },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
+  },
+  "microsoft.network/privatednszones/txt": {
+    "title": "Private DNS TXT Record Set",
+    "sections": [{
+      "title": "Record set",
+      "fields": [
+        { "label": "FQDN", "path": "properties.fqdn", "type": "copyable" },
+        { "label": "TTL", "path": "properties.ttl", "fallbackPath": "properties.TTL", "type": "number" },
+        { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge", "hideIfEmpty": true },
+        {
+          "label": "TXT records",
+          "path": "properties.txtRecords",
+          "fallbackPath": "properties.TXTRecords",
+          "type": "json",
+          "hideIfEmpty": true
+        },
+        { "label": "Auto-registered", "path": "properties.isAutoRegistered", "type": "boolean", "hideIfEmpty": true },
+        { "label": "Metadata", "path": "properties.metadata", "type": "json", "hideIfEmpty": true }
+      ]
+    }]
   },
 
   "microsoft.network/natgateways": {

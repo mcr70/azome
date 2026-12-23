@@ -37,6 +37,8 @@ import { PerspectiveConfigService } from '@services/azome/perspective-config.ser
 import { DeclarativeResourceViewComponent } from '../declarative-resource-view.component';
 import { SubnetGroupComponent } from './subnet-group.component';
 import { PerspectiveTypeComponent } from '../perspective-type.component';
+import { DnsViewComponent } from './dns-view.component';
+import { DnsRecordSelection, DnsResource } from './dns-view.service';
 
 const GATEWAY_TYPE_NAMES: Record<string, string> = {
   'microsoft.network/applicationgateways': 'application gateway',
@@ -66,7 +68,8 @@ const GATEWAY_TYPE_NAMES: Record<string, string> = {
     ResourceSelectionBarComponent,
     DeclarativeResourceViewComponent,
     SubnetGroupComponent,
-    PerspectiveTypeComponent
+    PerspectiveTypeComponent,
+    DnsViewComponent
   ],
   templateUrl: './networking-perspective.component.html',
   styleUrls: ['../perspective-shared.scss', './networking-perspective.component.scss']
@@ -85,6 +88,9 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   public loadingDetails = false;
   public detailsError: string | null = null;
   public panels: ResourcePanelConfig[] = [];
+  public dnsResources: DnsResource[] = [];
+  public dnsLoading = false;
+  public dnsError: string | null = null;
 
   private readonly destroy$ = new Subject<void>();
   private readonly inventoryById = new Map<string, AzureResourceDetail>();
@@ -107,6 +113,7 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
         this.config = config;
         this.activeTab = config?.defaultTab ?? 'categories';
         this.loadResources();
+        this.loadDnsResources();
       });
     this.panelService.panels$
       .pipe(takeUntil(this.destroy$))
@@ -115,6 +122,12 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
 
   public get activeConfig(): PerspectiveTabConfig | undefined {
     return this.config?.tabs?.find((tab) => tab.id === this.activeTab);
+  }
+
+  public get privateEndpointIps(): string[] {
+    return [...new Set(this.topologies.flatMap((topology) => topology.subnets.flatMap((subnet) =>
+      subnet.privateEndpoints.flatMap((endpoint) => endpoint.networkInterfaces.flatMap((nic) => nic.privateIpAddresses))
+    )))];
   }
 
   public selectTab(id: string): void {
@@ -180,6 +193,42 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
 
   public refresh(): void {
     this.loadResources();
+    this.loadDnsResources();
+  }
+
+  /** Loads all DNS resource types in one Resource Graph request. */
+  public loadDnsResources(): void {
+    this.dnsLoading = true;
+    this.dnsError = null;
+    const query = [
+      'Resources',
+      '| where type in~ (',
+      "    'microsoft.network/privatednszones',",
+      "    'microsoft.network/dnszones',",
+      "    'microsoft.network/dnsresolvers'",
+      ')',
+      '| project id, name, type, location, resourceGroup, subscriptionId, tags, properties',
+      '| extend dnsGroup = case(',
+      "    type =~ 'microsoft.network/dnszones', 'Public DNS zones',",
+      "    type =~ 'microsoft.network/privatednszones', 'Private DNS zones',",
+      "    type =~ 'microsoft.network/dnsresolvers', 'DNS resolvers',",
+      "    'Other'",
+      ')',
+      "| where dnsGroup != 'Other'",
+      '| order by dnsGroup asc, name asc'
+    ].join('\n');
+    this.resourceGraph.executeObjectQuery<DnsResource>(query, true)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (resources) => {
+          this.dnsResources = resources;
+          this.dnsLoading = false;
+        },
+        error: () => {
+          this.dnsError = 'DNS resources could not be loaded. Check subscription access and try again.';
+          this.dnsLoading = false;
+        }
+      });
   }
 
   /** 
@@ -258,6 +307,31 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
           this.loadingDetails = false;
         }
       });
+  }
+
+  /**
+   * Opens DNS record set details using the ARM response already loaded for its zone.
+   *
+   * @param selection Zone and record set to show in the resource pane.
+   */
+  public openDnsRecordDetails(selection: DnsRecordSelection): void {
+    const { zone, record } = selection;
+    const typeSegments = record.type.split('/').filter(Boolean);
+    const recordType = typeSegments.at(-1) ?? record.type;
+    const resourceType = record.type.includes('/')
+      ? record.type
+      : `${zone.type}/${recordType}`;
+    const name = record.name === '@' ? zone.name : `${record.name}.${zone.name}`;
+    const resource: AzureResourceDetail = {
+      id: record.id ?? `${zone.id}/${recordType}/${record.name}`,
+      name,
+      type: resourceType,
+      location: zone.location,
+      resourceGroup: zone.resourceGroup,
+      properties: record.properties
+    };
+
+    this.panelService.openPanel(resource);
   }
 
   /** Opens a resource details pane for an action emitted by the declarative list. */

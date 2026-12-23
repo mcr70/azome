@@ -4,6 +4,7 @@ import {
   LucideChevronsLeftRightEllipsis,
   LucideCircleQuestionMark,
   LucideEthernetPort,
+  LucideGlobe,
   LucideListTree,
   LucideShieldCheck
 } from '@lucide/angular';
@@ -27,12 +28,15 @@ describe('ResourceTypeIconComponent', () => {
         useValue: {
           getEntry: (type: string) => {
             const normalizedType = type.toLowerCase();
-            const icon = networkCatalogIcons[normalizedType]
-              ?? (normalizedType === 'microsoft.insights/diagnosticsettings'
-                ? 'list-tree'
-                : 'circle-question-mark');
+            const icon = networkCatalogIcons[normalizedType];
+            if (icon) {
+              return of({ icon });
+            }
+            if (normalizedType === 'microsoft.insights/diagnosticsettings') {
+              return of({ icon: 'list-tree' });
+            }
 
-            return of({ icon });
+            return of({ icon: 'circle-question-mark' });
           }
         }
       }]
@@ -62,6 +66,18 @@ describe('ResourceTypeIconComponent', () => {
     for (const [type, icon] of networkIcons) {
       component.type = type;
       expect(component.icon).toBe(icon);
+    }
+  });
+
+  it('uses the globe icon for DNS zones and record child resources', () => {
+    const component = TestBed.runInInjectionContext(() => TestBed.createComponent(ResourceTypeIconComponent).componentInstance);
+    for (const type of [
+      'Microsoft.Network/dnsZones',
+      'Microsoft.Network/privateDnsZones',
+      'Microsoft.Network/privateDnsZones/A'
+    ]) {
+      component.type = type;
+      expect(component.icon).toBe(LucideGlobe.icon);
     }
   });
 

@@ -1,0 +1,283 @@
+.dns-view {
+  display: grid;
+  gap: 16px;
+  color: #172033;
+}
+
+.dns-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.dns-controls label {
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.dns-controls > input,
+.records-heading > input {
+  box-sizing: border-box;
+  min-width: min(320px, 100%);
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+}
+
+.unlinked-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+
+.dns-zone-list,
+.dns-resolver-list,
+.dns-link-list,
+.record-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+
+.dns-zone-list,
+.dns-resolver-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dns-zone {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #d5dee8;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.dns-zone-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dns-zone-toggle {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.dns-zone-toggle:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
+.dns-zone-summary {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dns-zone-title {
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.dns-zone-metadata,
+.dns-resolver-metadata {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+:host ::ng-deep .dns-zone-header .resource-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #0f766e;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+:host ::ng-deep .dns-zone-header .resource-action:hover,
+:host ::ng-deep .dns-zone-header .resource-action:focus-visible {
+  border-color: #0f766e;
+  background: #ccfbf1;
+}
+
+.record-card-metadata {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.dns-disclosure-indicator {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 120ms ease;
+}
+
+.dns-zone-toggle[aria-expanded='true'] .dns-disclosure-indicator {
+  transform: rotate(135deg);
+}
+
+.dns-zone-content {
+  margin: 16px 0 0 32px;
+}
+
+.dns-zone-content[hidden] {
+  display: none;
+}
+
+.dns-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #ccfbf1;
+  color: #115e59;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.dns-badge.warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.dns-zone-content {
+  min-width: 0;
+}
+
+.dns-zone-content > section + section {
+  margin-top: 20px;
+}
+
+.zone-section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.zone-section h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.dns-link-card,
+.record-type-group {
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.dns-link-card {
+  padding: 12px;
+}
+
+.dns-link-card h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+}
+
+.dns-link-card p {
+  margin: 8px 0;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.records-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.records-heading label {
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.records-heading > input {
+  flex: 1 1 220px;
+  min-width: min(220px, 100%);
+}
+
+.record-type-groups {
+  display: grid;
+  gap: 10px;
+}
+
+.record-type-group summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.record-type-group summary span + span {
+  color: #64748b;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.record-card-grid {
+  padding: 10px;
+}
+
+.record-value {
+  overflow-wrap: anywhere;
+}
+
+.status-message,
+.error-message,
+.empty-state {
+  margin: 0;
+  color: #64748b;
+}
+
+.error-message {
+  color: #b91c1c;
+}
+
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}

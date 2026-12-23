@@ -216,4 +216,104 @@ describe('GenericOverviewComponent badges', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('65515');
   });
+
+  it('renders public and private DNS record sets from the shipped configuration', async () => {
+    const response = await fetch('/config/overviews.json');
+    expect(response.ok).toBeTrue();
+    const configs: Record<string, ResourceOverviewConfig> = await response.json();
+    const supportedTypes = [
+      'microsoft.network/dnszones/a',
+      'microsoft.network/dnszones/aaaa',
+      'microsoft.network/dnszones/caa',
+      'microsoft.network/dnszones/cname',
+      'microsoft.network/dnszones/mx',
+      'microsoft.network/dnszones/ns',
+      'microsoft.network/dnszones/ptr',
+      'microsoft.network/dnszones/soa',
+      'microsoft.network/dnszones/srv',
+      'microsoft.network/dnszones/txt',
+      'microsoft.network/privatednszones/a',
+      'microsoft.network/privatednszones/aaaa',
+      'microsoft.network/privatednszones/cname',
+      'microsoft.network/privatednszones/mx',
+      'microsoft.network/privatednszones/ptr',
+      'microsoft.network/privatednszones/soa',
+      'microsoft.network/privatednszones/srv',
+      'microsoft.network/privatednszones/txt'
+    ];
+    expect(supportedTypes.filter((type) => configs[type])).toEqual(supportedTypes);
+
+    const records = [
+      {
+        type: 'microsoft.network/dnszones/ns',
+        resource: {
+          type: 'Microsoft.Network/dnsZones/NS',
+          properties: {
+            fqdn: 'tdp-dt-tietoallas.com.',
+            TTL: 172800,
+            NSRecords: [{ nsdname: 'ns1-04.azure-dns.com.' }]
+          }
+        },
+        expectedValue: 'ns1-04.azure-dns.com.'
+      },
+      {
+        type: 'microsoft.network/dnszones/soa',
+        resource: {
+          type: 'Microsoft.Network/dnsZones/SOA',
+          properties: {
+            fqdn: 'tdp-dt-tietoallas.com.',
+            TTL: 3600,
+            SOARecord: {
+              email: 'azuredns-hostmaster.microsoft.com',
+              host: 'ns1-04.azure-dns.com.',
+              serialNumber: 1
+            }
+          }
+        },
+        expectedValue: 'azuredns-hostmaster.microsoft.com'
+      },
+      {
+        type: 'microsoft.network/dnszones/txt',
+        resource: {
+          type: 'Microsoft.Network/dnsZones/TXT',
+          properties: {
+            fqdn: 'tdp-dt-tietoallas.com.',
+            TTL: 3600,
+            TXTRecords: [{ value: ['t48qu3jgj1d2h8jec7bgaaoj77'] }],
+            metadata: { environment: 'Development' }
+          }
+        },
+        expectedValue: 't48qu3jgj1d2h8jec7bgaaoj77'
+      },
+      {
+        type: 'microsoft.network/privatednszones/a',
+        resource: {
+          type: 'Microsoft.Network/privateDnsZones/A',
+          properties: {
+            fqdn: 'dbstoragexie2rc2n2feay.privatelink.blob.core.windows.net.',
+            ttl: 10,
+            aRecords: [{ ipv4Address: '192.168.4.46' }],
+            isAutoRegistered: false
+          }
+        },
+        expectedValue: '192.168.4.46'
+      }
+    ];
+
+    for (const record of records) {
+      const config = configs[record.type];
+      expect(config).toBeDefined();
+      if (!config) {
+        fail(`Missing overview configuration for ${record.type}`);
+        continue;
+      }
+
+      fixture.componentRef.setInput('resource', record.resource);
+      fixture.componentRef.setInput('config', config);
+      fixture.detectChanges();
+
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain(record.expectedValue);
+    }
+  });
 });

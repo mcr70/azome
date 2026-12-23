@@ -119,7 +119,7 @@ export class ResourceTypeIconComponent {
 
   get icon(): LucideIconData {
     const catalogIcon = this.catalogEntry()?.icon;
-    if (catalogIcon && ICONS[catalogIcon]) {
+    if (catalogIcon && catalogIcon !== 'circle-question-mark' && ICONS[catalogIcon]) {
       return ICONS[catalogIcon];
     }
 
@@ -128,6 +128,9 @@ export class ResourceTypeIconComponent {
 
   private legacyIcon(resourceType: string): LucideIconData {
     const normalized = resourceType.trim().toLowerCase();
+    if (normalized.includes('dnszones')) {
+      return LucideGlobe.icon;
+    }
     if (normalized.includes('resourcegroups') || normalized === 'resourcegroup') {
       return LucideFolder.icon;
     }

@@ -179,6 +179,23 @@
         </div>
       }
 
+      @if (activeTab === 'dns') {
+        <div id="dns-panel" role="tabpanel" aria-labelledby="dns-tab">
+          @if (dnsLoading) {
+            <p class="status-message">Loading DNS resources…</p>
+          } @else if (dnsError) {
+            <div class="error-message" role="alert">{{ dnsError }}</div>
+          } @else {
+            <app-dns-view
+              [resources]="dnsResources"
+              [privateEndpointIps]="privateEndpointIps"
+              (resourceDetails)="openResourceDetails($event)"
+              (recordDetails)="openDnsRecordDetails($event)">
+            </app-dns-view>
+          }
+        </div>
+      }
+
     </div>
 
     @if (pinnedPanels.length > 0) {
