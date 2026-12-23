@@ -208,6 +208,55 @@
     "category": "Networking",
     "capabilities": { "metrics": false, "logs": false }
   },
+  "microsoft.network/dnszones": {
+    "displayName": "DNS Zone",
+    "shortName": "DNS Zone",
+    "icon": "globe",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false }
+  },
+  "microsoft.network/dnsresolvers": {
+    "displayName": "DNS Private Resolver",
+    "shortName": "DNS Resolver",
+    "icon": "network",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false }
+  },
+  "microsoft.network/dnsresolvers/inboundendpoints": {
+    "displayName": "DNS Resolver Inbound Endpoint",
+    "shortName": "Inbound Endpoint",
+    "icon": "radio-tower",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false }
+  },
+  "microsoft.network/dnsresolvers/outboundendpoints": {
+    "displayName": "DNS Resolver Outbound Endpoint",
+    "shortName": "Outbound Endpoint",
+    "icon": "route",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false }
+  },
+  "microsoft.network/dnsforwardingrulesets": {
+    "displayName": "DNS Forwarding Ruleset",
+    "shortName": "Forwarding Ruleset",
+    "icon": "route",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false }
+  },
+  "microsoft.network/dnsforwardingrulesets/forwardingrules": {
+    "displayName": "DNS Forwarding Rule",
+    "shortName": "Forwarding Rule",
+    "icon": "route",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false }
+  },
+  "microsoft.network/dnsforwardingrulesets/virtualnetworklinks": {
+    "displayName": "DNS Forwarding Ruleset VNet Link",
+    "shortName": "Ruleset VNet Link",
+    "icon": "share",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false }
+  },
   "microsoft.network/natgateways": {
     "displayName": "NAT Gateway",
     "shortName": "NAT Gateway",

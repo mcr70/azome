@@ -7,6 +7,22 @@ import { ResourceDataBrowserRegistryService } from './resource-data-browser.regi
 import { ResourceCatalogService, resolveResourceBrowseUrl } from './resource-catalog.service';
 
 describe('ResourceCatalogService', () => {
+  it('configures catalog icons for DNS inventory and resolver resources', () => {
+    const dnsEntries = [
+      ['microsoft.network/dnszones', 'globe'],
+      ['microsoft.network/dnsresolvers', 'network'],
+      ['microsoft.network/dnsresolvers/inboundendpoints', 'radio-tower'],
+      ['microsoft.network/dnsresolvers/outboundendpoints', 'route'],
+      ['microsoft.network/dnsforwardingrulesets', 'route'],
+      ['microsoft.network/dnsforwardingrulesets/forwardingrules', 'route'],
+      ['microsoft.network/dnsforwardingrulesets/virtualnetworklinks', 'share']
+    ] as const;
+
+    for (const [type, icon] of dnsEntries) {
+      expect(catalog[type]?.icon).withContext(type).toBe(icon);
+    }
+  });
+
   it('uses conservative defaults for unknown types without catalog card actions', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()]

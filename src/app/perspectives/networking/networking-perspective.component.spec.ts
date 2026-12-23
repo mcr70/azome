@@ -12,10 +12,28 @@ import { ResourceDetailPanelService, ResourcePanelConfig } from '@services/azome
 import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
 import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
 import { ResourceSelectionService } from '@services/azome/resource-selection.service';
+import perspectives from '../../../../public/config/perspectives.json';
 import { DnsGraphResource, DnsRecordSet, DnsResource } from './dns-view.service';
 import { NetworkingPerspectiveComponent } from './networking-perspective.component';
 
 describe('NetworkingPerspectiveComponent', () => {
+  it('lists DNS zones and resolver without adding DNS child resources to topology', () => {
+    const config = perspectives as {
+      networking: { tabs: Array<{ id: string; query?: { kql: string } }> };
+    };
+    const categories = config.networking.tabs.find((tab) => tab.id === 'categories');
+    const kql = categories?.query?.kql ?? '';
+    const topologyRole = kql.split('topologyRole = case(')[1] ?? '';
+
+    expect(kql).toContain("'microsoft.network/dnszones'");
+    expect(kql).toContain("'microsoft.network/privatednszones'");
+    expect(kql).toContain("'microsoft.network/dnsresolvers'");
+    expect(kql).not.toContain('dnsforwardingrulesets');
+    expect(kql).not.toContain('dnsresolvers/inboundendpoints');
+    expect(kql).not.toContain('dnszones/A');
+    expect(topologyRole).not.toMatch(/dns/i);
+  });
+
   let fixture: ComponentFixture<NetworkingPerspectiveComponent>;
   let component: NetworkingPerspectiveComponent;
   let graph: jasmine.SpyObj<ResourceGraphService>;

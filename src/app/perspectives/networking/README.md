@@ -21,6 +21,9 @@ Public IP addresses belong with the resources referencing them, not directly to 
 Categories is the intended inventory for supported network resources, including those
 that cannot be placed in the VNet/subnet topology. It does not yet include every network
 resource type; for example, NICs support topology but are not listed in Categories.
+Categories includes public and private DNS zones and DNS Private Resolver. Resolver endpoint,
+ruleset, forwarding-rule, and link resources stay in the DNS view, as do DNS record sets; these
+resources are not assigned a topology role.
 
 Keep the following cases distinct:
 
