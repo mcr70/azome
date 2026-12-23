@@ -1,7 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
-import { DnsRecordSet, DnsResource, DnsViewService } from './dns-view.service';
+import {
+  DnsRecordSet,
+  DnsResolverRelatedResource,
+  DnsResource,
+  DnsViewService
+} from './dns-view.service';
 import { DnsViewComponent } from './dns-view.component';
 
 describe('DnsViewComponent', () => {
@@ -75,6 +80,85 @@ describe('DnsViewComponent', () => {
     component.resources = [resolver];
     fixture.detectChanges();
     expect(component.groups.map((group) => group.title)).toEqual(['DNS resolvers']);
+  });
+
+  it('links resolver endpoints, forwarding rules, and VNet links to their detail resources', () => {
+    const inbound: DnsResolverRelatedResource = {
+      id: `${resolver.id}/inboundEndpoints/inbound`,
+      name: 'inbound',
+      type: 'Microsoft.Network/dnsResolvers/inboundEndpoints',
+      properties: {
+        ipConfigurations: [{ privateIpAddress: '10.0.0.4' }]
+      }
+    };
+    const outbound: DnsResolverRelatedResource = {
+      id: `${resolver.id}/outboundEndpoints/outbound`,
+      name: 'outbound',
+      type: 'Microsoft.Network/dnsResolvers/outboundEndpoints',
+      properties: { subnet: { id: '/subnets/dns-outbound' } }
+    };
+    const ruleset: DnsResolverRelatedResource = {
+      id: '/subscriptions/test/resourceGroups/dns/providers/Microsoft.Network/dnsForwardingRulesets/corp',
+      name: 'corp',
+      type: 'Microsoft.Network/dnsForwardingRulesets',
+      properties: { dnsResolverOutboundEndpoints: [{ id: outbound.id }] }
+    };
+    const rule: DnsResolverRelatedResource = {
+      id: `${ruleset.id}/forwardingRules/corp`,
+      name: 'corp',
+      type: 'Microsoft.Network/dnsForwardingRulesets/forwardingRules',
+      properties: { domainName: 'corp.example.com.' }
+    };
+    const link: DnsResolverRelatedResource = {
+      id: `${ruleset.id}/virtualNetworkLinks/spoke`,
+      name: 'spoke',
+      type: 'Microsoft.Network/dnsForwardingRulesets/virtualNetworkLinks',
+      properties: { virtualNetwork: { id: '/virtualNetworks/spoke' } }
+    };
+    component.resources = [resolver];
+    component.resolverResources = [inbound, outbound, ruleset, rule, link];
+    fixture.detectChanges();
+
+    expect(component.resolverForwardingRulesets(resolver)).toEqual([ruleset]);
+    expect(component.forwardingRules(ruleset)).toEqual([rule]);
+    expect(component.forwardingRulesetLinks(ruleset)).toEqual([link]);
+    expect(fixture.nativeElement.textContent).toContain('1 forwarding rules, 1 VNet links');
+    expect(fixture.nativeElement.textContent).not.toContain('corp.example.com.');
+
+    const element = fixture.nativeElement as HTMLElement;
+    const disclosure = element.querySelector<HTMLDetailsElement>(
+      '.dns-resolver-ruleset-details'
+    )!;
+    disclosure.querySelector('summary')!.click();
+    fixture.detectChanges();
+    expect(disclosure.open).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('corp.example.com.');
+    expect(fixture.nativeElement.textContent).toContain('VNet: spoke');
+
+    const detailsSpy = jasmine.createSpy('resourceDetails');
+    component.resourceDetails.subscribe(detailsSpy);
+    element.querySelector<HTMLButtonElement>(
+      '[aria-label="Show details for inbound endpoint inbound"]'
+    )!.click();
+    element.querySelector<HTMLButtonElement>(
+      '[aria-label="Show details for outbound endpoint outbound"]'
+    )!.click();
+    element.querySelector<HTMLButtonElement>(
+      '[aria-label="Show details for forwarding ruleset corp"]'
+    )!.click();
+    element.querySelector<HTMLButtonElement>(
+      '[aria-label="Show details for forwarding rule corp"]'
+    )!.click();
+    element.querySelector<HTMLButtonElement>(
+      '[aria-label="Show details for ruleset virtual network link spoke"]'
+    )!.click();
+    expect(detailsSpy.calls.allArgs()).toEqual([
+      [inbound.id],
+      [outbound.id],
+      [ruleset.id],
+      [rule.id],
+      [link.id]
+    ]);
   });
 
   it('filters unlinked private zones and resource names', () => {

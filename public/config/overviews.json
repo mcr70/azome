@@ -4802,6 +4802,155 @@
       }
     ]
   },
+  "microsoft.network/dnsresolvers/outboundendpoints": {
+    "title": "DNS Private Resolver Outbound Endpoint",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning"
+            }
+          },
+          {
+            "label": "Resource GUID",
+            "path": "properties.resourceGuid",
+            "type": "copyable"
+          },
+          {
+            "label": "Subnet",
+            "path": "properties.subnet.id",
+            "type": "resource-id"
+          }
+        ]
+      }
+    ]
+  },
+  "microsoft.network/dnsforwardingrulesets": {
+    "title": "DNS Forwarding Ruleset",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "General",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning"
+            }
+          },
+          {
+            "label": "Outbound endpoints",
+            "path": "properties.dnsResolverOutboundEndpoints",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Endpoint ID",
+                "path": "id",
+                "type": "resource-id"
+              }
+            ]
+          },
+          {
+            "label": "Metadata",
+            "path": "properties.metadata",
+            "type": "json",
+            "hideIfEmpty": true
+          }
+        ]
+      }
+    ]
+  },
+  "microsoft.network/dnsforwardingrulesets/forwardingrules": {
+    "title": "DNS Forwarding Rule",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "Forwarding configuration",
+        "fields": [
+          {
+            "label": "Domain name",
+            "path": "properties.domainName",
+            "type": "copyable"
+          },
+          {
+            "label": "Rule state",
+            "path": "properties.forwardingRuleState",
+            "type": "badge",
+            "badgeMap": {
+              "Enabled": "success",
+              "Disabled": "warning"
+            }
+          },
+          {
+            "label": "Target DNS servers",
+            "path": "properties.targetDnsServers",
+            "type": "table",
+            "columns": [
+              {
+                "label": "IP address",
+                "path": "ipAddress",
+                "type": "copyable"
+              },
+              {
+                "label": "Port",
+                "path": "port",
+                "type": "number"
+              }
+            ]
+          },
+          {
+            "label": "Metadata",
+            "path": "properties.metadata",
+            "type": "json",
+            "hideIfEmpty": true
+          }
+        ]
+      }
+    ]
+  },
+  "microsoft.network/dnsforwardingrulesets/virtualnetworklinks": {
+    "title": "DNS Forwarding Ruleset Virtual Network Link",
+    "sections": [
+      {
+        "title": "Link",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Updating": "warning"
+            }
+          },
+          {
+            "label": "Virtual network",
+            "path": "properties.virtualNetwork.id",
+            "type": "resource-id"
+          },
+          {
+            "label": "Metadata",
+            "path": "properties.metadata",
+            "type": "json",
+            "hideIfEmpty": true
+          }
+        ]
+      }
+    ]
+  },
 
   "microsoft.eventgrid/systemtopics": {
     "title": "Event Grid System Topic",

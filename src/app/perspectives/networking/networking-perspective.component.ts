@@ -38,7 +38,13 @@ import { DeclarativeResourceViewComponent } from '../declarative-resource-view.c
 import { SubnetGroupComponent } from './subnet-group.component';
 import { PerspectiveTypeComponent } from '../perspective-type.component';
 import { DnsViewComponent } from './dns-view.component';
-import { DnsRecordSelection, DnsResource } from './dns-view.service';
+import {
+  DnsGraphResource,
+  DnsGroup,
+  DnsRecordSelection,
+  DnsResolverRelatedResource,
+  DnsResource
+} from './dns-view.service';
 
 const GATEWAY_TYPE_NAMES: Record<string, string> = {
   'microsoft.network/applicationgateways': 'application gateway',
@@ -46,6 +52,14 @@ const GATEWAY_TYPE_NAMES: Record<string, string> = {
   'microsoft.network/azurefirewalls': 'azure firewall',
   'microsoft.network/bastionhosts': 'bastion'
 };
+
+const DNS_RESOLVER_RELATED_TYPES = new Set([
+  'microsoft.network/dnsresolvers/inboundendpoints',
+  'microsoft.network/dnsresolvers/outboundendpoints',
+  'microsoft.network/dnsforwardingrulesets',
+  'microsoft.network/dnsforwardingrulesets/forwardingrules',
+  'microsoft.network/dnsforwardingrulesets/virtualnetworklinks'
+]);
 
 /**
  * Networking perspective.
@@ -89,11 +103,13 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   public detailsError: string | null = null;
   public panels: ResourcePanelConfig[] = [];
   public dnsResources: DnsResource[] = [];
+  public dnsResolverRelatedResources: DnsResolverRelatedResource[] = [];
   public dnsLoading = false;
   public dnsError: string | null = null;
 
   private readonly destroy$ = new Subject<void>();
   private readonly inventoryById = new Map<string, AzureResourceDetail>();
+  private readonly dnsInventoryById = new Map<string, AzureResourceDetail>();
   private resourceRequest?: Subscription;
   private resourceDetailsRequest?: Subscription;
 
@@ -200,28 +216,37 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   public loadDnsResources(): void {
     this.dnsLoading = true;
     this.dnsError = null;
+    this.dnsResources = [];
+    this.dnsResolverRelatedResources = [];
+    this.dnsInventoryById.clear();
     const query = [
       'Resources',
       '| where type in~ (',
       "    'microsoft.network/privatednszones',",
       "    'microsoft.network/dnszones',",
-      "    'microsoft.network/dnsresolvers'",
+      "    'microsoft.network/dnsresolvers',",
+      "    'microsoft.network/dnsresolvers/inboundendpoints',",
+      "    'microsoft.network/dnsresolvers/outboundendpoints',",
+      "    'microsoft.network/dnsforwardingrulesets',",
+      "    'microsoft.network/dnsforwardingrulesets/forwardingrules',",
+      "    'microsoft.network/dnsforwardingrulesets/virtualnetworklinks'",
       ')',
-      '| project id, name, type, location, resourceGroup, subscriptionId, tags, properties',
-      '| extend dnsGroup = case(',
-      "    type =~ 'microsoft.network/dnszones', 'Public DNS zones',",
-      "    type =~ 'microsoft.network/privatednszones', 'Private DNS zones',",
-      "    type =~ 'microsoft.network/dnsresolvers', 'DNS resolvers',",
-      "    'Other'",
-      ')',
-      "| where dnsGroup != 'Other'",
-      '| order by dnsGroup asc, name asc'
+      '| order by type asc, name asc'
     ].join('\n');
-    this.resourceGraph.executeObjectQuery<DnsResource>(query, true)
+    this.resourceGraph.executeObjectQuery<DnsGraphResource>(query, true)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (resources) => {
-          this.dnsResources = resources;
+          this.dnsResources = resources.flatMap((resource) => {
+            const dnsGroup = this.dnsGroupForType(resource.type);
+            return dnsGroup ? [{ ...resource, dnsGroup }] : [];
+          });
+          this.dnsResolverRelatedResources = resources.filter((resource) =>
+            DNS_RESOLVER_RELATED_TYPES.has(resource.type.toLowerCase())
+          );
+          for (const resource of resources) {
+            this.dnsInventoryById.set(resource.id.toLowerCase(), resource);
+          }
           this.dnsLoading = false;
         },
         error: () => {
@@ -229,6 +254,25 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
           this.dnsLoading = false;
         }
       });
+  }
+
+  /**
+   * Assigns a display group to a public zone, private zone, or resolver resource.
+   *
+   * @param type ARM resource type.
+   * @returns The DNS inventory group, or null for a resolver-related resource.
+   */
+  private dnsGroupForType(type: string): DnsGroup | null {
+    switch (type.toLowerCase()) {
+      case 'microsoft.network/dnszones':
+        return 'Public DNS zones';
+      case 'microsoft.network/privatednszones':
+        return 'Private DNS zones';
+      case 'microsoft.network/dnsresolvers':
+        return 'DNS resolvers';
+      default:
+        return null;
+    }
   }
 
   /** 
@@ -282,7 +326,8 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
 
     this.resourceDetailsRequest?.unsubscribe();
     this.detailsError = null;
-    const cached = this.inventoryById.get(resourceId.toLowerCase());
+    const key = resourceId.toLowerCase();
+    const cached = this.dnsInventoryById.get(key) ?? this.inventoryById.get(key);
     if (cached) {
       this.loadingDetails = false;
       this.panelService.openPanel(cached);

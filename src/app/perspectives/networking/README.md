@@ -39,11 +39,18 @@ inventory as their use cases and relationship data are established.
 
 ## DNS direction
 
-DNS should have its own view for public and private zones, VNet links, and later resolver
-and private endpoint relationships. Topology can provide a compact DNS summary or a link
-to that view when a relationship is known, without embedding the full DNS inventory in
-VNet or subnet groups. DNS resolvers and their subnet associations can also be represented
-in Topology when supported. A configured VNet link alone does not verify name resolution.
+The DNS view covers public and private zones, VNet links, resolver endpoints, and forwarding
+rulesets. Resolver cards provide quick links to inbound and outbound endpoints, rulesets,
+forwarding rules, and ruleset VNet links; each link opens the original resource in the standard
+details pane. Resolver endpoints are child resources of a DNS resolver. Forwarding rulesets are
+separate resources associated with outbound endpoints, and their rules and VNet links are child
+resources of the ruleset.
+
+DNS detail actions use the unmodified Resource Graph resource object for resolver-related
+resources. The view derives relationships from ARM IDs and outbound-endpoint references without
+rewriting the resource properties. Topology can provide a compact DNS summary or a link to this
+view when a relationship is known, without embedding the full DNS inventory in VNet or subnet
+groups. A configured VNet link alone does not verify name resolution.
 
 ## Topology: current foundation
 

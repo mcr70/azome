@@ -12,7 +12,7 @@ import { ResourceDetailPanelService, ResourcePanelConfig } from '@services/azome
 import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
 import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
 import { ResourceSelectionService } from '@services/azome/resource-selection.service';
-import { DnsRecordSet, DnsResource } from './dns-view.service';
+import { DnsGraphResource, DnsRecordSet, DnsResource } from './dns-view.service';
 import { NetworkingPerspectiveComponent } from './networking-perspective.component';
 
 describe('NetworkingPerspectiveComponent', () => {
@@ -163,6 +163,96 @@ describe('NetworkingPerspectiveComponent', () => {
     component.selectTab('topology');
     component.selectTab('categories');
     expect(graph.executeObjectQuery).toHaveBeenCalledTimes(2);
+  });
+
+  it('loads resolver relationships and opens the original Resource Graph resource object', () => {
+    const resolverId = [
+      '/subscriptions/test/resourceGroups/dns/providers/Microsoft.Network',
+      'dnsResolvers/resolver'
+    ].join('/');
+    const resolver: DnsGraphResource = {
+      id: resolverId,
+      name: 'resolver',
+      type: 'Microsoft.Network/dnsResolvers',
+      resourceGroup: 'dns',
+      subscriptionId: 'test',
+      properties: {
+        dnsResolverState: 'Connected',
+        originalResolverSetting: { preserveThisValue: true }
+      }
+    };
+    const inbound: DnsGraphResource = {
+      id: `${resolverId}/inboundEndpoints/inbound`,
+      name: 'inbound',
+      type: 'Microsoft.Network/dnsResolvers/inboundEndpoints',
+      resourceGroup: 'dns',
+      subscriptionId: 'test',
+      properties: {
+        ipConfigurations: [{ privateIpAddress: '10.0.0.4' }],
+        originalEndpointSetting: { preserveThisValue: true }
+      }
+    };
+    const outbound: DnsGraphResource = {
+      id: `${resolverId}/outboundEndpoints/outbound`,
+      name: 'outbound',
+      type: 'Microsoft.Network/dnsResolvers/outboundEndpoints',
+      resourceGroup: 'dns',
+      subscriptionId: 'test',
+      properties: { subnet: { id: '/subnets/dns-outbound' } }
+    };
+    const ruleset: DnsGraphResource = {
+      id: '/subscriptions/test/resourceGroups/dns/providers/Microsoft.Network/dnsForwardingRulesets/corp',
+      name: 'corp',
+      type: 'Microsoft.Network/dnsForwardingRulesets',
+      resourceGroup: 'dns',
+      subscriptionId: 'test',
+      properties: { dnsResolverOutboundEndpoints: [{ id: outbound.id }] }
+    };
+    const rule: DnsGraphResource = {
+      id: `${ruleset.id}/forwardingRules/corp`,
+      name: 'corp',
+      type: 'Microsoft.Network/dnsForwardingRulesets/forwardingRules',
+      resourceGroup: 'dns',
+      subscriptionId: 'test',
+      properties: { domainName: 'corp.example.com.' }
+    };
+    const link: DnsGraphResource = {
+      id: `${ruleset.id}/virtualNetworkLinks/spoke`,
+      name: 'spoke',
+      type: 'Microsoft.Network/dnsForwardingRulesets/virtualNetworkLinks',
+      resourceGroup: 'dns',
+      subscriptionId: 'test',
+      properties: { virtualNetwork: { id: '/virtualNetworks/spoke' } }
+    };
+    graph.executeObjectQuery.and.returnValue(of([
+      resolver,
+      inbound,
+      outbound,
+      ruleset,
+      rule,
+      link
+    ]));
+
+    component.loadDnsResources();
+
+    const query = graph.executeObjectQuery.calls.mostRecent().args[0] as string;
+    expect(query).toContain('microsoft.network/dnsresolvers/inboundendpoints');
+    expect(query).toContain('microsoft.network/dnsresolvers/outboundendpoints');
+    expect(query).toContain('microsoft.network/dnsforwardingrulesets/forwardingrules');
+    expect(query).toContain('microsoft.network/dnsforwardingrulesets/virtualnetworklinks');
+    expect(query).not.toContain('| project');
+    expect(component.dnsResources.map((resource) => resource.dnsGroup))
+      .toEqual(['DNS resolvers']);
+    expect(component.dnsResolverRelatedResources.map((resource) => resource.id))
+      .toEqual([inbound.id, outbound.id, ruleset.id, rule.id, link.id]);
+
+    component.openResourceDetails(inbound.id);
+
+    const openedResource = panels.openPanel.calls.mostRecent().args[0];
+    expect(openedResource).toBe(inbound);
+    expect(openedResource.properties).toBe(inbound.properties);
+    expect(openedResource.properties.originalEndpointSetting.preserveThisValue).toBeTrue();
+    expect(graph.getResourceDetails).not.toHaveBeenCalled();
   });
 
   it('expands subnet groups without opening a dialog or changing selection', () => {

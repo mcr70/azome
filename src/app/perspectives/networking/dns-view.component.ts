@@ -10,6 +10,7 @@ import {
   DnsGroup,
   DnsRecordSet,
   DnsRecordSelection,
+  DnsResolverRelatedResource,
   DnsResource,
   DnsViewService,
   DnsVirtualNetworkLink
@@ -30,6 +31,7 @@ import {
 })
 export class DnsViewComponent {
   @Input() public resources: DnsResource[] = [];
+  @Input() public resolverResources: DnsResolverRelatedResource[] = [];
   @Input() public privateEndpointIps: string[] = [];
   @Output() public resourceDetails = new EventEmitter<string>();
   @Output() public recordDetails = new EventEmitter<DnsRecordSelection>();
@@ -44,6 +46,7 @@ export class DnsViewComponent {
   public linksError = '';
   public recordsError = '';
   public recordQuery = '';
+  public expandedRulesets = new Set<string>();
 
   private linksRequest?: Subscription;
   private recordsRequest?: Subscription;
@@ -167,6 +170,107 @@ export class DnsViewComponent {
   }
 
   /**
+   * Finds resolver endpoint resources directly owned by a resolver.
+   *
+   * @param resolver Resolver that owns the endpoint.
+   * @param endpointType ARM child resource type to find.
+   * @returns Matching endpoint resources in their original Resource Graph shape.
+   */
+  public resolverEndpoints(
+    resolver: DnsResource,
+    endpointType: 'inboundEndpoints' | 'outboundEndpoints'
+  ): DnsResolverRelatedResource[] {
+    const type = `microsoft.network/dnsresolvers/${endpointType}`.toLowerCase();
+    return this.resolverResources.filter((resource) =>
+      resource.type.toLowerCase() === type
+      && this.isDirectChild(resource.id, resolver.id, endpointType)
+    );
+  }
+
+  /**
+   * Finds forwarding rulesets attached to this resolver's outbound endpoints.
+   *
+   * @param resolver Resolver whose outbound endpoints are being checked.
+   * @returns Matching ruleset resources in their original Resource Graph shape.
+   */
+  public resolverForwardingRulesets(resolver: DnsResource): DnsResolverRelatedResource[] {
+    const outboundEndpointIds = new Set(
+      this.resolverEndpoints(resolver, 'outboundEndpoints')
+        .map((endpoint) => endpoint.id.toLowerCase())
+    );
+    if (outboundEndpointIds.size === 0) {
+      return [];
+    }
+
+    return this.resolverResources.filter((resource) => {
+      if (resource.type.toLowerCase() !== 'microsoft.network/dnsforwardingrulesets') {
+        return false;
+      }
+
+      const endpoints = resource.properties?.['dnsResolverOutboundEndpoints'];
+      return Array.isArray(endpoints) && endpoints.some((endpoint: unknown) => {
+        if (typeof endpoint !== 'object' || endpoint === null || !('id' in endpoint)) {
+          return false;
+        }
+        return typeof endpoint.id === 'string'
+          && outboundEndpointIds.has(endpoint.id.toLowerCase());
+      });
+    });
+  }
+
+  /**
+   * Finds forwarding rules that belong to a ruleset.
+   *
+   * @param ruleset Ruleset that owns the rules.
+   * @returns Matching rule resources in their original Resource Graph shape.
+   */
+  public forwardingRules(ruleset: DnsResolverRelatedResource): DnsResolverRelatedResource[] {
+    return this.resolverResources.filter((resource) =>
+      resource.type.toLowerCase()
+        === 'microsoft.network/dnsforwardingrulesets/forwardingrules'
+      && this.isDirectChild(resource.id, ruleset.id, 'forwardingRules')
+    );
+  }
+
+  /**
+   * Finds virtual network links that belong to a forwarding ruleset.
+   *
+   * @param ruleset Ruleset that owns the links.
+   * @returns Matching link resources in their original Resource Graph shape.
+   */
+  public forwardingRulesetLinks(ruleset: DnsResolverRelatedResource): DnsResolverRelatedResource[] {
+    return this.resolverResources.filter((resource) =>
+      resource.type.toLowerCase()
+        === 'microsoft.network/dnsforwardingrulesets/virtualnetworklinks'
+      && this.isDirectChild(resource.id, ruleset.id, 'virtualNetworkLinks')
+    );
+  }
+
+  /**
+   * Toggles whether the child resources of a forwarding ruleset are rendered.
+   *
+   * @param rulesetId Ruleset whose disclosure was activated.
+   */
+  public toggleRulesetExpanded(rulesetId: string): void {
+    if (this.expandedRulesets.has(rulesetId)) {
+      this.expandedRulesets.delete(rulesetId);
+      return;
+    }
+
+    this.expandedRulesets.add(rulesetId);
+  }
+
+  /**
+   * Checks whether a ruleset's child-resource links are currently rendered.
+   *
+   * @param rulesetId Ruleset to check.
+   * @returns Whether its details disclosure is open.
+   */
+  public isRulesetExpanded(rulesetId: string): boolean {
+    return this.expandedRulesets.has(rulesetId);
+  }
+
+  /**
    * Returns the DNS record type from either its short or ARM-qualified type.
    *
    * @param record Record set to inspect.
@@ -225,6 +329,18 @@ export class DnsViewComponent {
 
   public vnetName(id: string): string {
     return id.split('/').filter(Boolean).at(-1) ?? id;
+  }
+
+  /**
+   * Checks whether a resource ID is a direct child under the expected ARM collection.
+   *
+   * @param resourceId Candidate child resource ID.
+   * @param parentId Parent resource ID.
+   * @param collection ARM child collection segment.
+   * @returns Whether the resource is in the parent's expected child collection.
+   */
+  private isDirectChild(resourceId: string, parentId: string, collection: string): boolean {
+    return resourceId.toLowerCase().startsWith(`${parentId}/${collection}/`.toLowerCase());
   }
 
   public matchesPrivateEndpoint(record: DnsRecordSet): boolean {

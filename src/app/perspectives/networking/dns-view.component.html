@@ -44,6 +44,114 @@
                 <span>State: {{ resource.properties['dnsResolverState'] ?? '—' }}</span>
                 <span>Provisioning: {{ resource.properties['provisioningState'] ?? '—' }}</span>
                 <span>VNet: {{ vnetName(resource.properties['virtualNetwork']?.id ?? '—') }}</span>
+                @if (resolverEndpoints(resource, 'inboundEndpoints').length > 0) {
+                  <div class="dns-resolver-related-group">
+                    <strong>Inbound endpoints</strong>
+                    <div class="dns-resolver-links">
+                      @for (
+                        endpoint of resolverEndpoints(resource, 'inboundEndpoints');
+                        track endpoint.id
+                      ) {
+                        <button
+                          type="button"
+                          class="dns-resolver-link"
+                          [attr.aria-label]="'Show details for inbound endpoint ' + endpoint.name"
+                          (click)="resourceDetails.emit(endpoint.id)">
+                          <app-resource-type-icon
+                            [type]="endpoint.type"
+                            [size]="16">
+                          </app-resource-type-icon>
+                          {{ endpoint.name }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+                @if (resolverEndpoints(resource, 'outboundEndpoints').length > 0) {
+                  <div class="dns-resolver-related-group">
+                    <strong>Outbound endpoints</strong>
+                    <div class="dns-resolver-links">
+                      @for (
+                        endpoint of resolverEndpoints(resource, 'outboundEndpoints');
+                        track endpoint.id
+                      ) {
+                        <button
+                          type="button"
+                          class="dns-resolver-link"
+                          [attr.aria-label]="'Show details for outbound endpoint ' + endpoint.name"
+                          (click)="resourceDetails.emit(endpoint.id)">
+                          <app-resource-type-icon
+                            [type]="endpoint.type"
+                            [size]="16">
+                          </app-resource-type-icon>
+                          {{ endpoint.name }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+                @if (resolverForwardingRulesets(resource).length > 0) {
+                  <div class="dns-resolver-related-group">
+                    <strong>Forwarding rulesets</strong>
+                    <div class="dns-resolver-links">
+                      @for (
+                        ruleset of resolverForwardingRulesets(resource);
+                        track ruleset.id
+                      ) {
+                        <button
+                          type="button"
+                          class="dns-resolver-link"
+                          [attr.aria-label]="'Show details for forwarding ruleset ' + ruleset.name"
+                          (click)="resourceDetails.emit(ruleset.id)">
+                          <app-resource-type-icon
+                            [type]="ruleset.type"
+                            [size]="16">
+                          </app-resource-type-icon>
+                          {{ ruleset.name }}
+                        </button>
+                        <details
+                          class="dns-resolver-ruleset-details">
+                          <summary (click)="toggleRulesetExpanded(ruleset.id)">
+                            {{ forwardingRules(ruleset).length }} forwarding rules,
+                            {{ forwardingRulesetLinks(ruleset).length }} VNet links
+                          </summary>
+                          @if (isRulesetExpanded(ruleset.id)) {
+                            @for (rule of forwardingRules(ruleset); track rule.id) {
+                              <button
+                                type="button"
+                                class="dns-resolver-link dns-resolver-child-link"
+                                [attr.aria-label]="'Show details for forwarding rule ' + rule.name"
+                                (click)="resourceDetails.emit(rule.id)">
+                                <app-resource-type-icon
+                                  [type]="rule.type"
+                                  [size]="16">
+                                </app-resource-type-icon>
+                                Rule:
+                                {{ rule.properties?.['domainName'] ?? rule.name }}
+                              </button>
+                            }
+                            @for (link of forwardingRulesetLinks(ruleset); track link.id) {
+                              <button
+                                type="button"
+                                class="dns-resolver-link dns-resolver-child-link"
+                                [attr.aria-label]="
+                                  'Show details for ruleset virtual network link ' + link.name
+                                "
+                                (click)="resourceDetails.emit(link.id)">
+                                <app-resource-type-icon
+                                  [type]="link.type"
+                                  [size]="16">
+                                </app-resource-type-icon>
+                                VNet:
+                                {{ vnetName(link.properties?.['virtualNetwork']?.id ?? link.name) }}
+                              </button>
+                            }
+                          }
+                        </details>
+                      }
+                    </div>
+                  </div>
+                }
               </div>
               <app-resource-details-action
                 card-actions

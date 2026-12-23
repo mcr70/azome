@@ -188,6 +188,7 @@
           } @else {
             <app-dns-view
               [resources]="dnsResources"
+              [resolverResources]="dnsResolverRelatedResources"
               [privateEndpointIps]="privateEndpointIps"
               (resourceDetails)="openResourceDetails($event)"
               (recordDetails)="openDnsRecordDetails($event)">

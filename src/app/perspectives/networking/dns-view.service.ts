@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable, map, shareReplay } from 'rxjs';
 import { ArmApiService } from '@services/azure/arm-api.service';
+import { AzureResourceDetail } from '@services/azure/resource-graph.service';
 
 export type DnsGroup = 'Public DNS zones' | 'Private DNS zones' | 'DNS resolvers';
 
@@ -50,16 +51,16 @@ export interface DnsResourceProperties {
   [key: string]: unknown;
 }
 
-export interface DnsResource {
-  id: string;
-  name: string;
-  type: string;
-  dnsGroup: DnsGroup;
-  location?: string;
+export interface DnsGraphResource extends AzureResourceDetail {
   resourceGroup: string;
   subscriptionId: string;
-  tags?: Record<string, string>;
   properties: DnsResourceProperties;
+}
+
+export type DnsResolverRelatedResource = AzureResourceDetail;
+
+export interface DnsResource extends DnsGraphResource {
+  dnsGroup: DnsGroup;
 }
 
 interface ArmList<T> {

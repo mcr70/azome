@@ -316,4 +316,88 @@ describe('GenericOverviewComponent badges', () => {
       expect(text).toContain(record.expectedValue);
     }
   });
+
+  it('renders DNS resolver endpoints and forwarding resources from the shipped configuration', async () => {
+    const response = await fetch('/config/overviews.json');
+    expect(response.ok).toBeTrue();
+    const configs: Record<string, ResourceOverviewConfig> = await response.json();
+    const resources = [
+      {
+        type: 'microsoft.network/dnsresolvers/inboundendpoints',
+        resource: {
+          type: 'Microsoft.Network/dnsResolvers/inboundEndpoints',
+          properties: {
+            provisioningState: 'Succeeded',
+            ipConfigurations: [{
+              privateIpAddress: '10.0.0.4',
+              privateIpAllocationMethod: 'Dynamic',
+              subnet: { id: '/virtualNetworks/hub/subnets/inbound' }
+            }]
+          }
+        },
+        expectedValues: ['10.0.0.4', 'inbound']
+      },
+      {
+        type: 'microsoft.network/dnsresolvers/outboundendpoints',
+        resource: {
+          type: 'Microsoft.Network/dnsResolvers/outboundEndpoints',
+          properties: {
+            provisioningState: 'Succeeded',
+            subnet: { id: '/virtualNetworks/hub/subnets/outbound' }
+          }
+        },
+        expectedValues: ['outbound']
+      },
+      {
+        type: 'microsoft.network/dnsforwardingrulesets',
+        resource: {
+          type: 'Microsoft.Network/dnsForwardingRulesets',
+          properties: {
+            dnsResolverOutboundEndpoints: [{ id: '/dnsResolvers/resolver/outboundEndpoints/outbound' }]
+          }
+        },
+        expectedValues: ['outbound']
+      },
+      {
+        type: 'microsoft.network/dnsforwardingrulesets/forwardingrules',
+        resource: {
+          type: 'Microsoft.Network/dnsForwardingRulesets/forwardingRules',
+          properties: {
+            domainName: 'corp.example.com.',
+            forwardingRuleState: 'Enabled',
+            targetDnsServers: [{ ipAddress: '10.1.0.53', port: 53 }]
+          }
+        },
+        expectedValues: ['corp.example.com.', 'Enabled', '10.1.0.53', '53']
+      },
+      {
+        type: 'microsoft.network/dnsforwardingrulesets/virtualnetworklinks',
+        resource: {
+          type: 'Microsoft.Network/dnsForwardingRulesets/virtualNetworkLinks',
+          properties: {
+            virtualNetwork: { id: '/virtualNetworks/spoke' }
+          }
+        },
+        expectedValues: ['spoke']
+      }
+    ];
+
+    for (const entry of resources) {
+      const config = configs[entry.type];
+      expect(config).toBeDefined();
+      if (!config) {
+        fail(`Missing overview configuration for ${entry.type}`);
+        continue;
+      }
+
+      fixture.componentRef.setInput('resource', entry.resource);
+      fixture.componentRef.setInput('config', config);
+      fixture.detectChanges();
+
+      const text = fixture.nativeElement.textContent as string;
+      for (const value of entry.expectedValues) {
+        expect(text).toContain(value);
+      }
+    }
+  });
 });
