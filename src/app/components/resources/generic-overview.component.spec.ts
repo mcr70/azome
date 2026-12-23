@@ -155,4 +155,65 @@ describe('GenericOverviewComponent badges', () => {
     expect(fixture.nativeElement.textContent).toContain('Not associated');
     expect(fixture.nativeElement.querySelector('.resource-id-copy')).toBeNull();
   });
+
+  it('renders virtual network gateway settings from the shipped configuration', async () => {
+    const response = await fetch('/config/overviews.json');
+    expect(response.ok).toBeTrue();
+    const configs: Record<string, ResourceOverviewConfig> = await response.json();
+    const config = configs['microsoft.network/virtualnetworkgateways'];
+    const resource = {
+      type: 'Microsoft.Network/virtualNetworkGateways',
+      sku: null,
+      properties: {
+        provisioningState: 'Succeeded',
+        gatewayType: 'Vpn',
+        vpnType: 'RouteBased',
+        sku: { name: 'VpnGw1AZ' },
+        activeActive: false,
+        enableBgp: false,
+        bgpSettings: { asn: 65515, bgpPeeringAddress: '192.0.2.1' },
+        ipConfigurations: [
+          {
+            name: 'first',
+            properties: {
+              subnet: { id: '/networks/hub/subnets/GatewaySubnet' },
+              publicIPAddress: { id: '/publicIPAddresses/gateway-ip' }
+            }
+          },
+          {
+            name: 'second',
+            properties: {
+              subnet: { id: '/networks/hub/subnets/GatewaySubnet' },
+              publicIPAddress: { id: '/publicIPAddresses/secondary-ip' }
+            }
+          }
+        ],
+        vpnClientConfiguration: {
+          vpnClientAddressPool: { addressPrefixes: ['10.0.0.0/24'] },
+          vpnClientProtocols: ['OpenVPN'],
+          vpnAuthenticationTypes: ['AAD']
+        }
+      }
+    };
+    fixture.componentRef.setInput('resource', resource);
+    fixture.componentRef.setInput('config', config);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('VpnGw1AZ');
+    expect(text).toContain('RouteBased');
+    expect(text).toContain('GatewaySubnet');
+    expect(text).toContain('gateway-ip');
+    expect(text).toContain('secondary-ip');
+    expect(text).toContain('10.0.0.0/24');
+    expect(text).toContain('OpenVPN');
+    expect(text).not.toContain('65515');
+
+    fixture.componentRef.setInput('resource', {
+      ...resource,
+      properties: { ...resource.properties, enableBgp: true }
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('65515');
+  });
 });

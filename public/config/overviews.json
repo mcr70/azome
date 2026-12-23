@@ -67,6 +67,145 @@
     ]
   },
 
+  "microsoft.network/virtualnetworkgateways": {
+    "title": "Virtual network gateway",
+    "variant": "wide",
+    "sections": [
+      {
+        "title": "Gateway",
+        "fields": [
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Failed": "danger",
+              "Creating": "warning",
+              "Updating": "warning",
+              "Deleting": "warning"
+            }
+          },
+          {
+            "label": "Gateway type",
+            "path": "properties.gatewayType",
+            "type": "badge"
+          },
+          {
+            "label": "VPN type",
+            "path": "properties.vpnType",
+            "type": "text"
+          },
+          {
+            "label": "SKU",
+            "path": "properties.sku.name",
+            "fallbackPath": "sku.name",
+            "type": "badge"
+          },
+          {
+            "label": "Generation",
+            "path": "properties.vpnGatewayGeneration",
+            "type": "text"
+          },
+          {
+            "label": "Active-active",
+            "path": "properties.activeActive",
+            "type": "boolean"
+          },
+          {
+            "label": "Public IP addresses",
+            "path": "properties.publicIpAddresses",
+            "type": "list"
+          }
+        ]
+      },
+      {
+        "title": "IP configurations",
+        "fields": [
+          {
+            "label": "Configurations",
+            "path": "properties.ipConfigurations",
+            "type": "table",
+            "columns": [
+              {
+                "label": "Name",
+                "path": "name",
+                "type": "text"
+              },
+              {
+                "label": "Private IP",
+                "path": "properties.privateIPAddress",
+                "type": "text"
+              },
+              {
+                "label": "Allocation",
+                "path": "properties.privateIPAllocationMethod",
+                "type": "text"
+              },
+              {
+                "label": "Subnet",
+                "path": "properties.subnet.id",
+                "type": "resource-id"
+              },
+              {
+                "label": "Public IP",
+                "path": "properties.publicIPAddress.id",
+                "type": "resource-id"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "BGP",
+        "fields": [
+          {
+            "label": "Enabled",
+            "path": "properties.enableBgp",
+            "type": "boolean"
+          },
+          {
+            "label": "ASN",
+            "path": "properties.bgpSettings.asn",
+            "type": "number",
+            "when": { "path": "properties.enableBgp", "equals": true }
+          },
+          {
+            "label": "Peering address",
+            "path": "properties.bgpSettings.bgpPeeringAddress",
+            "type": "copyable",
+            "when": { "path": "properties.enableBgp", "equals": true }
+          }
+        ]
+      },
+      {
+        "title": "Point-to-site VPN",
+        "fields": [
+          {
+            "label": "Client address pool",
+            "path": "properties.vpnClientConfiguration.vpnClientAddressPool.addressPrefixes",
+            "type": "list"
+          },
+          {
+            "label": "Protocols",
+            "path": "properties.vpnClientConfiguration.vpnClientProtocols",
+            "type": "list"
+          },
+          {
+            "label": "Authentication types",
+            "path": "properties.vpnClientConfiguration.vpnAuthenticationTypes",
+            "type": "list"
+          },
+          {
+            "label": "Gateway FQDN",
+            "path": "properties.vpnClientConfiguration.vpnProfileMetadata.gatewayFqdn",
+            "type": "copyable"
+          }
+        ]
+      }
+    ]
+  },
+
   "microsoft.network/virtualnetworks/subnets": {
     "title": "Subnet overview",
     "sections": [
