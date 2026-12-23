@@ -169,7 +169,7 @@
   "microsoft.network/azurefirewalls": {
     "displayName": "Azure Firewall",
     "shortName": "Firewall",
-    "icon": "shield",
+    "icon": "brick-wall-shield",
     "category": "Networking",
     "capabilities": { "metrics": false, "logs": false }
   },
@@ -190,14 +190,14 @@
   "microsoft.network/privateendpoints": {
     "displayName": "Private Endpoint",
     "shortName": "Private Endpoint",
-    "icon": "shield",
+    "icon": "shield-check",
     "category": "Networking",
     "capabilities": { "metrics": false, "logs": false }
   },
   "microsoft.network/networkinterfaces": {
     "displayName": "Network Interface",
     "shortName": "NIC",
-    "icon": "plug",
+    "icon": "ethernet-port",
     "category": "Networking",
     "capabilities": { "metrics": false, "logs": false }
   },
@@ -235,7 +235,7 @@
   "microsoft.network/virtualnetworks": {
     "displayName": "Virtual Network",
     "shortName": "VNet",
-    "icon": "network",
+    "icon": "chevrons-left-right-ellipsis",
     "category": "Networking",
     "capabilities": {
       "metrics": false,
@@ -245,7 +245,7 @@
   "microsoft.network/virtualnetworks/subnets": {
     "displayName": "Subnet",
     "shortName": "Subnet",
-    "icon": "router",
+    "icon": "network",
     "category": "Networking",
     "capabilities": {
       "metrics": false,
