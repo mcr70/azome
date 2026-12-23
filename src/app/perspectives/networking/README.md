@@ -22,29 +22,25 @@ The current VNet → subnet view includes peerings, subnet address prefixes, NSG
 table associations, delegations, service endpoints, NAT gateways, private endpoints, and
 network interfaces with VM references when available.
 
-## Compact topology and subnet overview
+## Expandable subnet groups
 
-Keep the VNet → subnet layout, but make subnet cards concise and consistent in size:
+Each VNet contains full-width, expandable subnet groups. The compact header shows the subnet
+name, address prefixes, attached resource counts, and applicable NSG, route table, NAT gateway,
+delegation, and service endpoint settings. Expanding it reveals separately collapsible private
+endpoint and network interface groups with resource cards and selection actions.
 
-- Show the subnet name and address prefixes, along with its NSG and route table when
-  associated. Include compact indicators for NAT gateway, delegations, and service endpoints.
-- Replace inline private endpoint and network interface lists with counts and a **Subnet
-  overview** action. Do not show empty resource groups as though data had loaded successfully.
-- Open a subnet overview dialog for the full, searchable lists of attached resources and
-  their relevant relationships. Handle long names and large lists without stretching the
-  topology grid.
-- Keep the existing resource detail panel for individual resources. The subnet overview
-  describes relationships; resource details describe a selected resource.
+The subnet's details action opens the standard resource details pane, including a declarative
+overview for `Microsoft.Network/virtualNetworks/subnets`. The subnet's overview and JSON are
+derived from the child object embedded in the Resource Graph VNet result, not a separate ARM
+response. Opening details for the subnet or an attached resource does not close its group.
+Dialogs remain reserved for action-oriented workflows rather than subnet navigation.
 
-Individual resource details use the existing resource panel, displayed over the dimmed
-subnet dialog. The overview remains open with its search and scroll position intact. Closing
-the resource panel returns to the overview; pinning it moves the panel into the workspace
-while keeping the overview open.
-
-Dialogs and panels must work with a keyboard: users need a visible indication of the
-current control, a way to close the active view, and a predictable return to the control
-or context they came from. Avoid persistent mouse-click outlines without removing the
-visible indicator needed for keyboard navigation.
+Categories, Topology, and Graph share one paginated Resource Graph inventory query.
+The query labels resources with their category and topology role; application code resolves
+nested VNet subnets and potentially multiple NIC subnet references by full ID. The existing
+flat declarative grouping cannot represent those nested and multi-subnet relationships.
+NICs support topology without changing the existing Categories inventory. Details for resources
+in the inventory use the cached query result; other references are fetched on demand.
 
 ### Private endpoints and network interfaces
 
@@ -58,8 +54,8 @@ Where the data is available, show useful context such as private IP addresses, p
 endpoint targets, and VM references. Handle multiple IPs, missing relationships, and
 unavailable details without guessing or hiding unmatched resources.
 
-Topology filtering must find attached resources and retain their VNet and subnet context. Selecting
-an attached resource should open the existing resource detail panel. Only show populated
+Topology filtering must find attached resources and retain their VNet and subnet context. An
+attached resource's details action opens the existing resource detail panel. Only show populated
 groups; preserve the distinction between an absent association and data that could not be
 loaded. Failed requests must be visible rather than presented as empty results. A resource
 associated with multiple subnets may appear under each as a reference to the same resource.

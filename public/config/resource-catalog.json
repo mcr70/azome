@@ -221,6 +221,16 @@
       "logs": false
     }
   },
+  "microsoft.network/virtualnetworks/subnets": {
+    "displayName": "Subnet",
+    "shortName": "Subnet",
+    "icon": "router",
+    "category": "Networking",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    }
+  },
   "microsoft.storage/storageaccounts": {
     "displayName": "Storage Account",
     "shortName": "Storage",

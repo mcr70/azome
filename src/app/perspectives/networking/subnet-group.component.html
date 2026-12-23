@@ -1,0 +1,132 @@
+<section class="subnet-group">
+  <div class="subnet-header">
+    <input
+      type="checkbox"
+      [checked]="selection.isSelected(subnet.resource.id)"
+      [attr.aria-label]="'Select subnet ' + subnet.name"
+      (change)="selection.toggleResources([{
+        id: subnet.resource.id,
+        name: subnet.name,
+        type: subnet.resource.type,
+        resourceGroup: topology.resourceGroup
+      }])">
+    <button
+      type="button"
+      class="subnet-toggle"
+      [attr.aria-expanded]="expanded || forceExpanded"
+      [attr.aria-controls]="contentId"
+      (click)="toggle()">
+      <app-resource-type-icon
+        type="Microsoft.Network/virtualNetworks/subnets"
+        [size]="24">
+      </app-resource-type-icon>
+      <span class="subnet-title">
+        <strong>{{ subnet.name }}</strong>
+        <span>{{ subnet.addressPrefixes.join(', ') || 'No address prefix' }}</span>
+      </span>
+      <span class="subnet-counts">
+        @if (subnet.privateEndpoints.length) {
+          <span>Private endpoints ({{ subnet.privateEndpoints.length }})</span>
+        }
+        @if (subnet.networkInterfaces.length) {
+          <span>Network interfaces ({{ subnet.networkInterfaces.length }})</span>
+        }
+      </span>
+      <span class="disclosure-indicator" aria-hidden="true"></span>
+    </button>
+    <app-resource-details-action
+      [resourceId]="subnet.resource.id"
+      [resourceName]="subnet.name"
+      (detailsClick)="details.emit($event.resourceId)">
+    </app-resource-details-action>
+  </div>
+
+  <div class="subnet-controls">
+    @if (subnet.networkSecurityGroupId && subnet.networkSecurityGroupName) {
+      <app-resource-nsg-action
+        [nsgId]="subnet.networkSecurityGroupId"
+        [nsgName]="subnet.networkSecurityGroupName"
+        (nsgClick)="details.emit($event.resourceId)">
+      </app-resource-nsg-action>
+    }
+    @if (subnet.routeTableId && subnet.routeTableName) {
+      <app-resource-route-table-action
+        [routeTableId]="subnet.routeTableId"
+        [routeTableName]="subnet.routeTableName"
+        (routeTableClick)="details.emit($event.resourceId)">
+      </app-resource-route-table-action>
+    }
+    @if (subnet.natGateway; as gateway) {
+      <button type="button" class="control-chip" (click)="details.emit(gateway.id)">
+        NAT: {{ gateway.name }}
+      </button>
+    }
+    @for (delegation of subnet.delegations; track delegation) {
+      <span class="control-chip">Delegation: {{ delegation }}</span>
+    }
+    @for (endpoint of subnet.serviceEndpoints; track endpoint) {
+      <span class="control-chip">Service endpoint: {{ endpoint }}</span>
+    }
+  </div>
+
+  <div class="subnet-content" [id]="contentId" [hidden]="!expanded && !forceExpanded">
+    @if (!subnet.privateEndpoints.length && !subnet.networkInterfaces.length) {
+      <p class="empty-message">No private endpoints or network interfaces found.</p>
+    }
+    @if (subnet.privateEndpoints.length) {
+      <app-perspective-type
+        label="Private endpoints"
+        [resources]="privateEndpointResources"
+        [defaultCollapsed]="true"
+        [forceExpanded]="forceExpanded">
+        @for (endpoint of subnet.privateEndpoints; track endpoint.id) {
+          <app-resource-card
+            [resourceId]="endpoint.id"
+            [name]="endpoint.name"
+            type="Microsoft.Network/privateEndpoints"
+            [resourceGroup]="endpoint.resourceGroup"
+            [selectable]="true">
+            <app-resource-details-action
+              card-actions
+              [resourceId]="endpoint.id"
+              [resourceName]="endpoint.name"
+              (detailsClick)="details.emit($event.resourceId)">
+            </app-resource-details-action>
+          </app-resource-card>
+        }
+      </app-perspective-type>
+    }
+    @if (subnet.networkInterfaces.length) {
+      <app-perspective-type
+        label="Network interfaces"
+        [resources]="networkInterfaceResources"
+        [defaultCollapsed]="true"
+        [forceExpanded]="forceExpanded">
+        @for (nic of subnet.networkInterfaces; track nic.id) {
+          <app-resource-card
+            [resourceId]="nic.id"
+            [name]="nic.name"
+            type="Microsoft.Network/networkInterfaces"
+            [resourceGroup]="nic.resourceGroup"
+            [selectable]="true">
+            <app-resource-details-action
+              card-actions
+              [resourceId]="nic.id"
+              [resourceName]="nic.name"
+              (detailsClick)="details.emit($event.resourceId)">
+            </app-resource-details-action>
+            @if (nic.virtualMachine; as vm) {
+              <button
+                card-metadata
+                type="button"
+                class="vm-link"
+                (click)="$event.stopPropagation(); details.emit(vm.id)">
+                VM: {{ vm.name }}
+              </button>
+            }
+          </app-resource-card>
+        }
+      </app-perspective-type>
+    }
+  </div>
+</section>

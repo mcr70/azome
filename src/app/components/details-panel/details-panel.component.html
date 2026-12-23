@@ -1,4 +1,4 @@
-@if (!pinned || overlay) {
+@if (!pinned) {
   <div class="backdrop" (click)="close.emit()"></div>
 }
 
@@ -20,7 +20,7 @@
           {{ pinned ? '📌' : '📍' }}
         </button>
       }
-      <button #closeButton type="button" class="close-button" (click)="close.emit()" aria-label="Close panel">
+      <button type="button" class="close-button" (click)="close.emit()" aria-label="Close panel">
         &times;
       </button>
     </div>

@@ -1,0 +1,140 @@
+:host {
+  display: block;
+}
+
+.subnet-group {
+  padding: 14px;
+  border: 1px solid #d5dee8;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.subnet-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.subnet-toggle {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.subnet-toggle:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
+:host ::ng-deep .subnet-header .resource-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #0f766e;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+:host ::ng-deep .subnet-header .resource-action:hover,
+:host ::ng-deep .subnet-header .resource-action:focus-visible {
+  border-color: #0f766e;
+  background: #ccfbf1;
+}
+
+.subnet-title {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.subnet-title span,
+.subnet-counts {
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.subnet-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.disclosure-indicator {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+[aria-expanded='true'] .disclosure-indicator {
+  transform: rotate(135deg);
+}
+
+.subnet-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0 32px;
+}
+
+.control-chip {
+  padding: 3px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #334155;
+  font: inherit;
+  font-size: 0.75rem;
+}
+
+button.control-chip,
+.vm-link {
+  cursor: pointer;
+}
+
+.subnet-content {
+  margin: 16px 0 0 32px;
+}
+
+.subnet-content[hidden] {
+  display: none;
+}
+
+.empty-message {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.vm-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0f766e;
+  font: inherit;
+  text-align: left;
+}
+

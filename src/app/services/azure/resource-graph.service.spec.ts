@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '@environments/environment';
 import {
   AzureTaggedAppResource,
+  NetworkingInventoryResource,
   NetworkTopology,
   ResourceGraphQueryResult,
   ResourceGraphService
@@ -29,6 +30,8 @@ describe('ResourceGraphService', () => {
       type: 'microsoft.network/virtualnetworks',
       resourceGroup: 'network',
       location: 'westeurope',
+      category: 'Virtual networks',
+      topologyRole: 'vnet',
       properties: {
         subnets: [{
           id: subnetId,
@@ -45,39 +48,37 @@ describe('ResourceGraphService', () => {
       }
     };
 
-    it('paginates both inventories and matches subnet attachments by case-insensitive ID', () => {
+    it('paginates one inventory and matches subnet attachments by case-insensitive ID', () => {
       let result: NetworkTopology[] | undefined;
-      service.getNetworkTopologies().subscribe((topologies) => result = topologies);
+      service.executeObjectQuery<NetworkingInventoryResource>('network inventory', true)
+        .subscribe((resources) => result = service.buildNetworkTopologies(resources));
 
-      const requests = http.match(url);
-      expect(requests.length).toBe(2);
-      const networksRequest = requests.find((request) => request.request.body.query.includes('virtualnetworks'));
-      const attachmentsRequest = requests.find((request) => request.request.body.query.includes('privateendpoints'));
-      expect(networksRequest).toBeDefined();
-      expect(attachmentsRequest).toBeDefined();
-      networksRequest!.flush({ data: [network], $skipToken: 'networks-page-2' });
-      attachmentsRequest!.flush({
-        data: [{
+      http.expectOne(url).flush({
+        data: [network, {
           id: '/pe/storage',
           name: 'storage-pe',
           type: 'Microsoft.Network/privateEndpoints',
+          resourceGroup: 'private',
+          location: 'westeurope',
+          category: 'Private endpoints',
+          topologyRole: 'privateEndpoint',
           properties: { subnet: { id: subnetId.toUpperCase() } }
         }],
-        $skipToken: 'attachments-page-2'
+        $skipToken: 'page-2'
       });
       expect(result).toBeUndefined();
 
-      const secondPages = http.match(url);
-      const networkPage = secondPages.find((request) => request.request.body.options.$skipToken === 'networks-page-2');
-      const attachmentPage = secondPages.find(
-        (request) => request.request.body.options.$skipToken === 'attachments-page-2'
-      );
-      networkPage!.flush({ data: [] });
-      attachmentPage!.flush({
+      const secondPage = http.expectOne(url);
+      expect(secondPage.request.body.options.$skipToken).toBe('page-2');
+      secondPage.flush({
         data: [{
           id: '/nic/app',
           name: 'app-nic',
           type: 'Microsoft.Network/networkInterfaces',
+          resourceGroup: 'compute',
+          location: 'westeurope',
+          category: '',
+          topologyRole: 'networkInterface',
           properties: {
             ipConfigurations: [
               { properties: { subnet: { id: subnetId } } },
@@ -91,6 +92,10 @@ describe('ResourceGraphService', () => {
           id: '/pe/other',
           name: 'unmatched',
           type: 'Microsoft.Network/privateEndpoints',
+          resourceGroup: 'private',
+          location: 'westeurope',
+          category: 'Private endpoints',
+          topologyRole: 'privateEndpoint',
           properties: { subnet: { id: '/different/subnet' } }
         }]
       });
@@ -99,40 +104,75 @@ describe('ResourceGraphService', () => {
       expect(subnet?.natGateway?.name).toBe('nat');
       expect(subnet?.delegations).toEqual(['Microsoft.Web/serverFarms']);
       expect(subnet?.serviceEndpoints).toEqual(['Microsoft.Storage']);
-      expect(subnet?.privateEndpoints).toEqual([{ id: '/pe/storage', name: 'storage-pe' }]);
+      expect(subnet?.privateEndpoints).toEqual([{
+        id: '/pe/storage',
+        name: 'storage-pe',
+        resourceGroup: 'private'
+      }]);
       expect(subnet?.networkInterfaces.length).toBe(1);
       expect(subnet?.networkInterfaces[0].virtualMachine?.name).toBe('vm');
+      expect(subnet?.networkInterfaces[0].resourceGroup).toBe('compute');
+      expect(subnet?.resource.id).toBe(subnetId);
+      expect(subnet?.resource.properties.addressPrefix).toBe('10.0.1.0/24');
     });
 
     it('rejects truncated data without a continuation token instead of showing an empty topology', () => {
       const next = jasmine.createSpy('next');
       const error = jasmine.createSpy('error');
-      service.getNetworkTopologies().subscribe({ next, error });
-
-      const requests = http.match(url);
-      requests[0].flush({ data: [network], resultTruncated: 'true' });
-      if (!requests[1].cancelled) {
-        requests[1].flush({ data: [] });
-      }
+      service.executeObjectQuery('network inventory', true).subscribe({ next, error });
+      http.expectOne(url).flush({ data: [network], resultTruncated: 'true' });
 
       expect(next).not.toHaveBeenCalled();
       expect(error).toHaveBeenCalled();
     });
 
-    it('does not emit partial topology when an attachment page fails', () => {
+    it('does not emit partial inventory when a later page fails', () => {
       const next = jasmine.createSpy('next');
       const error = jasmine.createSpy('error');
-      service.getNetworkTopologies().subscribe({ next, error });
-
-      const requests = http.match(url);
-      const networksRequest = requests.find((request) => request.request.body.query.includes('virtualnetworks'));
-      const attachmentsRequest = requests.find((request) => request.request.body.query.includes('privateendpoints'));
-      networksRequest!.flush({ data: [network] });
-      attachmentsRequest!.flush({ data: [], $skipToken: 'next-page' });
+      service.executeObjectQuery('network inventory', true).subscribe({ next, error });
+      http.expectOne(url).flush({ data: [network], $skipToken: 'next-page' });
       http.expectOne(url).flush('Forbidden', { status: 403, statusText: 'Forbidden' });
 
       expect(next).not.toHaveBeenCalled();
       expect(error).toHaveBeenCalled();
+    });
+
+    it('rejects inventory that does not contain topology grouping fields', () => {
+      expect(() => service.buildNetworkTopologies([{
+        ...network,
+        topologyRole: undefined
+      } as unknown as NetworkingInventoryResource])).toThrowError(/topologyRole/);
+    });
+
+    it('associates a NIC with every distinct subnet referenced by its IP configurations', () => {
+      const secondSubnetId = `${vnetId}/subnets/other`;
+      const resources: NetworkingInventoryResource[] = [{
+        ...network,
+        properties: {
+          subnets: [
+            ...network.properties.subnets,
+            { id: secondSubnetId, name: 'other', properties: {} }
+          ]
+        }
+      }, {
+        id: '/nic/multiple',
+        name: 'multiple',
+        type: 'Microsoft.Network/networkInterfaces',
+        resourceGroup: 'compute',
+        location: 'westeurope',
+        category: '',
+        topologyRole: 'networkInterface',
+        properties: {
+          ipConfigurations: [
+            { properties: { subnet: { id: subnetId } } },
+            { properties: { subnet: { id: secondSubnetId } } }
+          ]
+        }
+      }];
+
+      const subnets = service.buildNetworkTopologies(resources)[0].subnets;
+      expect(subnets.map((subnet) => subnet.networkInterfaces[0]?.id))
+        .toEqual(['/nic/multiple', '/nic/multiple']);
     });
   });
 

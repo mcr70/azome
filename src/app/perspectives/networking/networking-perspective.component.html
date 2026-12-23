@@ -117,81 +117,13 @@
                 </div>
               }
               <div class="subnet-grid">
-                @for (subnet of topology.subnets; track subnet) {
-                  <app-resource-card
-                    class="subnet"
-                    type="Microsoft.Network/virtualNetworks/subnets"
-                    [name]="subnet.name"
-                    [resourceId]="subnetResourceId(topology.id, subnet.name)"
-                    [resourceGroup]="topology.resourceGroup"
-                    [selectable]="true"
-                    [iconSize]="28"
-                    [maxWidth]="'none'"
-                    [hasFooter]="true">
-                    <ng-container card-title-prefix>
-                      <p class="resource-kind">Subnet</p>
-                    </ng-container>
-                    <ng-container card-header-trailing>
-                      <dl class="subnet-address-space">
-                        <dt>Address prefix</dt>
-                        <dd>{{ subnet.addressPrefixes.join(', ') || 'No address prefix' }}</dd>
-                      </dl>
-                    </ng-container>
-                    <ng-container card-footer>
-                      <div class="controls">
-                        @if (subnet.networkSecurityGroupId && subnet.networkSecurityGroupName) {
-                          <app-resource-nsg-action
-                            [nsgId]="subnet.networkSecurityGroupId"
-                            [nsgName]="subnet.networkSecurityGroupName"
-                            (nsgClick)="openResourceDetails($event.resourceId, $event.event)">
-                          </app-resource-nsg-action>
-                        }
-                        @if (subnet.routeTableName) {
-                          <app-resource-route-table-action
-                            [routeTableId]="subnet.routeTableId"
-                            [routeTableName]="subnet.routeTableName"
-                            (routeTableClick)="openResourceDetails($event.resourceId, $event.event)">
-                          </app-resource-route-table-action>
-                        }
-                        @if (subnet.natGateway; as natGateway) {
-                          <button
-                            type="button"
-                            class="control-btn"
-                            [attr.aria-label]="'Show details for NAT gateway ' + natGateway.name"
-                            (click)="openResourceDetails(natGateway.id, $event)">
-                            <app-resource-type-icon type="Microsoft.Network/natGateways" [size]="16">
-                            </app-resource-type-icon>
-                            {{ natGateway.name }}
-                          </button>
-                        }
-                      </div>
-                      @if (subnet.delegations.length > 0 || subnet.serviceEndpoints.length > 0) {
-                        <div class="subnet-settings">
-                          @if (subnet.delegations.length > 0) {
-                            <span>Delegations ({{ subnet.delegations.length }})</span>
-                          }
-                          @if (subnet.serviceEndpoints.length > 0) {
-                            <span>Service endpoints ({{ subnet.serviceEndpoints.length }})</span>
-                          }
-                        </div>
-                      }
-                      <div class="subnet-overview-actions">
-                        @if (subnet.privateEndpoints.length > 0) {
-                          <span>Private endpoints ({{ subnet.privateEndpoints.length }})</span>
-                        }
-                        @if (subnet.networkInterfaces.length > 0) {
-                          <span>Network interfaces ({{ subnet.networkInterfaces.length }})</span>
-                        }
-                        <button
-                          type="button"
-                          class="control-btn overview-button"
-                          [attr.aria-label]="'Open subnet overview for ' + subnet.name"
-                          (click)="openSubnetOverview(topology, subnet, $event)">
-                          Open subnet overview
-                        </button>
-                      </div>
-                    </ng-container>
-                  </app-resource-card>
+                @for (subnet of topology.subnets; track subnet.resource.id) {
+                  <app-subnet-group
+                    [topology]="topology"
+                    [subnet]="subnet"
+                    [forceExpanded]="!!filterQuery.trim()"
+                    (details)="openResourceDetails($event)">
+                  </app-subnet-group>
                 }
               </div>
             </article>
@@ -232,25 +164,4 @@
     </app-resource-detail-pane>
   }
 
-  @if (selectedSubnet; as selected) {
-    <app-subnet-overview-dialog
-      [subnet]="selected.subnet"
-      [virtualNetworkName]="selected.virtualNetworkName"
-      [detailsOpen]="!!subnetResourcePanel"
-      [loadingDetails]="loadingDetails"
-      [detailsError]="subnetDetailsError"
-      (closeOverview)="closeSubnetOverview(true)"
-      (closeResourceDetails)="subnetResourcePanel && closePanel(subnetResourcePanel.id)"
-      (resourceSelected)="openResourceDetails($event, undefined, true)">
-      @if (subnetResourcePanel; as panel) {
-        <app-resource-detail-pane
-          [panel]="panel"
-          [pinned]="panel.pinned"
-          [overlay]="true"
-          (close)="closePanel($event)"
-          (togglePin)="togglePanelPin($event)">
-        </app-resource-detail-pane>
-      }
-    </app-subnet-overview-dialog>
-  }
 </section>

@@ -67,6 +67,46 @@
     ]
   },
 
+  "microsoft.network/virtualnetworks/subnets": {
+    "title": "Subnet overview",
+    "sections": [
+      {
+        "title": "Configuration",
+        "fields": [
+          { "label": "Address prefix", "path": "properties.addressPrefix", "type": "text" },
+          { "label": "Address prefixes", "path": "properties.addressPrefixes", "type": "list" },
+          { "label": "Provisioning state", "path": "properties.provisioningState", "type": "badge" },
+          { "label": "Network security group", "path": "properties.networkSecurityGroup.id", "type": "resource-id" },
+          { "label": "Route table", "path": "properties.routeTable.id", "type": "resource-id" },
+          { "label": "NAT gateway", "path": "properties.natGateway.id", "type": "resource-id" }
+        ]
+      },
+      {
+        "title": "Delegations and service endpoints",
+        "fields": [
+          {
+            "label": "Delegations",
+            "path": "properties.delegations",
+            "type": "table",
+            "columns": [
+              { "label": "Name", "path": "name", "type": "text" },
+              { "label": "Service", "path": "properties.serviceName", "type": "text" }
+            ]
+          },
+          {
+            "label": "Service endpoints",
+            "path": "properties.serviceEndpoints",
+            "type": "table",
+            "columns": [
+              { "label": "Service", "path": "service", "type": "text" },
+              { "label": "Locations", "path": "locations", "type": "list" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
   "microsoft.network/virtualnetworks": {
     "title": "Virtual network overview",
     "variant": "wide",

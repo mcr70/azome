@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { EMPTY, Observable, forkJoin, of } from 'rxjs';
+import { EMPTY, Observable, of } from 'rxjs';
 import { expand, map, reduce } from 'rxjs/operators';
 import { environment } from '@environments/environment';
 import { AzureDataResource } from './data.model';
@@ -66,18 +66,20 @@ interface ResourceGraphTableResponse {
   $skipToken?: string;
 }
 
-interface AzureNetworkResource {
-  id: string;
-  name: string;
-  type: string;
+export interface NetworkingInventoryResource extends AzureResourceDetail {
   resourceGroup: string;
   location: string;
-  properties: {
+  category: string;
+  topologyRole: string;
+  properties?: {
     addressSpace?: {
       addressPrefixes?: string[];
     };
     subnets?: AzureSubnet[];
     virtualNetworkPeerings?: AzurePeering[];
+    subnet?: { id?: string };
+    ipConfigurations?: { properties?: { subnet?: { id?: string } } }[];
+    virtualMachine?: { id?: string };
   };
 }
 
@@ -145,17 +147,10 @@ export interface AzureSubnet {
   };
 }
 
-interface AzureSubnetAttachment extends AzureResource {
-  properties?: {
-    subnet?: { id?: string };
-    ipConfigurations?: { properties?: { subnet?: { id?: string } } }[];
-    virtualMachine?: { id?: string };
-  };
-}
-
 export interface NetworkResourceReference {
   id: string;
   name: string;
+  resourceGroup?: string;
 }
 
 export interface NetworkInterfaceReference extends NetworkResourceReference {
@@ -181,6 +176,7 @@ export interface NetworkPeering {
 
 export interface NetworkSubnet {
   name: string;
+  resource: AzureResourceDetail;
   addressPrefixes: string[];
   networkSecurityGroupId: string | null;
   networkSecurityGroupName?: string | null;
@@ -253,25 +249,6 @@ export class ResourceGraphService {
         return response;
       }),
       reduce<Page, T[]>((items, response) => items.concat(response.data ?? []), [])
-    );
-  }
-
-  /**
-   * Get all network topologies in the Azure subscription.
-   * 
-   * @returns An observable that emits an array of network topologies.
-   */
-  public getNetworkTopologies(): Observable<NetworkTopology[]> {
-    const networksQuery = "Resources | where type =~ 'microsoft.network/virtualnetworks' "
-      + '| project id, name, type, resourceGroup, location, properties';
-    const attachmentsQuery = "Resources | where type in~ ('microsoft.network/privateendpoints', "
-      + "'microsoft.network/networkinterfaces') | project id, name, type, properties";
-
-    return forkJoin({
-      networks: this.executeObjectQuery<AzureNetworkResource>(networksQuery, true),
-      attachments: this.executeObjectQuery<AzureSubnetAttachment>(attachmentsQuery, true)
-    }).pipe(
-      map(({ networks, attachments }) => this.toNetworkTopologies(networks, attachments))
     );
   }
 
@@ -491,23 +468,29 @@ export class ResourceGraphService {
   /**
    * Builds subnet associations from full resource IDs returned by Resource Graph.
    *
-   * @param networks Virtual networks in the configured subscription.
-   * @param attachments Private endpoints and network interfaces visible to the caller.
+   * @param resources Networking inventory returned by the configured KQL query.
    * @returns Virtual network topologies with their discovered subnet attachments.
    */
-  private toNetworkTopologies(
-    networks: AzureNetworkResource[],
-    attachments: AzureSubnetAttachment[]
-  ): NetworkTopology[] {
-    const subnetIndex = new Map<string, NetworkSubnet>();
-    const topologies = networks.map((resource) => this.toTopology(resource, subnetIndex));
+  public buildNetworkTopologies(resources: NetworkingInventoryResource[]): NetworkTopology[] {
+    if (resources.some((resource) => typeof resource.topologyRole !== 'string'
+      || typeof resource.category !== 'string')) {
+      throw new Error('Networking query results must include category and topologyRole.');
+    }
 
-    for (const attachment of attachments) {
-      const type = attachment.type.toLowerCase();
-      if (type === 'microsoft.network/privateendpoints') {
+    const subnetIndex = new Map<string, NetworkSubnet>();
+    const topologies = resources
+      .filter((resource) => resource.topologyRole === 'vnet')
+      .map((resource) => this.toTopology(resource, subnetIndex));
+
+    for (const attachment of resources) {
+      if (attachment.topologyRole === 'privateEndpoint') {
         const subnet = subnetIndex.get((attachment.properties?.subnet?.id ?? '').toLowerCase());
-        subnet?.privateEndpoints.push({ id: attachment.id, name: attachment.name });
-      } else if (type === 'microsoft.network/networkinterfaces') {
+        subnet?.privateEndpoints.push({
+          id: attachment.id,
+          name: attachment.name,
+          resourceGroup: attachment.resourceGroup
+        });
+      } else if (attachment.topologyRole === 'networkInterface') {
         const subnetIds = new Set(
           (attachment.properties?.ipConfigurations ?? [])
             .map((configuration) => configuration.properties?.subnet?.id?.toLowerCase())
@@ -522,6 +505,7 @@ export class ResourceGraphService {
           subnetIndex.get(subnetId)?.networkInterfaces.push({
             id: attachment.id,
             name: attachment.name,
+            resourceGroup: attachment.resourceGroup,
             virtualMachine
           });
         }
@@ -538,17 +522,27 @@ export class ResourceGraphService {
    * @param subnetIndex Lookup populated with normalized subnet IDs.
    * @returns The mapped virtual network topology.
    */
-  private toTopology(resource: AzureNetworkResource, subnetIndex: Map<string, NetworkSubnet>): NetworkTopology {
+  private toTopology(
+    resource: NetworkingInventoryResource,
+    subnetIndex: Map<string, NetworkSubnet>
+  ): NetworkTopology {
     return {
       id: resource.id,
       name: resource.name,
       resourceGroup: resource.resourceGroup,
       location: resource.location,
-      addressPrefixes: resource.properties.addressSpace?.addressPrefixes ?? [],
-      subnets: (resource.properties.subnets ?? []).map((subnet) => {
+      addressPrefixes: resource.properties?.addressSpace?.addressPrefixes ?? [],
+      subnets: (resource.properties?.subnets ?? []).map((subnet) => {
         const natGatewayId = subnet.properties.natGateway?.id;
+        const subnetId = subnet.id ?? `${resource.id}/subnets/${subnet.name}`;
         const mapped: NetworkSubnet = {
           name: subnet.name,
+          resource: {
+            ...subnet,
+            id: subnetId,
+            type: 'Microsoft.Network/virtualNetworks/subnets',
+            resourceGroup: resource.resourceGroup
+          },
           addressPrefixes: subnet.properties.addressPrefixes ?? this.toArray(subnet.properties.addressPrefix),
           networkSecurityGroupId: subnet.properties.networkSecurityGroup?.id ?? null,
           networkSecurityGroupName: this.resourceName(subnet.properties.networkSecurityGroup?.id),
@@ -566,11 +560,10 @@ export class ResourceGraphService {
           privateEndpoints: [],
           networkInterfaces: []
         };
-        const subnetId = subnet.id ?? `${resource.id}/subnets/${subnet.name}`;
         subnetIndex.set(subnetId.toLowerCase(), mapped);
         return mapped;
       }),
-      peerings: (resource.properties.virtualNetworkPeerings ?? []).map((peering) => ({
+      peerings: (resource.properties?.virtualNetworkPeerings ?? []).map((peering) => ({
         name: peering.name,
         remoteVirtualNetworkId: peering.properties.remoteVirtualNetwork?.id ?? null,
         remoteVirtualNetworkName: this.resourceName(peering.properties.remoteVirtualNetwork?.id),
