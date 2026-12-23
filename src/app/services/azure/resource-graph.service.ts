@@ -84,6 +84,7 @@ export interface NetworkingInventoryResource extends AzureResourceDetail {
 }
 
 interface AzurePeering {
+  id?: string;
   name: string;
   properties: {
     peeringState?: string;
@@ -169,6 +170,7 @@ export interface NetworkTopology {
 
 export interface NetworkPeering {
   name: string;
+  resource: AzureResourceDetail;
   remoteVirtualNetworkId: string | null;
   remoteVirtualNetworkName: string | null;
   peeringState: string | null;
@@ -565,6 +567,12 @@ export class ResourceGraphService {
       }),
       peerings: (resource.properties?.virtualNetworkPeerings ?? []).map((peering) => ({
         name: peering.name,
+        resource: {
+          ...peering,
+          id: peering.id ?? `${resource.id}/virtualNetworkPeerings/${peering.name}`,
+          type: 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings',
+          resourceGroup: resource.resourceGroup
+        },
         remoteVirtualNetworkId: peering.properties.remoteVirtualNetwork?.id ?? null,
         remoteVirtualNetworkName: this.resourceName(peering.properties.remoteVirtualNetwork?.id),
         peeringState: peering.properties.peeringState ?? null

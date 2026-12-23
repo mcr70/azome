@@ -17,7 +17,9 @@
 
       @if (activeTab === 'categories' || (!loading && !error && topologies.length > 0)) {
         <app-text-filter
-          label="Filter networking resources by category, type, group, name or location"
+          [label]="activeTab === 'categories'
+            ? 'Filter networking resources by category, type, group, name or location'
+            : 'Filter topology by name, type, group, address or location'"
           placeholder="Search terms; prefix a term with ! to exclude it"
           [query]="filterQuery"
           (queryChange)="onFilterChange($event)">
@@ -103,16 +105,27 @@
                     [resources]="subnetSelectionResources(topology)"
                     [label]="topology.name + ' subnets'">
                   </app-resource-grid-selection>
+                  <app-resource-details-action
+                    [resourceId]="topology.id"
+                    [resourceName]="topology.name"
+                    (detailsClick)="openResourceDetails($event.resourceId, $event.event)">
+                  </app-resource-details-action>
                 </div>
               </header>
               @if (topology.peerings.length > 0) {
                 <div class="peering-list">
                   <span class="peering-label">Peerings</span>
-                  @for (peering of topology.peerings; track peering) {
-                    <span class="peering-chip" [class.inactive]="peering.peeringState !== 'Connected'">
+                  @for (peering of topology.peerings; track peering.resource.id) {
+                    <button
+                      type="button"
+                      class="peering-chip"
+                      [class.inactive]="peering.peeringState !== 'Connected'"
+                      [attr.aria-label]="'Show details for peering ' + peering.name"
+                      [title]="'View peering: ' + peering.name"
+                      (click)="openResourceDetails(peering.resource.id)">
                       {{ peering.remoteVirtualNetworkName || 'Unknown network' }}
                       <small>({{ peering.peeringState || 'Unknown state' }})</small>
-                    </span>
+                    </button>
                   }
                 </div>
               }

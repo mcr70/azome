@@ -180,6 +180,13 @@
     "category": "Networking",
     "capabilities": { "metrics": false, "logs": false }
   },
+  "microsoft.network/networkinterfaces": {
+    "displayName": "Network Interface",
+    "shortName": "NIC",
+    "icon": "plug",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false }
+  },
   "microsoft.network/privatednszones": {
     "displayName": "Private DNS Zone",
     "shortName": "Private DNS",

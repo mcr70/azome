@@ -6,6 +6,7 @@ import { takeUntil } from 'rxjs/operators';
 import {
   AzureResourceDetail,
   NetworkingInventoryResource,
+  NetworkSubnet,
   NetworkTopology,
   ResourceGraphService
 } from '@services/azure/resource-graph.service';
@@ -13,6 +14,7 @@ import { NetworkGraphComponent } from './network-graph.component';
 import { ResourceDetailPaneComponent } from '@components/resources/resource-detail-pane.component';
 import { ResourceDetailPanelService, ResourcePanelConfig } from '@services/azome/resource-detail-panel.service';
 import { ResourceTypeIconComponent } from '@components/resource-card/resource-type-icon.component';
+import { ResourceDetailsActionComponent } from '@components/resource-card/actions';
 import { ResourceGridSelectionComponent } from '@components/resource-grid-selection/resource-grid-selection.component';
 import { TextFilterComponent } from '@components/text-filter/text-filter.component';
 import { ResourceSelectionBarComponent } from '@components/resource-selection-bar.component';
@@ -21,6 +23,7 @@ import { SelectedAzureResource } from '@services/azome/resource-selection.servic
 import {
   selectFloatingPanel,
   selectPinnedPanels,
+  resourceGroupFromId,
   shortResourceTypeName
 } from '../perspective-utils';
 
@@ -47,6 +50,7 @@ import { SubnetGroupComponent } from './subnet-group.component';
     NetworkGraphComponent,
     ResourceDetailPaneComponent,
     ResourceTypeIconComponent,
+    ResourceDetailsActionComponent,
     ResourceGridSelectionComponent,
     TextFilterComponent,
     ResourceSelectionBarComponent,
@@ -140,6 +144,9 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
           for (const topology of topologies) {
             for (const subnet of topology.subnets) {
               this.inventoryById.set(subnet.resource.id.toLowerCase(), subnet.resource);
+            }
+            for (const peering of topology.peerings) {
+              this.inventoryById.set(peering.resource.id.toLowerCase(), peering.resource);
             }
           }
           this.resources = resources.filter((resource) => !!resource.category);
@@ -314,31 +321,65 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.filteredTopologies = this.topologies
-      .map((topology) => ({
-        ...topology,
-        subnets: topology.subnets.filter((subnet) =>
-          matchesTextFilter(
-            this.filterQuery,
-            topology.resourceGroup,
-            topology.name,
-            subnet.name,
-            subnet.networkSecurityGroupName,
-            subnet.routeTableName,
-            subnet.natGateway?.name,
-            ...subnet.delegations,
-            ...subnet.serviceEndpoints,
-            ...subnet.privateEndpoints.map((endpoint) => endpoint.name),
-            ...subnet.networkInterfaces.flatMap((networkInterface) => [
-              networkInterface.name,
-              networkInterface.virtualMachine?.name
-            ])
-          )
-        )
-      }))
-      .filter((topology) =>
-        matchesTextFilter(this.filterQuery, topology.resourceGroup, topology.name)
-        || topology.subnets.length > 0
+    this.filteredTopologies = this.topologies.flatMap((topology) => {
+      const networkFields = [
+        topology.name,
+        topology.resourceGroup,
+        topology.location,
+        'virtual network',
+        'Microsoft.Network/virtualNetworks',
+        ...topology.addressPrefixes,
+        ...topology.peerings.flatMap((peering) => [
+          'peering',
+          peering.name,
+          peering.remoteVirtualNetworkName,
+          peering.peeringState
+        ])
+      ];
+      const subnets = topology.subnets.filter((subnet) =>
+        matchesTextFilter(this.filterQuery, ...networkFields, ...this.subnetSearchFields(subnet))
       );
+
+      return matchesTextFilter(this.filterQuery, ...networkFields) || subnets.length
+        ? [{ ...topology, subnets }]
+        : [];
+    });
+  }
+
+  /**
+   * Builds the searchable values for a subnet and its visible associations.
+   *
+   * @param subnet Subnet whose fields should be searched.
+   * @returns Search terms for names, types, addresses, settings, and attached resource groups.
+   */
+  private subnetSearchFields(subnet: NetworkSubnet): Array<string | null | undefined> {
+    return [
+      'subnet',
+      subnet.resource.type,
+      subnet.name,
+      ...subnet.addressPrefixes,
+      subnet.networkSecurityGroupName,
+      resourceGroupFromId(subnet.networkSecurityGroupId),
+      subnet.networkSecurityGroupId ? 'network security group networksecuritygroups nsg' : null,
+      subnet.routeTableName,
+      resourceGroupFromId(subnet.routeTableId),
+      subnet.routeTableId ? 'route table routetables' : null,
+      subnet.natGateway?.name,
+      resourceGroupFromId(subnet.natGateway?.id),
+      subnet.natGateway ? 'nat gateway natgateways' : null,
+      ...subnet.delegations,
+      ...subnet.serviceEndpoints,
+      ...subnet.privateEndpoints.flatMap((endpoint) => [
+        'private endpoint privateendpoints',
+        endpoint.name,
+        endpoint.resourceGroup
+      ]),
+      ...subnet.networkInterfaces.flatMap((networkInterface) => [
+        'network interface networkinterfaces nic',
+        networkInterface.name,
+        networkInterface.resourceGroup,
+        networkInterface.virtualMachine?.name
+      ])
+    ];
   }
 }

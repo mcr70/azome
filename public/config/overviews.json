@@ -107,6 +107,49 @@
     ]
   },
 
+  "microsoft.network/virtualnetworks/virtualnetworkpeerings": {
+    "title": "Virtual network peering overview",
+    "sections": [
+      {
+        "title": "Peering",
+        "fields": [
+          { "label": "Remote virtual network", "path": "properties.remoteVirtualNetwork.id", "type": "resource-id" },
+          {
+            "label": "Peering state",
+            "path": "properties.peeringState",
+            "type": "badge",
+            "badgeMap": {
+              "Initiated": "warning",
+              "Connected": "success",
+              "Disconnected": "danger"
+            }
+          },
+          { "label": "Sync level", "path": "properties.peeringSyncLevel", "type": "text" },
+          {
+            "label": "Provisioning state",
+            "path": "properties.provisioningState",
+            "type": "badge",
+            "badgeMap": {
+              "Succeeded": "success",
+              "Updating": "warning",
+              "Deleting": "warning",
+              "Failed": "danger"
+            }
+          }
+        ]
+      },
+      {
+        "title": "Traffic and gateway settings",
+        "fields": [
+          { "label": "Allow virtual network access", "path": "properties.allowVirtualNetworkAccess", "type": "boolean" },
+          { "label": "Allow forwarded traffic", "path": "properties.allowForwardedTraffic", "type": "boolean" },
+          { "label": "Allow gateway transit", "path": "properties.allowGatewayTransit", "type": "boolean" },
+          { "label": "Use remote gateways", "path": "properties.useRemoteGateways", "type": "boolean" }
+        ]
+      }
+    ]
+  },
+
   "microsoft.network/virtualnetworks": {
     "title": "Virtual network overview",
     "variant": "wide",

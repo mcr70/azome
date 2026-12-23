@@ -22,6 +22,28 @@
   min-width: 0;
 }
 
+:host ::ng-deep .network-header .resource-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #0f766e;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+:host ::ng-deep .network-header .resource-action:hover,
+:host ::ng-deep .network-header .resource-action:focus-visible {
+  border-color: #0f766e;
+  background: #ccfbf1;
+}
+
 .view-toggle {
   display: inline-flex;
   margin-bottom: 20px;
@@ -120,7 +142,18 @@
   border-radius: 999px;
   background: #f0fdfa;
   color: #0f766e;
+  cursor: pointer;
+  font: inherit;
   font-size: 0.8125rem;
+}
+
+.peering-chip:hover {
+  border-color: #0f766e;
+}
+
+.peering-chip:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
 }
 
 .peering-chip.inactive {

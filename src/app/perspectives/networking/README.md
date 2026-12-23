@@ -25,14 +25,17 @@ network interfaces with VM references when available.
 ## Expandable subnet groups
 
 Each VNet contains full-width, expandable subnet groups. The compact header shows the subnet
-name, address prefixes, attached resource counts, and applicable NSG, route table, NAT gateway,
-delegation, and service endpoint settings. Expanding it reveals separately collapsible private
-endpoint and network interface groups with resource cards and selection actions.
+name, address prefixes, attached resource counts, and counts of delegations and service endpoints.
+While a subnet is collapsed, quick links open associated NSG, route table, and NAT gateway resources.
+Expanding it replaces the quick links with resource cards for network controls, private endpoints,
+and network interfaces. Subnet settings are available in the subnet's overview pane.
+Resource groups with at most ten entries are initially open; larger groups are initially closed.
+Subnets themselves start closed.
 
-The subnet's details action opens the standard resource details pane, including a declarative
-overview for `Microsoft.Network/virtualNetworks/subnets`. The subnet's overview and JSON are
-derived from the child object embedded in the Resource Graph VNet result, not a separate ARM
-response. Opening details for the subnet or an attached resource does not close its group.
+The VNet and subnet details actions open the standard resource details pane. A peering link opens
+the peering's own overview rather than the remote VNet. Subnet and peering overviews and JSON are
+derived from the child objects embedded in the Resource Graph VNet result, not separate ARM
+responses. Opening details for the subnet or an attached resource does not close its group.
 Dialogs remain reserved for action-oriented workflows rather than subnet navigation.
 
 Categories, Topology, and Graph share one paginated Resource Graph inventory query.
@@ -54,7 +57,9 @@ Where the data is available, show useful context such as private IP addresses, p
 endpoint targets, and VM references. Handle multiple IPs, missing relationships, and
 unavailable details without guessing or hiding unmatched resources.
 
-Topology filtering must find attached resources and retain their VNet and subnet context. An
+Topology filtering searches VNet, peering, subnet and attached-resource names, relevant types,
+address prefixes, available resource groups, VNet location, and subnet settings. It retains the
+matching VNet and subnet context; matching a subnet does not filter its individual cards. An
 attached resource's details action opens the existing resource detail panel. Only show populated
 groups; preserve the distinction between an absent association and data that could not be
 loaded. Failed requests must be visible rather than presented as empty results. A resource

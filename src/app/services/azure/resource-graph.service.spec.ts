@@ -174,6 +174,29 @@ describe('ResourceGraphService', () => {
       expect(subnets.map((subnet) => subnet.networkInterfaces[0]?.id))
         .toEqual(['/nic/multiple', '/nic/multiple']);
     });
+
+    it('preserves embedded peering data and uses its ARM ID when present', () => {
+      const peeringId = `${vnetId}/virtualNetworkPeerings/hub-to-spoke`;
+      const peering = {
+        id: peeringId,
+        name: 'hub-to-spoke',
+        properties: {
+          peeringState: 'Connected',
+          remoteVirtualNetwork: { id: '/subscriptions/test/resourceGroups/remote/providers/Microsoft.Network/virtualNetworks/spoke' },
+          allowForwardedTraffic: false
+        }
+      };
+      const [topology] = service.buildNetworkTopologies([{
+        ...network,
+        properties: { ...network.properties, virtualNetworkPeerings: [peering] }
+      }]);
+
+      expect(topology.peerings[0].resource).toEqual({
+        ...peering,
+        type: 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings',
+        resourceGroup: 'network'
+      });
+    });
   });
 
   beforeEach(() => {

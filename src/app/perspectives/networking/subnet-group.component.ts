@@ -14,6 +14,7 @@ import {
 } from '@services/azure/resource-graph.service';
 import { ResourceSelectionService } from '@services/azome/resource-selection.service';
 import { PerspectiveTypeComponent } from '../perspective-type.component';
+import { resourceGroupFromId } from '../perspective-utils';
 
 @Component({
   selector: 'app-subnet-group',
@@ -42,6 +43,36 @@ export class SubnetGroupComponent {
 
   constructor(public readonly selection: ResourceSelectionService) {}
 
+  /** @returns Referenced network controls formatted as selectable resources. */
+  public get controlResources(): AzureResource[] {
+    const resources: AzureResource[] = [];
+    const subnet = this.subnet;
+
+    if (subnet.networkSecurityGroupId && subnet.networkSecurityGroupName) {
+      resources.push(this.toControlResource(
+        subnet.networkSecurityGroupId,
+        subnet.networkSecurityGroupName,
+        'Microsoft.Network/networkSecurityGroups'
+      ));
+    }
+    if (subnet.routeTableId && subnet.routeTableName) {
+      resources.push(this.toControlResource(
+        subnet.routeTableId,
+        subnet.routeTableName,
+        'Microsoft.Network/routeTables'
+      ));
+    }
+    if (subnet.natGateway) {
+      resources.push(this.toControlResource(
+        subnet.natGateway.id,
+        subnet.natGateway.name,
+        'Microsoft.Network/natGateways'
+      ));
+    }
+
+    return resources;
+  }
+
   /** @returns Private endpoints formatted for the shared group selection control. */
   public get privateEndpointResources(): AzureResource[] {
     return this.toResources(this.subnet.privateEndpoints, 'Microsoft.Network/privateEndpoints');
@@ -55,6 +86,20 @@ export class SubnetGroupComponent {
   /** Toggles the subnet's attached-resource groups. */
   public toggle(): void {
     this.expanded = !this.expanded;
+  }
+
+  /**
+   * Builds a selectable control resource from its ARM reference.
+   *
+   * @param id Referenced ARM resource ID.
+   * @param name Resource name.
+   * @param type Resource type.
+   * @returns Resource reference with its resource group when present in the ID.
+   */
+  private toControlResource(id: string, name: string, type: string): AzureResource {
+    const resourceGroup = resourceGroupFromId(id);
+
+    return { id, name, type, resourceGroup };
   }
 
   /**

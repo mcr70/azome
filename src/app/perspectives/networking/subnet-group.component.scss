@@ -96,23 +96,28 @@
 .subnet-controls {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin: 8px 0 0 32px;
 }
 
-.control-chip {
-  padding: 3px 8px;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  background: #f8fafc;
-  color: #334155;
+.control-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #0f766e;
+  cursor: pointer;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
-button.control-chip,
-.vm-link {
-  cursor: pointer;
+.control-link:hover,
+.control-link:focus-visible {
+  background: #ccfbf1;
 }
 
 .subnet-content {
@@ -134,6 +139,7 @@ button.control-chip,
   border: 0;
   background: transparent;
   color: #0f766e;
+  cursor: pointer;
   font: inherit;
   text-align: left;
 }
