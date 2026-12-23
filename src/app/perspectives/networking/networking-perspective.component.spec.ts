@@ -1,13 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
-import {
-  NetworkTopology,
-  ResourceGraphService
-} from '@services/azure/resource-graph.service';
-import { ResourceDetailPanelService } from '@services/azome/resource-detail-panel.service';
+import { BehaviorSubject, of, throwError } from 'rxjs';
+import { NetworkingInventoryResource, ResourceGraphService } from '@services/azure/resource-graph.service';
+import { ResourceGraphApiService } from '@services/azure/resource-graph-api.service';
+import { ResourceDetailPanelService, ResourcePanelConfig } from '@services/azome/resource-detail-panel.service';
 import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
 import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
+import { ResourceSelectionService } from '@services/azome/resource-selection.service';
 import { NetworkingPerspectiveComponent } from './networking-perspective.component';
 
 describe('NetworkingPerspectiveComponent', () => {
@@ -15,65 +16,88 @@ describe('NetworkingPerspectiveComponent', () => {
   let component: NetworkingPerspectiveComponent;
   let graph: jasmine.SpyObj<ResourceGraphService>;
   let panels: jasmine.SpyObj<ResourceDetailPanelService>;
-  const hubVnet: NetworkTopology = {
-    id: '/subscriptions/test/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub',
-    name: 'hub',
-    resourceGroup: 'network',
-    location: 'westeurope',
-    addressPrefixes: ['10.0.0.0/16'],
-    subnets: [
-      {
-        name: 'frontend',
-        addressPrefixes: ['10.0.1.0/24'],
-        networkSecurityGroupId: '/nsg/frontend',
-        networkSecurityGroupName: 'frontend-nsg',
-        routeTableId: null,
-        routeTableName: null
-      },
-      {
-        name: 'backend',
-        addressPrefixes: ['10.0.2.0/24'],
-        networkSecurityGroupId: null,
-        networkSecurityGroupName: null,
-        routeTableId: null,
-        routeTableName: null
+  const vnetId = '/subscriptions/test/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub';
+  const subnetId = `${vnetId}/subnets/frontend`;
+  const peeringId = `${vnetId}/virtualNetworkPeerings/to-spoke`;
+  const remoteVnetId = '/subscriptions/test/resourceGroups/remote/providers/Microsoft.Network/virtualNetworks/spoke';
+  const nsgId = '/subscriptions/test/resourceGroups/security/providers/Microsoft.Network/networkSecurityGroups/frontend-nsg';
+  const routeId = '/subscriptions/test/resourceGroups/routes/providers/Microsoft.Network/routeTables/frontend-rt';
+  const natId = '/subscriptions/test/resourceGroups/edge/providers/Microsoft.Network/natGateways/frontend-nat';
+  const inventory: NetworkingInventoryResource[] = [
+    {
+      id: vnetId,
+      name: 'hub',
+      type: 'Microsoft.Network/virtualNetworks',
+      resourceGroup: 'network',
+      location: 'westeurope',
+      category: 'Virtual networks',
+      topologyRole: 'vnet',
+      properties: {
+        addressSpace: { addressPrefixes: ['10.0.0.0/16'] },
+        virtualNetworkPeerings: [{
+          name: 'to-spoke',
+          properties: {
+            peeringState: 'Connected',
+            remoteVirtualNetwork: { id: remoteVnetId }
+          }
+        }],
+        subnets: [{
+          id: subnetId,
+          name: 'frontend',
+          properties: {
+            addressPrefix: '10.0.1.0/24',
+            networkSecurityGroup: { id: nsgId },
+            routeTable: { id: routeId },
+            natGateway: { id: natId },
+            delegations: [{ properties: { serviceName: 'Microsoft.Web/serverFarms' } }],
+            serviceEndpoints: [{ service: 'Microsoft.Storage' }]
+          }
+        }]
       }
-    ],
-    peerings: []
-  };
-  const spokeVnet: NetworkTopology = {
-    ...hubVnet,
-    id: '/subscriptions/test/resourceGroups/apps/providers/Microsoft.Network/virtualNetworks/spoke',
-    name: 'spoke',
-    resourceGroup: 'apps',
-    subnets: []
-  };
-  const networkResource = {
-    id: '/subscriptions/test/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub',
-    name: 'hub',
-    type: 'Microsoft.Network/virtualNetworks',
-    resourceGroup: 'network',
-    location: 'westeurope',
-    category: 'Virtual networks & connectivity'
-  };
+    },
+    {
+      id: '/pe/storage',
+      name: 'storage-pe',
+      type: 'Microsoft.Network/privateEndpoints',
+      resourceGroup: 'private',
+      location: 'westeurope',
+      category: 'Private endpoints',
+      topologyRole: 'privateEndpoint',
+      properties: { subnet: { id: subnetId } }
+    },
+    {
+      id: '/nic/app',
+      name: 'app-nic',
+      type: 'Microsoft.Network/networkInterfaces',
+      resourceGroup: 'compute',
+      location: 'westeurope',
+      category: '',
+      topologyRole: 'networkInterface',
+      properties: {
+        ipConfigurations: [{ properties: { subnet: { id: subnetId } } }],
+        virtualMachine: { id: '/vm/web' }
+      }
+    }
+  ];
 
   beforeEach(async () => {
+    const topologyBuilder = new ResourceGraphService(
+      jasmine.createSpyObj<ResourceGraphApiService>('ResourceGraphApiService', ['query'])
+    );
     graph = jasmine.createSpyObj<ResourceGraphService>(
       'ResourceGraphService',
-      ['getNetworkTopologies', 'getResourceDetails', 'executeObjectQuery']
+      ['buildNetworkTopologies', 'getResourceDetails', 'executeObjectQuery']
     );
-    graph.getNetworkTopologies.and.returnValue(of([hubVnet, spokeVnet]));
-    graph.executeObjectQuery.and.returnValue(of([networkResource]));
-    graph.getResourceDetails.and.returnValue(of({
-      id: '/nsg/frontend',
-      name: 'frontend-nsg',
-      type: 'Microsoft.Network/networkSecurityGroups'
-    }));
+    graph.buildNetworkTopologies.and.callFake((resources) => topologyBuilder.buildNetworkTopologies(resources));
+    graph.executeObjectQuery.and.returnValue(of(inventory));
+    graph.getResourceDetails.and.returnValue(of(null));
+    const panelState = new BehaviorSubject<ResourcePanelConfig[]>([]);
     panels = jasmine.createSpyObj<ResourceDetailPanelService>(
       'ResourceDetailPanelService',
       ['openPanel', 'closePanel', 'togglePin'],
-      { panels$: of([]) }
+      { panels$: panelState.asObservable() }
     );
+    panels.openPanel.and.returnValue('resource-panel');
     const configService = jasmine.createSpyObj<PerspectiveConfigService>(
       'PerspectiveConfigService', ['getPerspective']
     );
@@ -103,12 +127,18 @@ describe('NetworkingPerspectiveComponent', () => {
       'ResourceCatalogService', ['getDisplayName', 'getEntry']
     );
     catalog.getDisplayName.and.returnValue(of('Virtual networks'));
-    catalog.getEntry.and.returnValue(of({ icon: 'network' } as any));
+    catalog.getEntry.and.returnValue(of({
+      icon: 'network',
+      category: 'Networking',
+      capabilities: { metrics: false, logs: false }
+    }));
 
     await TestBed.configureTestingModule({
       imports: [NetworkingPerspectiveComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: ResourceGraphService, useValue: graph },
         { provide: ResourceDetailPanelService, useValue: panels },
         { provide: PerspectiveConfigService, useValue: configService },
@@ -120,59 +150,357 @@ describe('NetworkingPerspectiveComponent', () => {
     fixture.detectChanges();
   });
 
-  it('loads the topologies and activates the configured categories tab by default', () => {
-    expect(component.activeTab).toBe('categories');
-    expect(component.filteredTopologies).toEqual([hubVnet, spokeVnet]);
-    expect(graph.executeObjectQuery).toHaveBeenCalledWith('network query', true);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Virtual networks');
+  it('uses one paginated inventory for both views without adding NICs to categories', () => {
+    expect(graph.executeObjectQuery).toHaveBeenCalledOnceWith('network query', true);
+    expect(component.resources.map((resource) => resource.name)).toEqual(['hub', 'storage-pe']);
+    expect(component.topologies[0].subnets[0].networkInterfaces[0].name).toBe('app-nic');
+    component.selectTab('topology');
+    component.selectTab('categories');
+    expect(graph.executeObjectQuery).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps a network visible when only one of its subnets matches the filter', () => {
-    component.onFilterChange('frontend');
-
-    expect(component.filteredTopologies.length).toBe(1);
-    expect(component.filteredTopologies[0].name).toBe('hub');
-    expect(component.filteredTopologies[0].subnets.map((subnet) => subnet.name))
-      .toEqual(['frontend']);
-
-    component.onFilterChange('');
-    expect(component.filteredTopologies).toEqual([hubVnet, spokeVnet]);
+  it('expands subnet groups without opening a dialog or changing selection', () => {
+    component.selectTab('topology');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const toggle = element.querySelector<HTMLButtonElement>('.subnet-toggle')!;
+    const content = element.querySelector<HTMLElement>('.subnet-content')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(content.hidden).toBeTrue();
+    expect(element.textContent).toContain('Private endpoints (1)');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(content.hidden).toBeFalse();
+    expect(element.querySelector('dialog')).toBeNull();
+    expect(TestBed.inject(ResourceSelectionService).selectedResources).toEqual([]);
+    const endpointGroup = content.querySelector<HTMLElement>('[aria-label="Private endpoints"]')!;
+    expect(endpointGroup.querySelector('.group-toggle')?.getAttribute('aria-expanded')).toBe('true');
+    expect(endpointGroup.querySelector('.resource-grid')?.hasAttribute('hidden')).toBeFalse();
+    expect(endpointGroup.textContent).toContain('storage-pe');
   });
 
-  it('opens resource details only for assigned resources', () => {
-    component.openResourceDetails(null);
-    component.openResourceDetails(undefined);
+  it('replaces quick links with control cards when a subnet is expanded', () => {
+    component.selectTab('topology');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const header = element.querySelector<HTMLElement>('.subnet-controls')!;
+    const counts = element.querySelector<HTMLElement>('.subnet-header .subnet-counts')!;
+    expect(counts.textContent).toContain('Delegations (1)');
+    expect(counts.textContent).toContain('Service endpoints (1)');
+    expect(header.textContent).not.toContain('Delegations (1)');
+    expect(header.textContent).not.toContain('Service endpoints (1)');
+
+    header.querySelector<HTMLButtonElement>('[aria-label="Show details for NSG frontend-nsg"]')!.click();
+    header.querySelector<HTMLButtonElement>('[aria-label="Show details for Route Table frontend-rt"]')!.click();
+    header.querySelector<HTMLButtonElement>('[aria-label="Show details for NAT gateway frontend-nat"]')!.click();
+    expect(graph.getResourceDetails).toHaveBeenCalledWith(nsgId);
+    expect(graph.getResourceDetails).toHaveBeenCalledWith(routeId);
+    expect(graph.getResourceDetails).toHaveBeenCalledWith(natId);
+    expect(element.querySelector('.subnet-toggle')?.getAttribute('aria-expanded')).toBe('false');
+
+    element.querySelector<HTMLButtonElement>('.subnet-toggle')!.click();
+    fixture.detectChanges();
+    const controls = element.querySelector<HTMLElement>('[aria-label="Network controls"]')!;
+    expect(controls.querySelectorAll('app-resource-card').length).toBe(3);
+    expect(controls.querySelector('.group-toggle')?.getAttribute('aria-expanded')).toBe('true');
+    expect(element.querySelector('.subnet-controls')).toBeNull();
+    expect(element.querySelector('.subnet-settings')).toBeNull();
+    expect(counts.textContent).toContain('Service endpoints (1)');
+    controls.querySelector<HTMLButtonElement>('[aria-label="Show details for frontend-rt"]')!.click();
+    expect(graph.getResourceDetails).toHaveBeenCalledWith(routeId);
+    controls.querySelector<HTMLButtonElement>('[aria-label="Select frontend-nsg"]')!.click();
+    expect(TestBed.inject(ResourceSelectionService).selectedResources).toEqual([{
+      id: nsgId,
+      name: 'frontend-nsg',
+      type: 'Microsoft.Network/networkSecurityGroups',
+      resourceGroup: 'security'
+    }]);
+
+    element.querySelector<HTMLButtonElement>('.subnet-toggle')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.subnet-controls')).not.toBeNull();
+  });
+
+  it('shows an empty resource state and retains settings counts when no resources are attached', () => {
+    const subnet = component.topologies[0].subnets[0];
+    subnet.networkSecurityGroupId = null;
+    subnet.networkSecurityGroupName = null;
+    subnet.routeTableId = null;
+    subnet.routeTableName = null;
+    subnet.natGateway = null;
+    subnet.privateEndpoints = [];
+    subnet.networkInterfaces = [];
+    component.selectTab('topology');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('.subnet-toggle')!.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('.subnet-header .subnet-counts')?.textContent)
+      .toContain('Service endpoints (1)');
+    expect(element.querySelector('.subnet-settings')).toBeNull();
+    expect(element.querySelector('.empty-message')?.textContent)
+      .toContain('No supported associated resources found');
+  });
+
+  it('opens groups of ten resources but initially closes groups of eleven', () => {
+    const subnet = component.topologies[0].subnets[0];
+    subnet.privateEndpoints = Array.from({ length: 10 }, (_, index) => ({
+      id: `/pe/${index}`,
+      name: `pe-${index}`,
+      resourceGroup: 'private',
+      networkInterfaces: []
+    }));
+    subnet.networkInterfaces = Array.from({ length: 11 }, (_, index) => ({
+      id: `/nic/${index}`,
+      name: `nic-${index}`,
+      resourceGroup: 'compute',
+      virtualMachine: null,
+      privateIpAddresses: []
+    }));
+    component.selectTab('topology');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.subnet-toggle')?.getAttribute('aria-expanded')).toBe('false');
+    element.querySelector<HTMLButtonElement>('.subnet-toggle')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('[aria-label="Private endpoints"] .group-toggle')
+      ?.getAttribute('aria-expanded')).toBe('true');
+    expect(element.querySelector('[aria-label="Network interfaces"] .group-toggle')
+      ?.getAttribute('aria-expanded')).toBe('false');
+
+    component.onFilterChange('nic-1');
+    fixture.detectChanges();
+    expect(element.querySelector('[aria-label="Network interfaces"] .group-toggle')
+      ?.getAttribute('aria-expanded')).toBe('true');
+    expect(element.querySelector('.subnet-controls')).toBeNull();
+  });
+
+  it('uses cached subnet and attached-resource data for the existing details pane', () => {
+    component.selectTab('topology');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('[aria-label="Show details for frontend"]')!.click();
+    expect(panels.openPanel).toHaveBeenCalledWith(jasmine.objectContaining({
+      id: subnetId,
+      type: 'Microsoft.Network/virtualNetworks/subnets',
+      properties: jasmine.objectContaining({ addressPrefix: '10.0.1.0/24' })
+    }));
+    component.openResourceDetails('/PE/STORAGE');
+    expect(panels.openPanel).toHaveBeenCalledWith(jasmine.objectContaining({
+      id: inventory[1].id,
+      properties: inventory[1].properties
+    }));
     expect(graph.getResourceDetails).not.toHaveBeenCalled();
-
-    component.openResourceDetails('/nsg/frontend');
-    expect(graph.getResourceDetails).toHaveBeenCalledWith('/nsg/frontend');
-    expect(panels.openPanel).toHaveBeenCalled();
-    expect(component.loadingDetails).toBeFalse();
+    expect(element.querySelector('.subnet-toggle')?.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('maps subnets into selectable subnet resources', () => {
-    expect(component.subnetSelectionResources(hubVnet)).toEqual([
+  it('opens the VNet and directional peering overviews from the cached inventory', () => {
+    component.selectTab('topology');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    element.querySelector<HTMLButtonElement>('[aria-label="Show details for hub"]')!.click();
+    expect(panels.openPanel).toHaveBeenCalledWith(jasmine.objectContaining({
+      id: vnetId,
+      type: 'Microsoft.Network/virtualNetworks'
+    }));
+
+    element.querySelector<HTMLButtonElement>('[aria-label="Show details for peering to-spoke"]')!.click();
+    expect(panels.openPanel).toHaveBeenCalledWith(jasmine.objectContaining({
+      id: peeringId,
+      name: 'to-spoke',
+      type: 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings',
+      resourceGroup: 'network',
+      properties: jasmine.objectContaining({
+        remoteVirtualNetwork: { id: remoteVnetId },
+        peeringState: 'Connected'
+      })
+    }));
+    expect(graph.getResourceDetails).not.toHaveBeenCalled();
+  });
+
+  it('selects attached resources using their own resource group', () => {
+    component.selectTab('topology');
+    component.onFilterChange('app-nic');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('[aria-label="Select app-nic"]')!.click();
+    expect(TestBed.inject(ResourceSelectionService).selectedResources).toEqual([{
+      id: '/nic/app',
+      name: 'app-nic',
+      type: 'Microsoft.Network/networkInterfaces',
+      resourceGroup: 'compute'
+    }]);
+  });
+
+  it('shows a linked NIC under its private endpoint with selectable NIC details and addresses', () => {
+    const endpoint = inventory[1];
+    const nic = inventory[2];
+    graph.executeObjectQuery.and.returnValue(of([
+      inventory[0],
+      { ...endpoint, properties: { ...endpoint.properties, networkInterfaces: [{ id: '/NIC/APP' }] } },
       {
-        id: `${hubVnet.id}/subnets/frontend`,
-        type: 'Microsoft.Network/virtualNetworks/subnets',
-        name: 'frontend',
-        resourceGroup: 'network'
-      },
-      {
-        id: `${hubVnet.id}/subnets/backend`,
-        type: 'Microsoft.Network/virtualNetworks/subnets',
-        name: 'backend',
-        resourceGroup: 'network'
+        ...nic,
+        properties: {
+          ...nic.properties,
+          ipConfigurations: [{ properties: { subnet: { id: subnetId }, privateIPAddress: '10.0.1.4' } }]
+        }
       }
-    ]);
+    ]));
+    component.refresh();
+    component.selectTab('topology');
+    component.onFilterChange('app-nic');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const endpointCard = element.querySelector<HTMLElement>('[data-resource-id="/pe/storage"]')!;
+
+    expect(endpointCard.textContent).toContain('NIC: app-nic');
+    expect(endpointCard.textContent).toContain('10.0.1.4');
+    expect(endpointCard.textContent).toContain('VM: web');
+    expect(element.querySelector('[aria-label="Network interfaces"]')).toBeNull();
+    expect(element.querySelector('[aria-label="Other network interfaces"]')).toBeNull();
+    endpointCard.querySelector<HTMLButtonElement>('[aria-label="Show details for network interface app-nic"]')!.click();
+    expect(panels.openPanel).toHaveBeenCalledWith(jasmine.objectContaining({ id: '/nic/app' }));
+    endpointCard.querySelector<HTMLInputElement>('[aria-label="Select network interface app-nic"]')!.click();
+    expect(TestBed.inject(ResourceSelectionService).selectedResources).toEqual([{
+      id: '/nic/app',
+      name: 'app-nic',
+      type: 'Microsoft.Network/networkInterfaces',
+      resourceGroup: 'compute'
+    }]);
   });
 
-  it('shows an error when the topology query fails', () => {
-    spyOn(console, 'error');
-    graph.getNetworkTopologies.and.returnValue(throwError(() => new Error('denied')));
-    component.loadTopologies();
+  it('shows load balancers and gateways at their explicit subnet or VNet backend relationship', () => {
+    const internal: NetworkingInventoryResource = {
+      id: '/lb/internal',
+      name: 'internal-lb',
+      type: 'Microsoft.Network/loadBalancers',
+      resourceGroup: 'edge',
+      location: 'westeurope',
+      category: 'Load balancing',
+      topologyRole: 'loadBalancer',
+      properties: {
+        frontendIPConfigurations: [{
+          name: 'private-front',
+          properties: { subnet: { id: subnetId }, privateIPAddress: '10.0.1.10' }
+        }]
+      }
+    };
+    const gateway: NetworkingInventoryResource = {
+      id: '/gateway/app',
+      name: 'app-gateway',
+      type: 'Microsoft.Network/applicationGateways',
+      resourceGroup: 'edge',
+      location: 'westeurope',
+      category: 'Load balancing',
+      topologyRole: 'gateway',
+      properties: { gatewayIPConfigurations: [{ properties: { subnet: { id: subnetId } } }] }
+    };
+    const publicLb: NetworkingInventoryResource = {
+      id: '/lb/public',
+      name: 'public-lb',
+      type: 'Microsoft.Network/loadBalancers',
+      resourceGroup: 'edge',
+      location: 'westeurope',
+      category: 'Load balancing',
+      topologyRole: 'loadBalancer',
+      properties: {
+        backendAddressPools: [{
+          properties: { loadBalancerBackendAddresses: [{ properties: { virtualNetwork: { id: vnetId } } }] }
+        }]
+      }
+    };
+    graph.executeObjectQuery.and.returnValue(of([...inventory, internal, gateway, publicLb]));
+    component.refresh();
+    component.selectTab('topology');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[aria-label="Load balancers (backend associations)"]')?.textContent)
+      .toContain('public-lb');
 
+    element.querySelector<HTMLButtonElement>('.subnet-toggle')!.click();
+    fixture.detectChanges();
+    const loadBalancers = element.querySelector<HTMLElement>('[aria-label="Load balancers"]')!;
+    const gateways = element.querySelector<HTMLElement>('[aria-label="Gateways and firewalls"]')!;
+    expect(loadBalancers.textContent).toContain('10.0.1.10');
+    expect(gateways.textContent).toContain('app-gateway');
+    gateways.querySelector<HTMLButtonElement>('[aria-label="Show details for app-gateway"]')!.click();
+    expect(panels.openPanel).toHaveBeenCalledWith(jasmine.objectContaining({ id: '/gateway/app' }));
+
+    component.onFilterChange('private-front');
+    expect(component.filteredTopologies[0]?.subnets[0].name).toBe('frontend');
+    component.onFilterChange('app-gateway');
+    expect(component.filteredTopologies[0]?.subnets[0].name).toBe('frontend');
+    component.onFilterChange('application gateway');
+    expect(component.filteredTopologies[0]?.subnets[0].name).toBe('frontend');
+  });
+
+  it('finds attached resources and keeps their VNet and subnet visible', () => {
+    component.selectTab('topology');
+    component.onFilterChange('app-nic');
+    fixture.detectChanges();
+    expect(component.filteredTopologies[0].name).toBe('hub');
+    expect(component.filteredTopologies[0].subnets[0].name).toBe('frontend');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.subnet-toggle')
+      ?.getAttribute('aria-expanded')).toBe('true');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.subnet-controls')).toBeNull();
+  });
+
+  it('searches VNet, subnet, peering and attachment fields while preserving context', () => {
+    const topology = component.topologies[0];
+    const frontend = topology.subnets[0];
+    topology.subnets.push({
+      ...frontend,
+      name: 'backend',
+      resource: { ...frontend.resource, id: `${vnetId}/subnets/backend`, name: 'backend' },
+      addressPrefixes: ['10.0.2.0/24'],
+      networkSecurityGroupId: null,
+      networkSecurityGroupName: null,
+      routeTableId: null,
+      routeTableName: null,
+      natGateway: null,
+      privateEndpoints: [],
+      networkInterfaces: []
+    });
+
+    for (const query of ['westeurope', '10.0.0.0/16', 'spoke', 'to-spoke', 'virtual network']) {
+      component.onFilterChange(query);
+      expect(component.filteredTopologies[0]?.subnets.length).withContext(query).toBe(2);
+    }
+
+    for (const query of [
+      '10.0.1.0/24',
+      'compute app-nic',
+      'networkinterfaces',
+      'private endpoint',
+      'security frontend-nsg',
+      'edge frontend-nat'
+    ]) {
+      component.onFilterChange(query);
+      expect(component.filteredTopologies[0]?.subnets.map((subnet) => subnet.name))
+        .withContext(query).toEqual(['frontend']);
+    }
+
+    component.onFilterChange('westeurope !storage-pe');
+    expect(component.filteredTopologies[0]?.subnets.map((subnet) => subnet.name)).toEqual(['backend']);
+    component.onFilterChange('nonexistent');
+    expect(component.filteredTopologies).toEqual([]);
+  });
+
+  it('reports failures instead of presenting incomplete topology as empty', () => {
+    spyOn(console, 'error');
+    graph.executeObjectQuery.and.returnValue(throwError(() => new Error('denied')));
+    component.refresh();
     expect(component.error).toBe('denied');
+    expect(component.resourceError).toContain('could not be loaded');
     expect(component.loading).toBeFalse();
+  });
+
+  it('reports unavailable referenced resources not present in the inventory', () => {
+    component.openResourceDetails('/vm/external');
+    expect(graph.getResourceDetails).toHaveBeenCalledWith('/vm/external');
+    expect(component.detailsError).toContain('unavailable');
   });
 });

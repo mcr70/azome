@@ -166,6 +166,20 @@
     "category": "Networking",
     "capabilities": { "metrics": false, "logs": false }
   },
+  "microsoft.network/azurefirewalls": {
+    "displayName": "Azure Firewall",
+    "shortName": "Firewall",
+    "icon": "brick-wall-shield",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false }
+  },
+  "microsoft.network/bastionhosts": {
+    "displayName": "Bastion",
+    "shortName": "Bastion",
+    "icon": "shield",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false }
+  },
   "microsoft.network/frontdoors": {
     "displayName": "Front Door",
     "shortName": "Front Door",
@@ -176,7 +190,14 @@
   "microsoft.network/privateendpoints": {
     "displayName": "Private Endpoint",
     "shortName": "Private Endpoint",
-    "icon": "shield",
+    "icon": "shield-check",
+    "category": "Networking",
+    "capabilities": { "metrics": false, "logs": false }
+  },
+  "microsoft.network/networkinterfaces": {
+    "displayName": "Network Interface",
+    "shortName": "NIC",
+    "icon": "ethernet-port",
     "category": "Networking",
     "capabilities": { "metrics": false, "logs": false }
   },
@@ -214,6 +235,16 @@
   "microsoft.network/virtualnetworks": {
     "displayName": "Virtual Network",
     "shortName": "VNet",
+    "icon": "chevrons-left-right-ellipsis",
+    "category": "Networking",
+    "capabilities": {
+      "metrics": false,
+      "logs": false
+    }
+  },
+  "microsoft.network/virtualnetworks/subnets": {
+    "displayName": "Subnet",
+    "shortName": "Subnet",
     "icon": "network",
     "category": "Networking",
     "capabilities": {

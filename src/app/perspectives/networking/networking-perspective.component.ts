@@ -1,9 +1,12 @@
 // src/app/perspectives/networking/networking-perspective.component.ts
 
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Subject, Subscription } from 'rxjs';
+import { map, Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import {
+  AzureResourceDetail,
+  NetworkingInventoryResource,
+  NetworkSubnet,
   NetworkTopology,
   ResourceGraphService
 } from '@services/azure/resource-graph.service';
@@ -12,6 +15,7 @@ import { ResourceDetailPaneComponent } from '@components/resources/resource-deta
 import { ResourceDetailPanelService, ResourcePanelConfig } from '@services/azome/resource-detail-panel.service';
 import { ResourceTypeIconComponent } from '@components/resource-card/resource-type-icon.component';
 import { ResourceCardComponent } from '@components/resource-card/resource-card.component';
+import { ResourceDetailsActionComponent } from '@components/resource-card/actions';
 import { ResourceGridSelectionComponent } from '@components/resource-grid-selection/resource-grid-selection.component';
 import { TextFilterComponent } from '@components/text-filter/text-filter.component';
 import { ResourceSelectionBarComponent } from '@components/resource-selection-bar.component';
@@ -20,20 +24,26 @@ import { SelectedAzureResource } from '@services/azome/resource-selection.servic
 import {
   selectFloatingPanel,
   selectPinnedPanels,
+  resourceGroupFromId,
   shortResourceTypeName
 } from '../perspective-utils';
 
-import { ResourceNsgActionComponent, ResourceRouteTableActionComponent, ResourceSubnetActionComponent } from '@app/components/resource-card/actions';
 import {
   PerspectiveCardAction,
   PerspectiveConfig,
   PerspectiveTabConfig
 } from '@app/models/perspective-config.model';
-import { AzureResource } from '@services/azure/resource-graph.service';
 import { PerspectiveConfigService } from '@services/azome/perspective-config.service';
 import { DeclarativeResourceViewComponent } from '../declarative-resource-view.component';
+import { SubnetGroupComponent } from './subnet-group.component';
+import { PerspectiveTypeComponent } from '../perspective-type.component';
 
-type NetworkingResource = AzureResource & { category?: string };
+const GATEWAY_TYPE_NAMES: Record<string, string> = {
+  'microsoft.network/applicationgateways': 'application gateway',
+  'microsoft.network/virtualnetworkgateways': 'virtual network gateway vpn gateway',
+  'microsoft.network/azurefirewalls': 'azure firewall',
+  'microsoft.network/bastionhosts': 'bastion'
+};
 
 /**
  * Networking perspective.
@@ -50,19 +60,20 @@ type NetworkingResource = AzureResource & { category?: string };
     ResourceDetailPaneComponent,
     ResourceTypeIconComponent,
     ResourceCardComponent,
+    ResourceDetailsActionComponent,
     ResourceGridSelectionComponent,
     TextFilterComponent,
     ResourceSelectionBarComponent,
-    ResourceNsgActionComponent,
-    ResourceRouteTableActionComponent,
-    DeclarativeResourceViewComponent
+    DeclarativeResourceViewComponent,
+    SubnetGroupComponent,
+    PerspectiveTypeComponent
   ],
   templateUrl: './networking-perspective.component.html',
   styleUrls: ['../perspective-shared.scss', './networking-perspective.component.scss']
 })
 export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   public config: PerspectiveConfig | null = null;
-  public resources: NetworkingResource[] = [];
+  public resources: NetworkingInventoryResource[] = [];
   public resourceLoading = false;
   public resourceError: string | null = null;
   public topologies: NetworkTopology[] = [];
@@ -72,10 +83,13 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   public activeTab = 'categories';
   public filterQuery = '';
   public loadingDetails = false;
+  public detailsError: string | null = null;
   public panels: ResourcePanelConfig[] = [];
 
   private readonly destroy$ = new Subject<void>();
+  private readonly inventoryById = new Map<string, AzureResourceDetail>();
   private resourceRequest?: Subscription;
+  private resourceDetailsRequest?: Subscription;
 
   constructor(
     private readonly resourceGraph: ResourceGraphService,
@@ -94,7 +108,6 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
         this.activeTab = config?.defaultTab ?? 'categories';
         this.loadResources();
       });
-    this.loadTopologies();
     this.panelService.panels$
       .pipe(takeUntil(this.destroy$))
       .subscribe((panels) => this.panels = panels);
@@ -109,38 +122,64 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
       return;
     }
     this.activeTab = id;
-    if (id === 'categories') {
-      this.loadResources();
-    }
   }
 
+  /** Loads one paginated inventory for both categories and network topology. */
   public loadResources(): void {
-    const query = this.activeConfig?.query?.kql;
+    const query = this.config?.tabs?.find((tab) => tab.id === 'categories')?.query?.kql;
     if (!query) {
+      this.resourceError = 'The networking inventory query is not configured.';
+      this.error = this.resourceError;
       return;
     }
     this.resourceRequest?.unsubscribe();
     this.resourceLoading = true;
+    this.loading = true;
     this.resourceError = null;
-    this.resourceRequest = this.resourceGraph.executeObjectQuery<NetworkingResource>(query, true)
-      .pipe(takeUntil(this.destroy$))
+    this.error = null;
+    this.resourceRequest = this.resourceGraph.executeObjectQuery<NetworkingInventoryResource>(query, true)
+      .pipe(
+        map((resources) => ({
+          resources,
+          topologies: this.resourceGraph.buildNetworkTopologies(resources)
+        })),
+        takeUntil(this.destroy$)
+      )
       .subscribe({
-        next: (resources) => {
-          this.resources = resources;
+        next: ({ resources, topologies }) => {
+          this.inventoryById.clear();
+          for (const resource of resources) {
+            const { category, topologyRole, ...details } = resource;
+            this.inventoryById.set(resource.id.toLowerCase(), details);
+          }
+          for (const topology of topologies) {
+            for (const subnet of topology.subnets) {
+              this.inventoryById.set(subnet.resource.id.toLowerCase(), subnet.resource);
+            }
+            for (const peering of topology.peerings) {
+              this.inventoryById.set(peering.resource.id.toLowerCase(), peering.resource);
+            }
+          }
+          this.resources = resources.filter((resource) => !!resource.category);
+          this.topologies = topologies;
+          this.updateFilteredTopologies();
           this.resourceLoading = false;
+          this.loading = false;
         },
         error: (error: unknown) => {
           console.error('Failed to load networking resources:', error);
+          this.inventoryById.clear();
           this.resourceError = 'Networking resources could not be loaded. '
             + 'Check your subscription access and try again.';
+          this.error = error instanceof Error ? error.message : this.resourceError;
           this.resourceLoading = false;
+          this.loading = false;
         }
       });
   }
 
   public refresh(): void {
     this.loadResources();
-    this.loadTopologies();
   }
 
   /** 
@@ -148,6 +187,7 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
    */
   public ngOnDestroy(): void {
     this.resourceRequest?.unsubscribe();
+    this.resourceDetailsRequest?.unsubscribe();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -172,14 +212,16 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Opens the resource details panel for an ARM top-level resource such as a
-   * network security group or a route table. The full resource JSON is
-   * fetched via the Azure Resource Graph API.
+   * Opens resource details from the inventory, querying Resource Graph only
+   * for referenced resources not included in the networking query.
    * 
    * @param resourceId ARM resource ID; ignored when empty (unassigned NSG/route table).
    * @param event Optional click event; prevented to keep the card selection.
    */
-  public openResourceDetails(resourceId: string | null | undefined, event?: Event): void {
+  public openResourceDetails(
+    resourceId: string | null | undefined,
+    event?: Event
+  ): void {
     if (event) {
       event.preventDefault();
       event.stopPropagation();
@@ -189,18 +231,30 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
       return;
     }
 
+    this.resourceDetailsRequest?.unsubscribe();
+    this.detailsError = null;
+    const cached = this.inventoryById.get(resourceId.toLowerCase());
+    if (cached) {
+      this.loadingDetails = false;
+      this.panelService.openPanel(cached);
+      return;
+    }
+
     this.loadingDetails = true;
-    this.resourceGraph.getResourceDetails(resourceId)
+    this.resourceDetailsRequest = this.resourceGraph.getResourceDetails(resourceId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (details) => {
           if (details) {
             this.panelService.openPanel(details);
+          } else {
+            this.detailsError = 'Resource details are unavailable in the configured subscription or with your access.';
           }
           this.loadingDetails = false;
         },
         error: (err) => {
           console.error('Failed to fetch resource details:', err);
+          this.detailsError = 'Resource details could not be loaded. Check your access and try again.';
           this.loadingDetails = false;
         }
       });
@@ -234,17 +288,6 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Builds the ARM resource ID of a subnet.
-   * 
-   * @param topologyId Virtual network resource ID.
-   * @param subnetName Subnet name inside the virtual network.
-   * @returns The subnet resource ID.
-   */
-  public subnetResourceId(topologyId: string, subnetName: string): string {
-    return `${topologyId}/subnets/${subnetName}`;
-  }
-
-  /**
    * Maps the subnets of a virtual network into selectable resources for the
    * subnet grid selection.
    * 
@@ -253,7 +296,7 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
    */
   public subnetSelectionResources(topology: NetworkTopology): SelectedAzureResource[] {
     return topology.subnets.map((subnet) => ({
-      id: this.subnetResourceId(topology.id, subnet.name),
+      id: subnet.resource.id,
       type: 'Microsoft.Network/virtualNetworks/subnets',
       name: subnet.name,
       resourceGroup: topology.resourceGroup
@@ -278,27 +321,6 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
     this.panelService.togglePin(panelId);
   }
 
-  /** Loads the virtual network topologies of the configured subscription. */
-  public loadTopologies(): void {
-    this.loading = true;
-    this.error = null;
-
-    this.resourceGraph.getNetworkTopologies()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (topologies) => {
-          this.topologies = topologies;
-          this.updateFilteredTopologies();
-          this.loading = false;
-        },
-        error: (error) => {
-          console.error('Failed to load network topology:', error);
-          this.error = error.message || 'Azure Resource Graph did not return the network topology.';
-          this.loading = false;
-        }
-      });
-  }
-
   /**
    * Recomputes the filtered topology list. A network stays visible when the
    * network itself matches or when at least one of its subnets matches; only
@@ -310,23 +332,90 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.filteredTopologies = this.topologies
-      .map((topology) => ({
-        ...topology,
-        subnets: topology.subnets.filter((subnet) =>
-          matchesTextFilter(
-            this.filterQuery,
-            topology.resourceGroup,
-            topology.name,
-            subnet.name,
-            subnet.networkSecurityGroupName,
-            subnet.routeTableName
-          )
-        )
-      }))
-      .filter((topology) =>
-        matchesTextFilter(this.filterQuery, topology.resourceGroup, topology.name)
-        || topology.subnets.length > 0
+    this.filteredTopologies = this.topologies.flatMap((topology) => {
+      const networkFields = [
+        topology.name,
+        topology.resourceGroup,
+        topology.location,
+        'virtual network',
+        'Microsoft.Network/virtualNetworks',
+        ...topology.addressPrefixes,
+        ...topology.backendLoadBalancers.flatMap((loadBalancer) => [
+          'load balancer loadbalancers',
+          loadBalancer.name,
+          loadBalancer.resourceGroup
+        ]),
+        ...topology.peerings.flatMap((peering) => [
+          'peering',
+          peering.name,
+          peering.remoteVirtualNetworkName,
+          peering.peeringState
+        ])
+      ];
+      const subnets = topology.subnets.filter((subnet) =>
+        matchesTextFilter(this.filterQuery, ...networkFields, ...this.subnetSearchFields(subnet))
       );
+
+      return matchesTextFilter(this.filterQuery, ...networkFields) || subnets.length
+        ? [{ ...topology, subnets }]
+        : [];
+    });
+  }
+
+  /**
+   * Builds the searchable values for a subnet and its visible associations.
+   *
+   * @param subnet Subnet whose fields should be searched.
+   * @returns Search terms for names, types, addresses, settings, and attached resource groups.
+   */
+  private subnetSearchFields(subnet: NetworkSubnet): Array<string | null | undefined> {
+    return [
+      'subnet',
+      subnet.resource.type,
+      subnet.name,
+      ...subnet.addressPrefixes,
+      subnet.networkSecurityGroupName,
+      resourceGroupFromId(subnet.networkSecurityGroupId),
+      subnet.networkSecurityGroupId ? 'network security group networksecuritygroups nsg' : null,
+      subnet.routeTableName,
+      resourceGroupFromId(subnet.routeTableId),
+      subnet.routeTableId ? 'route table routetables' : null,
+      subnet.natGateway?.name,
+      resourceGroupFromId(subnet.natGateway?.id),
+      subnet.natGateway ? 'nat gateway natgateways' : null,
+      ...subnet.delegations,
+      ...subnet.serviceEndpoints,
+      ...subnet.privateEndpoints.flatMap((endpoint) => [
+        'private endpoint privateendpoints',
+        endpoint.name,
+        endpoint.resourceGroup,
+        ...endpoint.networkInterfaces.flatMap((nic) => [
+          'network interface networkinterfaces nic',
+          nic.name,
+          nic.resourceGroup,
+          nic.virtualMachine?.name,
+          ...nic.privateIpAddresses
+        ])
+      ]),
+      ...subnet.loadBalancers.flatMap((loadBalancer) => [
+        'load balancer loadbalancers',
+        loadBalancer.name,
+        loadBalancer.resourceGroup,
+        ...loadBalancer.frontends.flatMap((frontend) => [frontend.name, frontend.privateIpAddress])
+      ]),
+      ...subnet.gateways.flatMap((gateway) => [
+        gateway.type,
+        GATEWAY_TYPE_NAMES[gateway.type.toLowerCase()],
+        gateway.name,
+        gateway.resourceGroup
+      ]),
+      ...subnet.networkInterfaces.flatMap((networkInterface) => [
+        'network interface networkinterfaces nic',
+        networkInterface.name,
+        networkInterface.resourceGroup,
+        networkInterface.virtualMachine?.name,
+        ...networkInterface.privateIpAddresses
+      ])
+    ];
   }
 }

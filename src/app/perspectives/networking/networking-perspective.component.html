@@ -17,7 +17,9 @@
 
       @if (activeTab === 'categories' || (!loading && !error && topologies.length > 0)) {
         <app-text-filter
-          label="Filter networking resources by category, type, group, name or location"
+          [label]="activeTab === 'categories'
+            ? 'Filter networking resources by category, type, group, name or location'
+            : 'Filter topology by name, type, group, address or location'"
           placeholder="Search terms; prefix a term with ! to exclude it"
           [query]="filterQuery"
           (queryChange)="onFilterChange($event)">
@@ -33,6 +35,12 @@
           </button>
         }
       </div>
+
+      @if (detailsError) {
+        <div class="error-message" role="alert">
+          {{ detailsError }}
+        </div>
+      }
 
       @if (loading && activeTab !== 'categories') {
         <p class="status-message">Loading network topology...</p>
@@ -59,6 +67,9 @@
       }
 
       @if (!loading && !error && activeTab === 'topology') {
+        <p class="topology-scope">
+          Showing resources visible in the configured subscription. Relationships do not verify connectivity.
+        </p>
         @if (topologies.length === 0) {
           <div class="empty-state">No virtual networks were found in this subscription.</div>
         } @else if (filteredTopologies.length === 0) {
@@ -94,59 +105,64 @@
                     [resources]="subnetSelectionResources(topology)"
                     [label]="topology.name + ' subnets'">
                   </app-resource-grid-selection>
+                  <app-resource-details-action
+                    [resourceId]="topology.id"
+                    [resourceName]="topology.name"
+                    (detailsClick)="openResourceDetails($event.resourceId, $event.event)">
+                  </app-resource-details-action>
                 </div>
               </header>
               @if (topology.peerings.length > 0) {
                 <div class="peering-list">
                   <span class="peering-label">Peerings</span>
-                  @for (peering of topology.peerings; track peering) {
-                    <span class="peering-chip" [class.inactive]="peering.peeringState !== 'Connected'">
+                  @for (peering of topology.peerings; track peering.resource.id) {
+                    <button
+                      type="button"
+                      class="peering-chip"
+                      [class.inactive]="peering.peeringState !== 'Connected'"
+                      [attr.aria-label]="'Show details for peering ' + peering.name"
+                      [title]="'View peering: ' + peering.name"
+                      (click)="openResourceDetails(peering.resource.id)">
                       {{ peering.remoteVirtualNetworkName || 'Unknown network' }}
                       <small>({{ peering.peeringState || 'Unknown state' }})</small>
-                    </span>
+                    </button>
                   }
                 </div>
               }
+              @if (topology.backendLoadBalancers.length) {
+                <div class="vnet-connectivity">
+                  <app-perspective-type
+                    label="Load balancers (backend associations)"
+                    [resources]="topology.backendLoadBalancers"
+                    [defaultCollapsed]="topology.backendLoadBalancers.length > 10"
+                    [forceExpanded]="!!filterQuery.trim()">
+                    @for (loadBalancer of topology.backendLoadBalancers; track loadBalancer.id) {
+                      <app-resource-card
+                        [resourceId]="loadBalancer.id"
+                        [name]="loadBalancer.name"
+                        [type]="loadBalancer.type"
+                        [resourceGroup]="loadBalancer.resourceGroup"
+                        [selectable]="true">
+                        <app-resource-details-action
+                          card-actions
+                          [resourceId]="loadBalancer.id"
+                          [resourceName]="loadBalancer.name"
+                          (detailsClick)="openResourceDetails($event.resourceId, $event.event)">
+                        </app-resource-details-action>
+                      </app-resource-card>
+                    }
+                  </app-perspective-type>
+                  <p>These load balancers reference backends in this VNet; their frontends may be elsewhere.</p>
+                </div>
+              }
               <div class="subnet-grid">
-                @for (subnet of topology.subnets; track subnet) {
-                  <app-resource-card
-                    class="subnet"
-                    type="Microsoft.Network/virtualNetworks/subnets"
-                    [name]="subnet.name"
-                    [resourceId]="subnetResourceId(topology.id, subnet.name)"
-                    [resourceGroup]="topology.resourceGroup"
-                    [selectable]="true"
-                    [iconSize]="28"
-                    [maxWidth]="'none'"
-                    [hasFooter]="true">
-                    <ng-container card-title-prefix>
-                      <p class="resource-kind">Subnet</p>
-                    </ng-container>
-                    <ng-container card-header-trailing>
-                      <dl class="subnet-address-space">
-                        <dt>Address prefix</dt>
-                        <dd>{{ subnet.addressPrefixes.join(', ') || 'No address prefix' }}</dd>
-                      </dl>
-                    </ng-container>
-                    <ng-container card-footer>
-                      <div class="controls">
-                        @if (subnet.networkSecurityGroupId && subnet.networkSecurityGroupName) {
-                          <app-resource-nsg-action
-                            [nsgId]="subnet.networkSecurityGroupId"
-                            [nsgName]="subnet.networkSecurityGroupName"
-                            (nsgClick)="openResourceDetails($event.resourceId, $event.event)">
-                          </app-resource-nsg-action>
-                        }
-                        @if (subnet.routeTableName) {
-                          <app-resource-route-table-action
-                            [routeTableId]="subnet.routeTableId"
-                            [routeTableName]="subnet.routeTableName"
-                            (routeTableClick)="openResourceDetails($event.resourceId, $event.event)">
-                          </app-resource-route-table-action>
-                        }
-                      </div>
-                    </ng-container>
-                  </app-resource-card>
+                @for (subnet of topology.subnets; track subnet.resource.id) {
+                  <app-subnet-group
+                    [topology]="topology"
+                    [subnet]="subnet"
+                    [forceExpanded]="!!filterQuery.trim()"
+                    (details)="openResourceDetails($event)">
+                  </app-subnet-group>
                 }
               </div>
             </article>
@@ -186,4 +202,5 @@
       (togglePin)="togglePanelPin($event)">
     </app-resource-detail-pane>
   }
+
 </section>

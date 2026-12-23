@@ -41,3 +41,13 @@ export function shortResourceTypeName(fullType: string): string {
   const parts = fullType.split('/');
   return parts[parts.length - 1] || fullType;
 }
+
+/**
+ * Extracts the resource group from an Azure resource ID when present.
+ *
+ * @param resourceId Full Azure resource ID.
+ * @returns Resource group name, or undefined when the ID does not contain one.
+ */
+export function resourceGroupFromId(resourceId: string | null | undefined): string | undefined {
+  return resourceId ? /\/resourcegroups\/([^/]+)/i.exec(resourceId)?.[1] : undefined;
+}

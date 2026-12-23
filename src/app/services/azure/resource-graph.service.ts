@@ -3,6 +3,7 @@ import { EMPTY, Observable, of } from 'rxjs';
 import { expand, map, reduce } from 'rxjs/operators';
 import { environment } from '@environments/environment';
 import { AzureDataResource } from './data.model';
+import { buildNetworkTopologies } from './network-topology';
 import { ResourceGraphApiService } from './resource-graph-api.service';
 
 export type AppResourceCategory =
@@ -48,10 +49,6 @@ export interface AzureResourceDetail extends AzureResource {
   sku?: AzureResourceSku;
 }
 
-interface ResourceGraphResponse {
-  data: AzureNetworkResource[];
-}
-
 export interface ResourceGraphQueryResult {
   columns: { name: string; type: string }[];
   rows: Record<string, unknown>[];
@@ -70,22 +67,48 @@ interface ResourceGraphTableResponse {
   $skipToken?: string;
 }
 
-interface AzureNetworkResource {
-  id: string;
-  name: string;
-  type: string;
+export interface NetworkingInventoryResource extends AzureResourceDetail {
   resourceGroup: string;
   location: string;
-  properties: {
+  category: string;
+  topologyRole: string;
+  properties?: {
     addressSpace?: {
       addressPrefixes?: string[];
     };
     subnets?: AzureSubnet[];
     virtualNetworkPeerings?: AzurePeering[];
+    subnet?: { id?: string };
+    networkInterfaces?: { id?: string }[];
+    privateEndpoint?: { id?: string };
+    ipConfigurations?: NetworkIpConfiguration[];
+    gatewayIPConfigurations?: NetworkIpConfiguration[];
+    managementIpConfiguration?: NetworkIpConfiguration;
+    frontendIPConfigurations?: NetworkIpConfiguration[];
+    backendAddressPools?: {
+      id?: string;
+      name?: string;
+      properties?: {
+        backendIPConfigurations?: { id?: string }[];
+        loadBalancerBackendAddresses?: { properties?: { virtualNetwork?: { id?: string } } }[];
+      };
+    }[];
+    virtualMachine?: { id?: string };
+  };
+}
+
+export interface NetworkIpConfiguration {
+  id?: string;
+  name?: string;
+  properties?: {
+    subnet?: { id?: string };
+    privateIPAddress?: string;
+    loadBalancerBackendAddressPools?: { id?: string }[];
   };
 }
 
 interface AzurePeering {
+  id?: string;
   name: string;
   properties: {
     peeringState?: string;
@@ -131,6 +154,7 @@ interface AzureRoute {
 
 export interface AzureSubnet {
   name: string;
+  id?: string;
   properties: {
     addressPrefix?: string;
     addressPrefixes?: string[];
@@ -140,8 +164,40 @@ export interface AzureSubnet {
     routeTable?: {
       id: string;
     };
+    natGateway?: {
+      id: string;
+    };
+    delegations?: { properties?: { serviceName?: string } }[];
+    serviceEndpoints?: { service?: string }[];
   };
 }
+
+export interface NetworkResourceReference {
+  id: string;
+  name: string;
+  resourceGroup?: string;
+}
+
+export interface NetworkInterfaceReference extends NetworkResourceReference {
+  virtualMachine: NetworkResourceReference | null;
+  privateIpAddresses: string[];
+  unavailable?: boolean;
+}
+
+export interface PrivateEndpointReference extends NetworkResourceReference {
+  networkInterfaces: NetworkInterfaceReference[];
+}
+
+export interface NetworkLoadBalancerReference extends NetworkResourceReference {
+  type: string;
+  frontends: { name: string; privateIpAddress?: string }[];
+}
+
+export interface NetworkTypedResourceReference extends NetworkResourceReference {
+  type: string;
+}
+
+export type NetworkGatewayReference = NetworkTypedResourceReference;
 
 export interface NetworkTopology {
   id: string;
@@ -151,10 +207,12 @@ export interface NetworkTopology {
   addressPrefixes: string[];
   subnets: NetworkSubnet[];
   peerings: NetworkPeering[];
+  backendLoadBalancers: NetworkTypedResourceReference[];
 }
 
 export interface NetworkPeering {
   name: string;
+  resource: AzureResourceDetail;
   remoteVirtualNetworkId: string | null;
   remoteVirtualNetworkName: string | null;
   peeringState: string | null;
@@ -162,11 +220,19 @@ export interface NetworkPeering {
 
 export interface NetworkSubnet {
   name: string;
+  resource: AzureResourceDetail;
   addressPrefixes: string[];
   networkSecurityGroupId: string | null;
   networkSecurityGroupName?: string | null;
   routeTableId: string | null;
   routeTableName?: string | null;
+  natGateway: NetworkResourceReference | null;
+  delegations: string[];
+  serviceEndpoints: string[];
+  privateEndpoints: PrivateEndpointReference[];
+  networkInterfaces: NetworkInterfaceReference[];
+  loadBalancers: NetworkLoadBalancerReference[];
+  gateways: NetworkGatewayReference[];
 }
 
 export interface SecurityRule {
@@ -205,6 +271,7 @@ export class ResourceGraphService {
     interface Page {
       data?: T[];
       $skipToken?: string;
+      resultTruncated?: string | boolean;
     }
     const fetchPage = (skipToken?: string): Observable<Page> => this.resourceGraphApi.query<Page>({
       subscriptions: [environment.azure.subscriptionId],
@@ -220,26 +287,14 @@ export class ResourceGraphService {
     }
     return fetchPage().pipe(
       expand((response) => response.$skipToken ? fetchPage(response.$skipToken) : EMPTY),
+      map((response) => {
+        if (!response.data || ((response.resultTruncated === 'true' || response.resultTruncated === true)
+          && !response.$skipToken)) {
+          throw new Error('Azure Resource Graph returned an incomplete result.');
+        }
+        return response;
+      }),
       reduce<Page, T[]>((items, response) => items.concat(response.data ?? []), [])
-    );
-  }
-
-  /**
-   * Get all network topologies in the Azure subscription.
-   * 
-   * @returns An observable that emits an array of network topologies.
-   */
-  public getNetworkTopologies(): Observable<NetworkTopology[]> {
-    const query = "Resources | where type =~ 'microsoft.network/virtualnetworks' | project id, name, type, resourceGroup, location, properties";
-
-    return this.resourceGraphApi.query<ResourceGraphResponse>({
-      subscriptions: [environment.azure.subscriptionId],
-      query,
-      options: {
-        resultFormat: 'objectArray'
-      }
-    }).pipe(
-      map((response) => response.data.map((resource) => this.toTopology(resource)))
     );
   }
 
@@ -456,36 +511,14 @@ export class ResourceGraphService {
   }
 
 
-  private toTopology(resource: AzureNetworkResource): NetworkTopology {
-    return {
-      id: resource.id,
-      name: resource.name,
-      resourceGroup: resource.resourceGroup,
-      location: resource.location,
-      addressPrefixes: resource.properties.addressSpace?.addressPrefixes ?? [],
-      subnets: (resource.properties.subnets ?? []).map((subnet) => ({
-        name: subnet.name,
-        addressPrefixes: subnet.properties.addressPrefixes ?? this.toArray(subnet.properties.addressPrefix),
-        networkSecurityGroupId: subnet.properties.networkSecurityGroup?.id ?? null,
-        networkSecurityGroupName: this.resourceName(subnet.properties.networkSecurityGroup?.id),
-        routeTableId: subnet.properties.routeTable?.id ?? null,
-        routeTableName: this.resourceName(subnet.properties.routeTable?.id)
-      })),
-      peerings: (resource.properties.virtualNetworkPeerings ?? []).map((peering) => ({
-        name: peering.name,
-        remoteVirtualNetworkId: peering.properties.remoteVirtualNetwork?.id ?? null,
-        remoteVirtualNetworkName: this.resourceName(peering.properties.remoteVirtualNetwork?.id),
-        peeringState: peering.properties.peeringState ?? null
-      }))
-    };
-  }
-
-  private toArray(value: string | undefined): string[] {
-    return value ? [value] : [];
-  }
-
-  private resourceName(resourceId: string | undefined): string | null {
-    return resourceId ? resourceId.split('/').pop() ?? null : null;
+  /**
+   * Builds subnet associations from full resource IDs returned by Resource Graph.
+   *
+   * @param resources Networking inventory returned by the configured KQL query.
+   * @returns Virtual network topologies with their discovered subnet attachments.
+   */
+  public buildNetworkTopologies(resources: NetworkingInventoryResource[]): NetworkTopology[] {
+    return buildNetworkTopologies(resources);
   }
 
 

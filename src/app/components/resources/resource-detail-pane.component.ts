@@ -1,4 +1,6 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewEncapsulation } from '@angular/core';
+import {
+  Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewEncapsulation
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { LucideCopy, LucideDynamicIcon } from '@lucide/angular';
@@ -64,7 +66,6 @@ export class ResourceDetailPaneComponent implements OnChanges {
     const component = this.registry.getComponent(this.resource.type);
     return component?.preferredVariant || this.overviewConfigs.getConfig(this.resource.type)?.variant || 'default';
   }
-
 
   /**
    * Copies the resource JSON and briefly updates the button feedback.
