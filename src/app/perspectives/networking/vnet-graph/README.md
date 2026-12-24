@@ -1,69 +1,160 @@
-# VNet-Centric Graph (Bus / Lane Diagram) — Overview
+# VNet-scoped Graph
 
-## Overview: What This Aims to Achieve
+## Goal and scope
 
-The goal is to build a scoped, VNet-centric **graph view** (`Graph` action attached to a VNet) inside Azome's **Networking** perspective, making a single virtual network's structure and connections immediately clear without turning into a subscription- or tenant-wide "hairball".
+Add a bus/lane graph for one selected VNet in the Networking perspective. It should make
+the same VNet, subnet, and associated-resource information visible as the existing
+Topology view, in a compact visual form. It must not become a subscription-wide graph.
 
-Key principles:
-- **Scoped focus (subgraph):** Always opened for a specific VNet (`focusVnetId`), never the entire environment.
-- **Bus / lane diagram (not radial):** The VNet acts as a central axis/bus with subnets aligned above and below it, branching with orthogonal (90-degree) connectors to leaf resources (NSG, Route Table, Private Endpoint, NIC, VM).
-- **Scrollable navigation:** Do not try to squeeze everything into one viewport; include pan/zoom, fit-to-view, and a **minimap**.
-- **External controls & Legend:** A control bar / Legend outside the graph toggles visible layers (`Route tables`, `NSG`, `Private endpoints`, `NIC`, and optionally `VM` / `DNS links`).
-- **Compact cards & shared detail pane:** Cards display only essentials (e.g., NIC private IP). Clicking a resource icon or open action opens the same detail/overview side panel used elsewhere in the app.
-- **Consistent iconography:** Reuse `resource-catalog` mappings and `app-resource-type-icon` wherever possible.
+Keep the existing **Graph** tab and its current behavior. The new view is entered from a
+specific VNet using a clear **Open VNet graph** action. Closing the view returns to the
+previous Networking view and preserves its filter where practical.
 
----
+The graph shows associations, not packet flow or verified connectivity. Preserve the
+existing Topology view as the detailed list representation; the graph is a complementary
+overview, not a replacement.
 
-## Implementation Guide (v1)
+## Rendering and navigation decision
 
-# Task: Implement a VNet-Centric Bus Graph in Azome's Networking View
+Use the already-installed Cytoscape library for rendering and resource interaction, but
+keep it behind a small, feature-specific renderer class (for example,
+`VnetGraphRenderer`). The Angular view and layout code must not depend on Cytoscape types.
+The renderer owns Cytoscape setup, styling, event wiring, updates, and destruction; its
+input/output contract should use Azome's typed graph nodes, edges, and resource IDs.
+This isolation makes it possible to replace Cytoscape without rewriting data or layout
+logic.
 
-Build a VNet-scoped **Graph** action and bus-diagram component (SVG/HTML with orthogonal connectors) launched from a selected VNet. Keep existing Topology and Categories views intact and avoid heavy full-subscription force layouts.
+Do not use Dagre for this view. A VNet bus/lane layout needs predictable positions that
+generic hierarchical layout does not guarantee. Build a pure, deterministic layout
+function (for example, `buildVnetGraphLayout(...)`) and render its positions with
+Cytoscape's preset layout. Keep the existing Graph tab's Dagre implementation untouched.
 
-## 1. Entry Point & State / Routing
-- Add a clear **Graph** action on VNet cards or actions (`openVnetGraph(vnetId)`).
-- Open the graph with a scoped context (`focusVnetId` and optional `selectedResourceId`).
-- Restore the previous view or filter cleanly when switching VNets or closing the graph.
+For v1:
+- Use a normal scrollable viewport around the graph. Allow vertical and horizontal
+  scrolling when the diagram exceeds the available area.
+- Disable graph-level wheel zoom and drag-to-pan so they do not conflict with page
+  scrolling or make a small graph harder to use.
+- Do not add a minimap, zoom controls, or a separate pan control. Reconsider them only
+  if real VNet sizes make scrolling insufficient.
+- Keep the graph's resource nodes and edges operable by keyboard as well as pointer.
 
-## 2. External Control Bar & Legend
-Place controls outside the graph (or in a dedicated control panel):
-- **Legend (layer visibility toggles):**
-  - `Route tables`
-  - `NSG`
-  - `Private endpoints`
-  - `NIC`
-  - (Optional v1/v1.1: `VM`, `DNS links`)
-  - Hiding a layer must also hide its dependent branches/edges so no orphaned arrows remain.
-- **Viewport controls:** Zoom in, zoom out, fit to view, and reset pan.
-- **Minimap:** Compact corner overview showing graph bounds, current viewport rectangle, and click/drag navigation.
+## Data contract and supported resources
 
-## 3. Deterministic Layout Calculation (Bus / Lane Diagram)
-Implement a pure, testable layout helper (e.g., `buildVnetBusGraphLayout(...)`) that outputs nodes and orthogonal paths:
-- **Keys:** Always use full ARM/subnet resource IDs as node and edge keys (never bare names, so identically named subnets do not collide).
-- **Center axis:** VNet node on the left with a horizontal bus whose length scales with the number of attached subnets.
-- **Subnet lanes:** Deterministically split subnets into top and bottom lanes (e.g., endpoint/gateway-oriented on top, workload/NIC/NSG/RT below) with 90-degree elbow connectors and arrowheads.
-- **Leaf nodes:**
-  - `NIC`: name + primary private IP (and `primary` indicator if applicable).
-  - `Private Endpoint`: name + short target/status label.
-  - `NSG` / `Route Table` / `VM`: name + one short identifier.
-  - Do not render long attribute lists or full JSON inside cards.
+Build the graph from the selected VNet's existing `NetworkTopology` data and the inventory
+already loaded for the Networking perspective. Do not issue one query per node, mutate
+the source resource objects, or discard the original ARM resource data. Use the original
+resource ID to open the shared details panel.
 
-## 4. Icons, Click Behavior & Side Panel
-- Reuse existing `resource-catalog` / `app-resource-type-icon` mappings (with a fallback icon for unknown types).
-- Separate interactions clearly:
-  - **Pan / drag:** Dragging the canvas or background must not open the side panel.
-  - **Detail open:** Clicking a resource icon (or dedicated open/info action) opens the shared detail/overview panel (`ResourceDetailPanelService` or equivalent).
-- Accessibility: Use standard `:focus-visible` styling; avoid persistent extra focus outlines on cards or toggle rows.
+Include the information currently shown in the VNet's Topology view:
 
-## 5. Data, Empty States & Errors
-- Reuse existing `ResourceGraphService` / topology data; avoid heavy N+1 queries solely to open the graph.
-- Distinguish clearly between:
-  - No resources in the VNet for the selected Legend layer (empty layer / filtered out).
-  - Missing reference or RBAC/fetch issue (show a lightweight warning/badge without crashing the graph).
+- **VNet:** name, address space, resource group, and region.
+- **Peerings:** remote VNet name and peering state.
+- **Backend load balancers:** show their backend association with the VNet, without
+  implying that their frontend is in that VNet.
+- **Each subnet:** name and address prefixes; NSG, route table, and NAT Gateway
+  associations; delegations and service endpoints.
+- **Subnet-associated resources:** load balancers and their frontend labels/IPs,
+  gateways and firewalls, private endpoints, and NICs with private IPs and linked VM
+  names where available.
 
-## 6. Tests & Verification
-- Add unit tests for:
-  1. Layout calculation (unique IDs, top/bottom subnet placement, bus sizing).
-  2. Legend filtering (hiding a layer also removes dependent branches/edges).
-  3. NIC/PE compact card summaries.
-- Verify project build and tests before finishing, then list new/modified files and brief local testing steps.
+The v1 legend lists these supported kinds: VNet, subnet, NSG, route table, NAT Gateway,
+private endpoint, NIC, VM reference, load balancer, virtual network gateway,
+application gateway, Azure Firewall, Bastion, and VNet peering. A load balancer's
+backend association with the VNet is also shown when present.
+
+Use compact metadata on subnet lanes for prefixes, delegations, and service endpoints;
+they do not need to become separate resource nodes. Render each resource with one stable
+node per full ARM ID, even when it is associated with more than one subnet or resource.
+Only draw relationships supported by the loaded topology data; do not infer relationships
+from matching names.
+
+The legend at the top lists every resource kind this graph supports. It must also state
+visibly that **other network resource types are intentionally omitted**. Do not claim
+that the graph is a complete network inventory. Distinguish intentionally unsupported
+types from a supported resource whose relationship could not be resolved; show the
+latter as an explicit warning or unresolved reference.
+
+The legend is descriptive in v1, not necessarily a set of layer toggles. Add filters only
+if the graph becomes crowded in real use. If filters are added, hiding a resource kind
+must also hide its dependent association edges.
+
+## Layout and relationship semantics
+
+Implement layout and graph shaping as typed, pure functions outside the Cytoscape renderer.
+Sort by stable resource name and then full ID so refreshes do not arbitrarily move nodes.
+Place the VNet at the start of a horizontal bus; place subnet lanes above and below it
+using a deterministic balancing rule. Lane placement is for readability only and must
+not imply a subnet's purpose or traffic direction.
+
+Use full ARM resource IDs (including the existing subnet resource ID) as node keys.
+Create edge IDs from the relationship kind and the endpoint IDs. Draw orthogonal
+connectors where practical.
+
+Edges represent relationships such as **contains**, **associated with**, **peers with**,
+or **backend association**. Do not use arrowheads or styling that implies packet or
+request flow. Make relationship kinds understandable without relying on color alone.
+If an association cannot be resolved, do not invent a target node or connect by name;
+show the unresolved state visibly.
+
+Cards should stay compact:
+- **NIC:** name and available private IP addresses; show a linked VM name when available.
+- **Private endpoint:** name and target/status only when those values exist in the loaded
+  resource data.
+- **NSG, route table, NAT Gateway, load balancer, gateway/firewall, and VM:** name plus
+  one useful short identifier when available.
+- Keep address prefixes, delegations, and service endpoints with their subnet lane.
+- Do not put long property lists or full JSON into graph cards.
+
+## Azome interactions and resource details
+
+Use Azome's existing resource presentation patterns:
+
+- Use `app-resource-type-icon` and `resource-catalog.json` for icons and resource names;
+  do not create a second icon/type map in the graph.
+- Selecting a resource opens the same right-side overview/details panel used elsewhere,
+  through the shared panel service and existing detail components.
+- Let the existing resource catalog and overview configuration determine what the
+  details panel displays. Keep graph-specific summaries out of the full resource overview.
+- Preserve the original resource object for the panel; graph view models are derived
+  presentation data only.
+- Make the graph action, resource nodes, and any controls keyboard accessible with clear
+  focus-visible styling and accessible names.
+
+Dragging or scrolling the viewport must never open resource details. A resource opens
+details only through an intentional activation of its node or explicit details action.
+
+## Empty, incomplete, and error states
+
+- Show a useful empty state when the selected VNet has no subnets or no supported
+  associations.
+- If a supported association references a resource not present in the loaded inventory,
+  show an unresolved-reference indicator rather than silently dropping it.
+- Surface inventory/query errors distinctly from an empty graph.
+- Keep the omitted-resource notice visible even when the graph has no resources of a
+  particular supported kind.
+
+## Configuration boundary
+
+Do not externalize the generated topology or relationship-building algorithm into JSON
+for v1. The graph structure depends on runtime ARM IDs and relationships, so typed
+functions operating on `NetworkTopology` are easier to validate and safer to evolve.
+
+Continue to use existing JSON configuration for resource display names, icons, and
+overview/details metadata. If graph-specific configuration is later needed, limit it to
+declarative presentation metadata such as legend labels or supported-kind display order;
+keep relationship discovery and layout logic in typed code to avoid duplicating the
+resource catalog or topology model.
+
+## Tests and verification
+
+Add focused tests for:
+
+1. Layout determinism, canonical resource IDs, and duplicate/shared-resource handling.
+2. Coverage of the VNet, subnet, and association data listed above.
+3. Association edges having no traffic-flow arrow semantics.
+4. Unresolved references and intentionally omitted resource kinds being visible.
+5. Resource activation opening the shared details panel, while scroll/drag does not.
+6. Original resource data remaining unchanged when graph view models are built.
+
+Verify the targeted tests and application build. Include concise local steps for opening
+a VNet graph and checking its scrolling, legend, associations, and details panel.
