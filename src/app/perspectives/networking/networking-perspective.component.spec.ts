@@ -38,6 +38,7 @@ describe('NetworkingPerspectiveComponent', () => {
   let component: NetworkingPerspectiveComponent;
   let graph: jasmine.SpyObj<ResourceGraphService>;
   let panels: jasmine.SpyObj<ResourceDetailPanelService>;
+  let panelState: BehaviorSubject<ResourcePanelConfig[]>;
   const vnetId = '/subscriptions/test/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub';
   const subnetId = `${vnetId}/subnets/frontend`;
   const peeringId = `${vnetId}/virtualNetworkPeerings/to-spoke`;
@@ -113,7 +114,7 @@ describe('NetworkingPerspectiveComponent', () => {
     graph.buildNetworkTopologies.and.callFake((resources) => topologyBuilder.buildNetworkTopologies(resources));
     graph.executeObjectQuery.and.returnValue(of(inventory));
     graph.getResourceDetails.and.returnValue(of(null));
-    const panelState = new BehaviorSubject<ResourcePanelConfig[]>([]);
+    panelState = new BehaviorSubject<ResourcePanelConfig[]>([]);
     panels = jasmine.createSpyObj<ResourceDetailPanelService>(
       'ResourceDetailPanelService',
       ['openPanel', 'closePanel', 'togglePin'],
@@ -654,5 +655,77 @@ describe('NetworkingPerspectiveComponent', () => {
     component.openResourceDetails('/vm/external');
     expect(graph.getResourceDetails).toHaveBeenCalledWith('/vm/external');
     expect(component.detailsError).toContain('unavailable');
+  });
+
+  it('opens the scoped graph from a VNet category card and restores focus on Escape', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const graphButton = element.querySelector<HTMLButtonElement>('.vnet-graph-action')!;
+
+    expect(graphButton.getAttribute('aria-label')).toBe('Open graph for hub');
+    graphButton.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('app-vnet-graph')).not.toBeNull();
+    expect(element.querySelector('#vnet-graph-title')?.textContent).toContain('hub');
+    expect(element.querySelector('.graph-viewport')?.getAttribute('aria-label'))
+      .toBe('Scrollable VNet association graph');
+
+    const resourceButton = element.querySelector<HTMLButtonElement>(
+      '.graph-node[aria-label^="hub. Microsoft.Network/virtualNetworks."] .graph-node-details button'
+    )!;
+    resourceButton.click();
+    expect(panels.openPanel).toHaveBeenCalledWith(jasmine.objectContaining({
+      id: vnetId,
+      type: 'Microsoft.Network/virtualNetworks'
+    }));
+
+    element.querySelector<HTMLElement>('[role="dialog"]')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+
+    expect(element.querySelector('app-vnet-graph')).toBeNull();
+    expect(document.activeElement).toBe(graphButton);
+  });
+
+  it('keeps graph dialog and pinned resource panels present together', () => {
+    panelState.next([{
+      id: 'pinned-panel',
+      resource: { id: vnetId, name: 'hub', type: 'Microsoft.Network/virtualNetworks' },
+      pinned: true,
+      createdAt: 1
+    }]);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('.vnet-graph-action')!.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('.vnet-graph-backdrop.has-one-pinned-panel')).not.toBeNull();
+    expect(element.querySelector('app-vnet-graph')).not.toBeNull();
+    expect(element.querySelector('.pinned-panel-slots app-resource-detail-pane')).not.toBeNull();
+    expect(element.querySelector('[role="dialog"].vnet-graph-dialog')?.getAttribute('aria-modal')).toBeNull();
+  });
+
+  it('releases modal focus containment while a floating resource panel is open', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('.vnet-graph-action')!.click();
+    fixture.detectChanges();
+    panelState.next([{
+      id: 'floating-panel',
+      resource: { id: vnetId, name: 'hub', type: 'Microsoft.Network/virtualNetworks' },
+      pinned: false,
+      createdAt: 1
+    }]);
+    fixture.detectChanges();
+
+    const dialog = element.querySelector<HTMLElement>('[role="dialog"].vnet-graph-dialog')!;
+    expect(dialog.getAttribute('aria-modal')).toBeNull();
+    expect(element.querySelector('app-resource-detail-pane')).not.toBeNull();
+
+    panelState.next([]);
+    fixture.detectChanges();
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(document.activeElement).toBe(element.querySelector('.vnet-graph-dialog .close-button'));
   });
 });

@@ -61,6 +61,7 @@
             [filterQuery]="filterQuery"
             [loading]="resourceLoading"
             [error]="resourceError"
+            [additionalCardActions]="vnetGraphAction"
             (resourceAction)="handleResourceAction($event.action, $event.resource.id)">
           </app-declarative-resource-view>
         </div>
@@ -197,6 +198,24 @@
         </div>
       }
 
+      @if (selectedVnetGraph; as topology) {
+        <div
+          class="vnet-graph-backdrop"
+          [class.non-modal]="!!floatingPanel || pinnedPanels.length > 0"
+          [class.has-one-pinned-panel]="pinnedPanels.length === 1"
+          [class.has-two-pinned-panels]="pinnedPanels.length === 2"
+          (click)="onVnetGraphBackdropClick($event)">
+          <app-vnet-graph
+            [topology]="topology"
+            [inventory]="vnetGraphInventory"
+            [inventoryError]="resourceError"
+            [modal]="!floatingPanel && pinnedPanels.length === 0"
+            (resourceSelected)="openResourceDetails($event)"
+            (close)="closeVnetGraph()">
+          </app-vnet-graph>
+        </div>
+      }
+
     </div>
 
     @if (pinnedPanels.length > 0) {
@@ -222,3 +241,16 @@
   }
 
 </section>
+
+<ng-template #vnetGraphAction let-resource>
+  @if (resource.type.toLowerCase() === 'microsoft.network/virtualnetworks') {
+    <button
+      type="button"
+      class="resource-action vnet-graph-action"
+      [attr.aria-label]="'Open graph for ' + resource.name"
+      [title]="'Open graph for ' + resource.name"
+      (click)="$event.stopPropagation(); openVnetGraph(resource.id, $event)">
+      <svg [lucideIcon]="vnetGraphIcon" [size]="18" aria-hidden="true"></svg>
+    </button>
+  }
+</ng-template>

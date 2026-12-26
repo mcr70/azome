@@ -202,7 +202,55 @@
   white-space: normal;
 }
 
+.vnet-graph-backdrop {
+  position: fixed;
+  z-index: 900;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  pointer-events: auto;
+  background: rgb(15 23 42 / 55%);
+}
+
+.vnet-graph-backdrop app-vnet-graph {
+  pointer-events: auto;
+}
+
+.vnet-graph-backdrop.non-modal {
+  pointer-events: none;
+}
+
+.vnet-graph-backdrop.has-one-pinned-panel {
+  place-items: center start;
+}
+
+.vnet-graph-backdrop.has-one-pinned-panel app-vnet-graph {
+  width: min(850px, calc(100vw - 560px));
+  max-width: calc(100vw - 48px);
+}
+
+.vnet-graph-backdrop.has-two-pinned-panels {
+  place-items: center start;
+}
+
+.vnet-graph-backdrop.has-two-pinned-panels app-vnet-graph {
+  width: min(850px, calc(34vw - 32px));
+  max-width: calc(100vw - 48px);
+}
+
+@media (max-width: 1050px) {
+  .vnet-graph-backdrop.has-one-pinned-panel app-vnet-graph,
+  .vnet-graph-backdrop.has-two-pinned-panels app-vnet-graph {
+    width: calc(100vw - 32px);
+  }
+}
+
 @media (max-width: 720px) {
+  .vnet-graph-backdrop {
+    padding: 10px;
+  }
+
   .network-header {
     align-items: flex-start;
     flex-direction: column;
