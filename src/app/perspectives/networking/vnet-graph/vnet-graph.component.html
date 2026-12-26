@@ -1,0 +1,98 @@
+<section
+  class="vnet-graph-dialog"
+  role="dialog"
+  [attr.aria-modal]="modal ? 'true' : null"
+  aria-labelledby="vnet-graph-title"
+  tabindex="-1"
+  (keydown)="onDialogKeydown($event)">
+  <header class="dialog-header">
+    <div>
+      <p class="eyebrow">VNet graph</p>
+      <h2 id="vnet-graph-title">{{ topology.name }}</h2>
+    </div>
+    <button #closeButton class="close-button" type="button" (click)="close.emit()">
+      Close graph
+    </button>
+  </header>
+
+  <p class="graph-scope">
+    Associations visible in loaded topology data. These relationships do not verify connectivity or traffic flow.
+  </p>
+
+  <section class="legend" aria-labelledby="graph-legend-title">
+    <h3 id="graph-legend-title">Supported resource kinds</h3>
+    <ul>
+      @for (entry of legend; track entry.type) {
+        <li>
+          <app-resource-type-icon [type]="entry.type"></app-resource-type-icon>
+          <span>{{ entry.label }}</span>
+        </li>
+      }
+    </ul>
+    <p class="omitted-notice">
+      Other network resource types are intentionally omitted from this graph.
+    </p>
+    <p class="unresolved-notice">
+      Dashed warning cards identify supported references that were not present in the loaded inventory.
+    </p>
+    <div class="relationship-legend" aria-label="Relationship labels">
+      <span>contains</span>
+      <span>associated with</span>
+      <span>peers with</span>
+      <span>backend association</span>
+      <span>VM reference</span>
+    </div>
+  </section>
+
+  @if (inventoryError) {
+    <div class="inventory-error" role="alert">
+      <strong>Inventory refresh failed.</strong> {{ inventoryError }}
+    </div>
+  }
+
+  @if (graph.nodes.length <= 1) {
+    <p class="empty-state" role="status">
+      This VNet has no subnets or supported associations in the loaded topology.
+    </p>
+  }
+  <div class="graph-viewport" role="region" aria-label="Scrollable VNet association graph" tabindex="0">
+    <div #canvas class="graph-canvas" aria-hidden="true"></div>
+  </div>
+
+  @if (graph.nodes.length > 0) {
+    <section class="keyboard-resources" aria-labelledby="keyboard-resources-title">
+      <h3 id="keyboard-resources-title">Graph resources</h3>
+      <p>Select a resource to open its shared details panel.</p>
+      <div class="resource-list">
+        @for (node of graph.nodes; track node.id) {
+          <button
+            type="button"
+            [class.unresolved]="node.unresolved"
+            [attr.aria-label]="(node.unresolved ? 'Unresolved reference: ' : 'Show details for ') + node.label"
+            (click)="activateNode(node)">
+            <strong>{{ node.label }}</strong>
+            <span>{{ node.summary }}</span>
+          </button>
+        }
+      </div>
+    </section>
+  }
+
+  @if (relationships.length > 0) {
+    <details class="keyboard-relationships">
+      <summary>Graph relationships ({{ relationships.length }})</summary>
+      <ul>
+        @for (relationship of relationships; track relationship.id) {
+          <li>
+            <button
+              type="button"
+              [attr.aria-label]="'Highlight relationship: ' + relationship.description"
+              (click)="activateRelationship(relationship.id)">
+              {{ relationship.description }}
+            </button>
+          </li>
+        }
+      </ul>
+    </details>
+  }
+</section>

@@ -1,6 +1,7 @@
 // src/app/perspectives/networking/networking-perspective.component.ts
 
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { LucideChartNetwork, LucideDynamicIcon } from '@lucide/angular';
 import { map, Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import {
@@ -38,6 +39,7 @@ import { DeclarativeResourceViewComponent } from '../declarative-resource-view.c
 import { SubnetGroupComponent } from './subnet-group.component';
 import { PerspectiveTypeComponent } from '../perspective-type.component';
 import { DnsViewComponent } from './dns-view.component';
+import { VnetGraphComponent } from './vnet-graph/vnet-graph.component';
 import {
   DnsGraphResource,
   DnsGroup,
@@ -83,12 +85,15 @@ const DNS_RESOLVER_RELATED_TYPES = new Set([
     DeclarativeResourceViewComponent,
     SubnetGroupComponent,
     PerspectiveTypeComponent,
-    DnsViewComponent
+    DnsViewComponent,
+    VnetGraphComponent,
+    LucideDynamicIcon
   ],
   templateUrl: './networking-perspective.component.html',
   styleUrls: ['../perspective-shared.scss', './networking-perspective.component.scss']
 })
 export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
+  public readonly vnetGraphIcon = LucideChartNetwork.icon;
   public config: PerspectiveConfig | null = null;
   public resources: NetworkingInventoryResource[] = [];
   public resourceLoading = false;
@@ -106,6 +111,11 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   public dnsResolverRelatedResources: DnsResolverRelatedResource[] = [];
   public dnsLoading = false;
   public dnsError: string | null = null;
+  public selectedVnetGraph: NetworkTopology | null = null;
+  public vnetGraphInventory: AzureResourceDetail[] = [];
+
+  @ViewChild(VnetGraphComponent) private vnetGraphDialog?: VnetGraphComponent;
+  private vnetGraphTrigger: HTMLElement | null = null;
 
   private readonly destroy$ = new Subject<void>();
   private readonly inventoryById = new Map<string, AzureResourceDetail>();
@@ -133,7 +143,13 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
       });
     this.panelService.panels$
       .pipe(takeUntil(this.destroy$))
-      .subscribe((panels) => this.panels = panels);
+      .subscribe((panels) => {
+        const hadPanels = this.panels.length > 0;
+        this.panels = panels;
+        if (hadPanels && panels.length === 0 && this.selectedVnetGraph) {
+          queueMicrotask(() => this.vnetGraphDialog?.focusDialog());
+        }
+      });
   }
 
   public get activeConfig(): PerspectiveTabConfig | undefined {
@@ -151,6 +167,28 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
       return;
     }
     this.activeTab = id;
+  }
+
+  /**
+   * Opens the graph view for one virtual network from its category card.
+   *
+   * @param resourceId ARM resource ID of the virtual network.
+   */
+  public openVnetGraph(resourceId: string, event?: Event): void {
+    this.selectedVnetGraph = this.topologies.find(
+      (topology) => topology.id.toLowerCase() === resourceId.toLowerCase()
+    ) ?? null;
+    this.vnetGraphTrigger = event?.currentTarget instanceof HTMLElement
+      ? event.currentTarget
+      : null;
+  }
+
+  /** Closes the selected virtual network graph view and restores its opener focus. */
+  public closeVnetGraph(): void {
+    this.selectedVnetGraph = null;
+    const trigger = this.vnetGraphTrigger;
+    this.vnetGraphTrigger = null;
+    trigger?.focus();
   }
 
   /** Loads one paginated inventory for both categories and network topology. */
@@ -189,8 +227,14 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
               this.inventoryById.set(peering.resource.id.toLowerCase(), peering.resource);
             }
           }
+          this.vnetGraphInventory = [...this.inventoryById.values()];
           this.resources = resources.filter((resource) => !!resource.category);
           this.topologies = topologies;
+          if (this.selectedVnetGraph) {
+            this.selectedVnetGraph = topologies.find(
+              (topology) => topology.id.toLowerCase() === this.selectedVnetGraph?.id.toLowerCase()
+            ) ?? null;
+          }
           this.updateFilteredTopologies();
           this.resourceLoading = false;
           this.loading = false;
