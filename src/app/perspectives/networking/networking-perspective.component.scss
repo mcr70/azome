@@ -209,12 +209,16 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  pointer-events: none;
+  pointer-events: auto;
   background: rgb(15 23 42 / 55%);
 }
 
 .vnet-graph-backdrop app-vnet-graph {
   pointer-events: auto;
+}
+
+.vnet-graph-backdrop.non-modal {
+  pointer-events: none;
 }
 
 .vnet-graph-backdrop.has-one-pinned-panel {

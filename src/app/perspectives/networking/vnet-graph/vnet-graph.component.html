@@ -19,30 +19,35 @@
     Associations visible in loaded topology data. These relationships do not verify connectivity or traffic flow.
   </p>
 
-  <section class="legend" aria-labelledby="graph-legend-title">
-    <h3 id="graph-legend-title">Supported resource kinds</h3>
-    <ul>
-      @for (entry of legend; track entry.type) {
-        <li>
-          <app-resource-type-icon [type]="entry.type"></app-resource-type-icon>
-          <span>{{ entry.label }}</span>
-        </li>
-      }
-    </ul>
-    <p class="omitted-notice">
-      Other network resource types are intentionally omitted from this graph.
-    </p>
-    <p class="unresolved-notice">
-      Dashed warning cards identify supported references that were not present in the loaded inventory.
-    </p>
-    <div class="relationship-legend" aria-label="Relationship labels">
-      <span>contains</span>
-      <span>associated with</span>
-      <span>peers with</span>
-      <span>backend association</span>
-      <span>VM reference</span>
+  <details class="legend">
+    <summary>Legend and relationship key ({{ legend.length }} resource kinds)</summary>
+    <div class="legend-content">
+      <h3 id="graph-legend-title">Supported resource kinds</h3>
+      <ul>
+        @for (entry of legend; track entry.type) {
+          <li>
+            <app-resource-type-icon [type]="entry.type"></app-resource-type-icon>
+            <span>{{ entry.label }}</span>
+          </li>
+        }
+      </ul>
+      <h3>Relationships</h3>
+      <div class="relationship-legend" aria-label="Relationship labels">
+        <span>contains</span>
+        <span>associated with</span>
+        <span>peers with</span>
+        <span>backend association</span>
+        <span>VM reference</span>
+      </div>
+      <p class="unresolved-notice">
+        Dashed warning cards identify supported references that were not present in the loaded inventory.
+      </p>
     </div>
-  </section>
+  </details>
+
+  <p class="omitted-notice">
+    Other network resource types are intentionally omitted from this graph.
+  </p>
 
   @if (inventoryError) {
     <div class="inventory-error" role="alert">
@@ -55,28 +60,51 @@
       This VNet has no subnets or supported associations in the loaded topology.
     </p>
   }
-  <div class="graph-viewport" role="region" aria-label="Scrollable VNet association graph" tabindex="0">
-    <div #canvas class="graph-canvas" aria-hidden="true"></div>
-  </div>
-
-  @if (graph.nodes.length > 0) {
-    <section class="keyboard-resources" aria-labelledby="keyboard-resources-title">
-      <h3 id="keyboard-resources-title">Graph resources</h3>
-      <p>Select a resource to open its shared details panel.</p>
-      <div class="resource-list">
-        @for (node of graph.nodes; track node.id) {
-          <button
-            type="button"
-            [class.unresolved]="node.unresolved"
-            [attr.aria-label]="(node.unresolved ? 'Unresolved reference: ' : 'Show details for ') + node.label"
-            (click)="activateNode(node)">
-            <strong>{{ node.label }}</strong>
-            <span>{{ node.summary }}</span>
-          </button>
-        }
+  <div #viewport class="graph-viewport" role="region" aria-label="Scrollable VNet association graph" tabindex="0">
+    <div
+      class="graph-stage"
+      [style.width.px]="layout.width"
+      [style.height.px]="layout.height">
+      <div
+        class="vnet-bus-line"
+        aria-hidden="true"
+        [style.left.px]="layout.busStartX"
+        [style.top.px]="layout.busY"
+        [style.width.px]="layout.busEndX - layout.busStartX">
       </div>
-    </section>
-  }
+      @for (lane of layout.lanes; track lane.subnetId) {
+        <div
+          class="subnet-bus-branch"
+          aria-hidden="true"
+          [style.left.px]="lane.x"
+          [style.top.px]="lane.branchTop"
+          [style.height.px]="lane.branchHeight">
+        </div>
+      }
+      <div #canvas class="edge-canvas" aria-hidden="true"></div>
+      @for (node of layout.nodes; track node.id) {
+        <button
+          type="button"
+          class="graph-node"
+          [class.vnet-node]="node.kind === 'vnet'"
+          [class.subnet-node]="node.kind === 'subnet'"
+          [class.unresolved]="node.unresolved"
+          [style.left.px]="node.x"
+          [style.top.px]="node.y"
+          [style.width.px]="node.width"
+          [style.min-height.px]="node.height"
+          [attr.aria-label]="accessibleNodeName(node)"
+          [title]="accessibleNodeName(node)"
+          (click)="activateNode(node)">
+          <app-resource-type-icon [type]="node.resourceType" [size]="22"></app-resource-type-icon>
+          <span class="node-copy">
+            <strong>{{ node.label }}</strong>
+            <span>{{ visibleSummary(node) }}</span>
+          </span>
+        </button>
+      }
+    </div>
+  </div>
 
   @if (relationships.length > 0) {
     <details class="keyboard-relationships">

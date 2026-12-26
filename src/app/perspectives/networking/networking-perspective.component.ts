@@ -191,6 +191,17 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
     trigger?.focus();
   }
 
+  /**
+   * Closes the modal graph when its backdrop is activated.
+   *
+   * @param event Click event from the graph backdrop.
+   */
+  public onVnetGraphBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget && !this.floatingPanel && this.pinnedPanels.length === 0) {
+      this.closeVnetGraph();
+    }
+  }
+
   /** Loads one paginated inventory for both categories and network topology. */
   public loadResources(): void {
     const query = this.config?.tabs?.find((tab) => tab.id === 'categories')?.query?.kql;

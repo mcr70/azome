@@ -671,7 +671,7 @@ describe('NetworkingPerspectiveComponent', () => {
       .toBe('Scrollable VNet association graph');
 
     const resourceButton = element.querySelector<HTMLButtonElement>(
-      '.resource-list button[aria-label="Show details for hub"]'
+      '.graph-node[aria-label^="hub. Microsoft.Network/virtualNetworks."]'
     )!;
     resourceButton.click();
     expect(panels.openPanel).toHaveBeenCalledWith(jasmine.objectContaining({

@@ -32,6 +32,7 @@ export type VnetGraphEdgeKind =
 export interface VnetGraphNode {
   id: string;
   resourceId: string;
+  resourceType: string;
   label: string;
   kind: VnetGraphNodeKind;
   summary: string;
@@ -55,13 +56,29 @@ export interface VnetGraphPosition extends VnetGraphNode {
   x: number;
   y: number;
   height: number;
+  width: number;
+  laneSide: -1 | 0 | 1;
+}
+
+export interface VnetGraphLane {
+  subnetId: string;
+  x: number;
+  y: number;
+  side: -1 | 1;
+  branchTop: number;
+  branchHeight: number;
 }
 
 export interface VnetGraphLayout {
+  rootId: string;
   nodes: VnetGraphPosition[];
   edges: VnetGraphEdge[];
   width: number;
   height: number;
+  busY: number;
+  busStartX: number;
+  busEndX: number;
+  lanes: VnetGraphLane[];
 }
 
 const SUPPORTED_RESOURCE_KINDS: Record<string, VnetGraphNodeKind> = {
@@ -110,11 +127,30 @@ export function buildVnetGraph(
     label: string,
     kind: VnetGraphNodeKind,
     summary: string,
-    unresolved = false
+    unresolved = false,
+    resourceType?: string
   ): string => {
     const id = `resource:${normalizeId(resourceId)}`;
-    if (!nodes.has(id)) {
-      nodes.set(id, { id, resourceId, label, kind, summary, unresolved });
+    const existing = nodes.get(id);
+    if (!existing) {
+      nodes.set(id, {
+        id,
+        resourceId,
+        resourceType: resourceType
+          ?? resourcesById.get(normalizeId(resourceId))?.type
+          ?? resourceTypeFromId(resourceId)
+          ?? fallbackResourceType(kind),
+        label,
+        kind,
+        summary,
+        unresolved
+      });
+    } else {
+      const mergedSummary = [...new Set([
+        ...existing.summary.split('\n'),
+        ...summary.split('\n')
+      ].map((value) => value.trim()).filter(Boolean))].join('\n');
+      nodes.set(id, { ...existing, summary: mergedSummary });
     }
     return id;
   };
@@ -136,7 +172,8 @@ export function buildVnetGraph(
         reference.name || lastIdSegment(reference.id),
         'unresolved',
         `Unresolved ${kindLabel(expectedKind)} reference · ${reference.id}`,
-        true
+        true,
+        fallbackResourceType(expectedKind)
       );
     }
     const resolvedKind = SUPPORTED_RESOURCE_KINDS[resource.type.toLowerCase()];
@@ -146,7 +183,8 @@ export function buildVnetGraph(
         resource.name || reference.name,
         'unresolved',
         `Unresolved ${kindLabel(expectedKind)} reference · loaded type ${resource.type}`,
-        true
+        true,
+        resource.type
       );
     }
     return addNode(resource.id, resource.name || reference.name, resolvedKind, summaryFor(resource, summary));
@@ -156,7 +194,9 @@ export function buildVnetGraph(
     topology.id,
     topology.name,
     'vnet',
-    [topology.addressPrefixes.join(', '), topology.resourceGroup, topology.location].filter(Boolean).join(' · ')
+    [topology.addressPrefixes.join(', '), topology.resourceGroup, topology.location].filter(Boolean).join(' · '),
+    false,
+    'Microsoft.Network/virtualNetworks'
   );
 
   for (const peering of topology.peerings) {
@@ -164,7 +204,9 @@ export function buildVnetGraph(
       peering.resource.id,
       peering.name,
       'peering',
-      `Remote: ${peering.remoteVirtualNetworkName ?? 'Unknown'} · State: ${peering.peeringState ?? 'Unknown'}`
+      `Remote: ${peering.remoteVirtualNetworkName ?? 'Unknown'} · State: ${peering.peeringState ?? 'Unknown'}`,
+      false,
+      peering.resource.type
     );
     addEdge(vnetNode, peeringNode, 'contains');
 
@@ -177,7 +219,8 @@ export function buildVnetGraph(
           peering.remoteVirtualNetworkName ?? lastIdSegment(peering.remoteVirtualNetworkId),
           'unresolved',
           `Unresolved remote VNet reference · ${peering.remoteVirtualNetworkId}`,
-          true
+          true,
+          'Microsoft.Network/virtualNetworks'
         );
       addEdge(peeringNode, remoteNode, 'peers-with');
     }
@@ -192,7 +235,9 @@ export function buildVnetGraph(
         subnet.addressPrefixes.join(', '),
         subnet.delegations.length ? `Delegations: ${subnet.delegations.join(', ')}` : '',
         subnet.serviceEndpoints.length ? `Service endpoints: ${subnet.serviceEndpoints.join(', ')}` : ''
-      ].filter(Boolean).join('\n') || 'No subnet metadata available'
+      ].filter(Boolean).join('\n') || 'No subnet metadata available',
+      false,
+      subnet.resource.type
     );
     addEdge(vnetNode, subnetNode, 'contains');
 
@@ -225,7 +270,8 @@ export function buildVnetGraph(
           nic.unavailable ? 'unresolved' : 'networkInterface',
           `${nic.unavailable ? 'Unresolved NIC reference · ' : ''}Private IPs: `
             + `${nic.privateIpAddresses.join(', ') || 'Not available'}`,
-          !!nic.unavailable
+          !!nic.unavailable,
+          'Microsoft.Network/networkInterfaces'
         );
         addEdge(endpointNode, nicNode, 'associated-with');
         addVmReference(nic.virtualMachine, nicNode, addNode, addEdge);
@@ -282,59 +328,114 @@ export function buildVnetGraph(
 export function buildVnetGraphLayout(graph: VnetGraph): VnetGraphLayout {
   const vnet = graph.nodes.find((node) => node.id === graph.rootId);
   const subnets = graph.nodes.filter((node) => node.kind === 'subnet').sort(compareNodes);
-  const remaining = graph.nodes.filter((node) => node.id !== graph.rootId && node.kind !== 'subnet');
-  const mainResources = remaining.filter((node) => node.kind !== 'vmReference');
-  const vmReferences = remaining.filter((node) => node.kind === 'vmReference');
-  const maxColumnCount = Math.max(mainResources.length, vmReferences.length, 1);
-  const columnPitch = Math.max(140, ...remaining.map(nodeHeight)) + 24;
-  const lanePitch = Math.max(190, ...subnets.map(nodeHeight)) + 44;
-  const laneOffsets = balancedLaneOffsets(subnets.length);
-  const maxLaneOffset = laneOffsets.reduce((max, offset) => Math.max(max, Math.abs(offset)), 0);
-  const positioned = new Map<string, VnetGraphPosition>();
-  const width = Math.max(1320, 900 + Math.max(0, subnets.length - 1) * 48);
-  const verticalMargin = 120;
-  const resourceSpan = maxColumnCount * columnPitch / 2;
-  const halfSpan = Math.max(maxLaneOffset * lanePitch + 120, resourceSpan + 100, 100);
-  const busY = verticalMargin + halfSpan;
-  const height = busY * 2;
-
-  for (const node of graph.nodes) {
-    if (node.id === vnet?.id) {
-      positioned.set(node.id, positionNode(node, 150, busY));
+  const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
+  const outgoing = new Map<string, VnetGraphNode[]>();
+  for (const edge of graph.edges) {
+    if (edge.kind !== 'associated-with' && edge.kind !== 'attached-to') {
+      continue;
     }
+    const target = nodesById.get(edge.target);
+    if (target) {
+      outgoing.set(edge.source, [...(outgoing.get(edge.source) ?? []), target]);
+    }
+  }
+  for (const resources of outgoing.values()) {
+    resources.sort(compareNodes);
+  }
+
+  const width = Math.max(1180, 680 + subnets.length * 280);
+  const busStartX = 270;
+  const busEndX = width - 350;
+  const laneSpan = Math.max(0, busEndX - busStartX);
+  const positioned = new Map<string, VnetGraphPosition>();
+  const lanes: VnetGraphLane[] = [];
+
+  if (vnet) {
+    positioned.set(vnet.id, positionNode(vnet, 140, 0, 0));
   }
 
   subnets.forEach((subnet, index) => {
-    const offset = laneOffsets[index] ?? 0;
-    const y = busY + offset * lanePitch;
-    positioned.set(subnet.id, positionNode(subnet, 420, y));
+    const side: -1 | 1 = index % 2 === 0 ? -1 : 1;
+    const x = busStartX + ((index + 1) * laneSpan) / (subnets.length + 1);
+    const y = side * 185;
+    lanes.push({ subnetId: subnet.id, x, y, side, branchTop: 0, branchHeight: 0 });
+    positioned.set(subnet.id, positionNode(subnet, x, y, side));
+
+    const queue = [...(outgoing.get(subnet.id) ?? [])];
+    const visited = new Set<string>([subnet.id]);
+    let outwardDistance = 185 + nodeHeight(subnet) / 2 + 38;
+    while (queue.length > 0) {
+      const resource = queue.shift()!;
+      if (visited.has(resource.id)) {
+        continue;
+      }
+      visited.add(resource.id);
+      if (!positioned.has(resource.id)) {
+        const height = nodeHeight(resource);
+        const distance = outwardDistance + height / 2;
+        positioned.set(resource.id, positionNode(resource, x, side * distance, side));
+        outwardDistance += height + 34;
+      }
+      queue.push(...(outgoing.get(resource.id) ?? []));
+    }
   });
 
-  for (const [index, node] of mainResources.entries()) {
-    positioned.set(node.id, positionNode(
-      node,
-      760,
-      busY + (index - (mainResources.length - 1) / 2) * columnPitch
-    ));
-  }
-  for (const [index, node] of vmReferences.entries()) {
-    positioned.set(node.id, positionNode(
-      node,
-      1050,
-      busY + (index - (vmReferences.length - 1) / 2) * columnPitch
-    ));
+  const unplaced = graph.nodes
+    .filter((node) => !positioned.has(node.id))
+    .sort(compareNodes);
+  let upperDistance = 0;
+  let lowerDistance = 0;
+  for (const [index, node] of unplaced.entries()) {
+    const side: -1 | 1 = index % 2 === 0 ? -1 : 1;
+    const height = nodeHeight(node);
+    const distance = side === -1
+      ? upperDistance + 160 + height / 2
+      : lowerDistance + 160 + height / 2;
+    positioned.set(node.id, positionNode(node, busEndX + 175, side * distance, side));
+    if (side === -1) {
+      upperDistance = distance + height / 2 + 28;
+    } else {
+      lowerDistance = distance + height / 2 + 28;
+    }
   }
 
+  const allPositions = [...positioned.values()];
+  const minY = Math.min(0, ...allPositions.map((node) => node.y - node.height / 2));
+  const maxY = Math.max(0, ...allPositions.map((node) => node.y + node.height / 2));
+  const verticalPadding = 130;
+  const busY = Math.max(Math.abs(minY), Math.abs(maxY)) + verticalPadding;
+  const height = busY * 2;
+  const shiftedNodes = allPositions.map((node) => ({ ...node, y: node.y + busY }));
+  const shiftedLanes = lanes.map((lane) => {
+    const y = lane.y + busY;
+    return {
+      ...lane,
+      y,
+      branchTop: Math.min(busY, y),
+      branchHeight: Math.abs(busY - y)
+    };
+  });
+
   return {
-    nodes: [...positioned.values()],
+    rootId: graph.rootId,
+    nodes: shiftedNodes,
     edges: graph.edges,
     width,
-    height
+    height,
+    busY,
+    busStartX,
+    busEndX,
+    lanes: shiftedLanes
   };
 }
 
-function positionNode(node: VnetGraphNode, x: number, y: number): VnetGraphPosition {
-  return { ...node, x, y, height: nodeHeight(node) };
+function positionNode(
+  node: VnetGraphNode,
+  x: number,
+  y: number,
+  laneSide: -1 | 0 | 1 = 0
+): VnetGraphPosition {
+  return { ...node, x, y, height: nodeHeight(node), width: node.kind === 'vnet' ? 226 : 204, laneSide };
 }
 
 function nodeHeight(node: VnetGraphNode): number {
@@ -343,6 +444,21 @@ function nodeHeight(node: VnetGraphNode): number {
   const summaryLines = node.summary.split('\n').reduce((total, line) =>
     total + Math.max(1, Math.ceil(line.length / maxCharactersPerLine)), 0);
   return Math.max(92, 48 + (labelLines + summaryLines) * 18);
+}
+
+function resourceTypeFromId(resourceId: string): string | null {
+  const segments = resourceId.split('/').filter(Boolean);
+  const providerIndex = segments.findIndex((segment) => segment.toLowerCase() === 'providers');
+  if (providerIndex < 0 || !segments[providerIndex + 2]) {
+    return null;
+  }
+  return `${segments[providerIndex + 1]}/${segments[providerIndex + 2]}`;
+}
+
+function fallbackResourceType(kind: VnetGraphNodeKind): string {
+  return Object.entries(SUPPORTED_RESOURCE_KINDS)
+    .find(([, supportedKind]) => supportedKind === kind)?.[0]
+    ?? 'Microsoft.Network/virtualNetworks';
 }
 
 function addVmReference(

@@ -48,10 +48,21 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Output() public close = new EventEmitter<void>();
 
   @ViewChild('canvas') private canvasRef?: ElementRef<HTMLDivElement>;
+  @ViewChild('viewport') private viewportRef?: ElementRef<HTMLDivElement>;
   @ViewChild('closeButton') private closeButtonRef?: ElementRef<HTMLButtonElement>;
 
   public graph: VnetGraph = { rootId: '', nodes: [], edges: [] };
-  public layout: VnetGraphLayout = { nodes: [], edges: [], width: 900, height: 360 };
+  public layout: VnetGraphLayout = {
+    rootId: '',
+    nodes: [],
+    edges: [],
+    width: 900,
+    height: 360,
+    busY: 180,
+    busStartX: 240,
+    busEndX: 800,
+    lanes: []
+  };
   public relationships: VnetGraphRelationshipDescription[] = [];
   public readonly legend: VnetGraphLegendEntry[] = [
     { label: 'VNet', type: 'Microsoft.Network/virtualNetworks' },
@@ -72,6 +83,7 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
 
   private readonly renderer = new VnetGraphRenderer();
   private viewReady = false;
+  private busCentered = false;
 
   /** Rebuilds the typed graph whenever the selected VNet or inventory changes. */
   public ngOnChanges(changes: SimpleChanges): void {
@@ -142,6 +154,30 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   /**
+   * Builds concise visible text for a node while retaining its full details in its accessible name.
+   *
+   * @param node Graph resource node.
+   * @returns Brief address text for subnets or the resource summary for other nodes.
+   */
+  public visibleSummary(node: VnetGraphNode): string {
+    return node.kind === 'subnet'
+      ? node.summary.split('\n')[0] || 'Address range not configured'
+      : node.summary;
+  }
+
+  /**
+   * Creates the full accessible name for a resource card.
+   *
+   * @param node Graph resource node.
+   * @returns Resource name, type, and available summary.
+   */
+  public accessibleNodeName(node: VnetGraphNode): string {
+    const state = node.unresolved ? 'Unresolved reference. ' : '';
+    const subnetContext = node.kind === 'subnet' ? `Subnet of ${this.topology.name}. ` : '';
+    return `${state}${subnetContext}${node.label}. ${node.resourceType}. ${node.summary}`;
+  }
+
+  /**
    * Highlights a relationship selected from the keyboard-accessible relationship list.
    *
    * @param edgeId Stable graph edge ID.
@@ -162,7 +198,16 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
     }
     container.style.width = `${this.layout.width}px`;
     container.style.height = `${this.layout.height}px`;
-    this.renderer.render(container, this.layout, (resourceId) => this.resourceSelected.emit(resourceId));
+    this.renderer.render(container, this.layout);
+    if (!this.busCentered) {
+      this.busCentered = true;
+      queueMicrotask(() => {
+        const viewport = this.viewportRef?.nativeElement;
+        if (viewport) {
+          viewport.scrollTop = Math.max(0, this.layout.busY - viewport.clientHeight / 2);
+        }
+      });
+    }
   }
 }
 
@@ -179,7 +224,9 @@ function relationshipLabel(kind: string): string {
 
 function describeRelationships(graph: VnetGraph): VnetGraphRelationshipDescription[] {
   const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
-  return graph.edges.map((edge) => {
+  return graph.edges.filter((edge) => !(edge.source === graph.rootId
+    && edge.kind === 'contains'
+    && nodesById.get(edge.target)?.kind === 'subnet')).map((edge) => {
     const source = nodesById.get(edge.source);
     const target = nodesById.get(edge.target);
     return {

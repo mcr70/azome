@@ -42,6 +42,7 @@ describe('VnetGraphComponent', () => {
 
     expect(component.legend.length).toBe(14);
     expect(element.querySelectorAll('.legend li').length).toBe(14);
+    expect(element.querySelector<HTMLDetailsElement>('.legend')?.open).toBeFalse();
     expect(element.textContent).toContain('Other network resource types are intentionally omitted');
     expect(element.textContent).toContain('no subnets or supported associations');
   });
@@ -50,9 +51,9 @@ describe('VnetGraphComponent', () => {
     const selected = jasmine.createSpy('resourceSelected');
     component.resourceSelected.subscribe(selected);
     const button = (fixture.nativeElement as HTMLElement)
-      .querySelector<HTMLButtonElement>('.resource-list button')!;
+      .querySelector<HTMLButtonElement>('.graph-node')!;
 
-    expect(button.getAttribute('aria-label')).toBe('Show details for hub');
+    expect(button.getAttribute('aria-label')).toContain('hub. Microsoft.Network/virtualNetworks.');
     button.click();
 
     expect(selected).toHaveBeenCalledWith(topology.id);
@@ -95,7 +96,8 @@ describe('VnetGraphComponent', () => {
           type: 'Microsoft.Network/virtualNetworks/subnets'
         },
         addressPrefixes: ['10.0.1.0/24'],
-        networkSecurityGroupId: null,
+        networkSecurityGroupId: '/subscriptions/test/resourceGroups/net/providers/Microsoft.Network/networkSecurityGroups/app',
+        networkSecurityGroupName: 'app-nsg',
         routeTableId: null,
         natGateway: null,
         delegations: [],
@@ -116,9 +118,41 @@ describe('VnetGraphComponent', () => {
     const relationship = (fixture.nativeElement as HTMLElement)
       .querySelector<HTMLButtonElement>('.keyboard-relationships button')!;
 
-    expect(relationship.textContent).toContain('hub contains app');
+    expect(relationship.textContent).toContain('app is associated with app-nsg');
     relationship.click();
 
     expect(activate).toHaveBeenCalledWith(component.graph.edges[0].id);
+  });
+
+  it('keeps subnet cards compact while exposing full metadata accessibly', () => {
+    fixture.componentRef.setInput('topology', {
+      ...topology,
+      subnets: [{
+        name: 'app',
+        resource: {
+          id: `${topology.id}/subnets/app`,
+          name: 'app',
+          type: 'Microsoft.Network/virtualNetworks/subnets'
+        },
+        addressPrefixes: ['10.0.1.0/24', '10.0.2.0/24'],
+        networkSecurityGroupId: null,
+        routeTableId: null,
+        natGateway: null,
+        delegations: ['Microsoft.Web/serverFarms'],
+        serviceEndpoints: ['Microsoft.Storage'],
+        privateEndpoints: [],
+        networkInterfaces: [],
+        loadBalancers: [],
+        gateways: []
+      }]
+    });
+    fixture.detectChanges();
+
+    const subnetCard = (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('.subnet-node')!;
+    expect(subnetCard.textContent).toContain('10.0.1.0/24, 10.0.2.0/24');
+    expect(subnetCard.textContent).not.toContain('Microsoft.Web/serverFarms');
+    expect(subnetCard.getAttribute('aria-label')).toContain('Delegations: Microsoft.Web/serverFarms');
+    expect(subnetCard.querySelector('app-resource-type-icon')).not.toBeNull();
   });
 });

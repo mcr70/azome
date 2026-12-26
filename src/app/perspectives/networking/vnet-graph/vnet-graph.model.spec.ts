@@ -153,6 +153,7 @@ describe('VNet graph model', () => {
     expect(edges.map((edge) => edge.kind)).toContain('associated-with');
     expect(edges.map((edge) => edge.kind)).toContain('backend-association');
     expect(loadBalancer?.summary).toContain('private · 10.0.2.10');
+    expect(loadBalancer?.summary).toContain('Backend association with this VNet');
   });
 
   it('builds stable bus and balanced subnet lane positions without changing source data', () => {
@@ -165,7 +166,21 @@ describe('VNet graph model', () => {
     expect(first).toEqual(second);
     expect(first.nodes.find((node) => node.id === graph.rootId)?.x).toBeLessThan(420);
     expect(new Set(subnetPositions.map((node) => node.y)).size).toBe(2);
+    expect(first.busY).toBe(first.height / 2);
+    expect(subnetPositions.every((node) => node.y < first.busY || node.y > first.busY)).toBeTrue();
     expect(JSON.stringify(topology)).toBe(before);
+  });
+
+  it('places each subnet resource outside its lane from the central VNet bus', () => {
+    const graph = buildVnetGraph(topology, inventory);
+    const layout = buildVnetGraphLayout(graph);
+    const app = layout.nodes.find((node) => node.resourceId === subnetAId)!;
+    const nsgEdge = graph.edges.find((edge) => edge.source === app.id && edge.kind === 'associated-with')!;
+    const nsg = layout.nodes.find((node) => node.id === nsgEdge.target)!;
+
+    expect(app.y).toBeLessThan(layout.busY);
+    expect(nsg.y).toBeLessThan(layout.busY);
+    expect(Math.abs(nsg.y - layout.busY)).toBeGreaterThan(Math.abs(app.y - layout.busY));
   });
 
   it('expands a large graph canvas and keeps every card inside its scroll dimensions', () => {

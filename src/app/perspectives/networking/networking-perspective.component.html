@@ -201,8 +201,10 @@
       @if (selectedVnetGraph; as topology) {
         <div
           class="vnet-graph-backdrop"
+          [class.non-modal]="!!floatingPanel || pinnedPanels.length > 0"
           [class.has-one-pinned-panel]="pinnedPanels.length === 1"
-          [class.has-two-pinned-panels]="pinnedPanels.length === 2">
+          [class.has-two-pinned-panels]="pinnedPanels.length === 2"
+          (click)="onVnetGraphBackdropClick($event)">
           <app-vnet-graph
             [topology]="topology"
             [inventory]="vnetGraphInventory"
