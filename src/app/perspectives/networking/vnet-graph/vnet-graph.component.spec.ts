@@ -47,16 +47,111 @@ describe('VnetGraphComponent', () => {
     expect(element.textContent).toContain('no subnets or supported associations');
   });
 
-  it('opens the shared resource details action through the keyboard resource list', () => {
+  it('opens resource details only from the dedicated info control', () => {
     const selected = jasmine.createSpy('resourceSelected');
     component.resourceSelected.subscribe(selected);
-    const button = (fixture.nativeElement as HTMLElement)
-      .querySelector<HTMLButtonElement>('.graph-node')!;
+    const info = (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('.graph-node-details button')!;
 
-    expect(button.getAttribute('aria-label')).toContain('hub. Microsoft.Network/virtualNetworks.');
-    button.click();
+    info.click();
 
     expect(selected).toHaveBeenCalledWith(topology.id);
+  });
+
+  it('highlights all immediate relationships and neighbors when a resource card is selected', () => {
+    fixture.componentRef.setInput('topology', topologyWithTwoPeerings(topology));
+    fixture.detectChanges();
+    const nodes = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.graph-node')];
+    const firstPeering = nodes.find((node) => node.getAttribute('aria-label')?.includes('to-spoke'))!;
+    const select = firstPeering.querySelector<HTMLButtonElement>('.graph-node-select')!;
+
+    select.click();
+    fixture.detectChanges();
+
+    expect(firstPeering.classList).toContain('is-highlighted');
+    expect(nodes.find((node) => node.classList.contains('vnet-node'))?.classList)
+      .toContain('is-highlighted');
+    expect(nodes.find((node) => node.getAttribute('aria-label')?.includes('to-hub'))?.classList)
+      .toContain('is-dimmed');
+    expect(component.highlightedEdgeIds.size).toBe(1);
+  });
+
+  it('highlights the shared NAT Gateway and all three directly connected subnets', () => {
+    fixture.componentRef.setInput('topology', topologyWithSharedNat(topology));
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const natCard = element.querySelector<HTMLElement>('.graph-node[aria-label*="shared-nat"]')!;
+
+    natCard.querySelector<HTMLButtonElement>('.graph-node-select')!.click();
+    fixture.detectChanges();
+
+    expect(element.querySelectorAll('.subnet-node.is-highlighted').length).toBe(3);
+    expect(natCard.classList).toContain('is-highlighted');
+    expect(component.highlightedEdgeIds.size).toBe(3);
+  });
+
+  it('clears card and edge highlights when the graph background is clicked', () => {
+    fixture.componentRef.setInput('topology', topologyWithTwoPeerings(topology));
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const card = element.querySelector<HTMLButtonElement>('.graph-node-select')!;
+    const cy = component['renderer']['cy']!;
+
+    card.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.graph-node.is-highlighted')).not.toBeNull();
+    expect(cy.edges('.is-highlighted').length).toBeGreaterThan(0);
+
+    cy.resize();
+    const canvas = element.querySelector<HTMLCanvasElement>('.edge-canvas canvas')!;
+    const bounds = canvas.getBoundingClientRect();
+    const mouseEvent = { bubbles: true, clientX: bounds.left + 5, clientY: bounds.top + 5 };
+    const mouseDown = new MouseEvent('mousedown', mouseEvent);
+    const mouseUp = new MouseEvent('mouseup', mouseEvent);
+    Object.defineProperty(mouseDown, 'which', { value: 1 });
+    Object.defineProperty(mouseUp, 'which', { value: 1 });
+    canvas.dispatchEvent(mouseDown);
+    window.dispatchEvent(mouseUp);
+    fixture.detectChanges();
+
+    expect(component.highlightedNodeIds.size).toBe(0);
+    expect(component.highlightedEdgeIds.size).toBe(0);
+    expect(element.querySelector('.graph-node.is-highlighted, .graph-node.is-dimmed')).toBeNull();
+    expect(cy.edges('.is-highlighted, .is-dimmed').length).toBe(0);
+  });
+
+  it('keeps a relationship selected when its graph edge is activated', () => {
+    fixture.componentRef.setInput('topology', topologyWithTwoPeerings(topology));
+    fixture.detectChanges();
+    const cy = component['renderer']['cy']!;
+    const edge = cy.edges()[0];
+
+    edge.emit('tap');
+    fixture.detectChanges();
+
+    expect(component.highlightedEdgeIds.has(edge.id())).toBeTrue();
+    expect(component.highlightedNodeIds.size).toBe(2);
+    expect(edge.hasClass('is-highlighted')).toBeTrue();
+  });
+
+  it('lets a bus branch select only its VNet-to-subnet relationship and endpoints', () => {
+    fixture.componentRef.setInput('topology', topologyWithSharedNat(topology));
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const branches = [...element.querySelectorAll<HTMLButtonElement>('.subnet-bus-branch')];
+
+    branches[0].click();
+    fixture.detectChanges();
+
+    expect(component.highlightedEdgeIds.size).toBe(1);
+    expect(component.highlightedNodeIds.size).toBe(2);
+    expect(element.querySelectorAll('.subnet-node.is-highlighted').length).toBe(1);
+    expect(element.querySelectorAll('.subnet-bus-branch.is-dimmed').length).toBe(2);
+
+    component['renderer']['cy']!.emit('tap');
+    fixture.detectChanges();
+
+    expect(element.querySelector('.subnet-bus-branch.is-highlighted, .subnet-bus-branch.is-dimmed')).toBeNull();
   });
 
   it('focuses the close control and emits close on Escape', () => {
@@ -86,28 +181,7 @@ describe('VnetGraphComponent', () => {
   });
 
   it('exposes relationship edges through keyboard controls that highlight the graph edge', () => {
-    fixture.componentRef.setInput('topology', {
-      ...topology,
-      subnets: [{
-        name: 'app',
-        resource: {
-          id: `${topology.id}/subnets/app`,
-          name: 'app',
-          type: 'Microsoft.Network/virtualNetworks/subnets'
-        },
-        addressPrefixes: ['10.0.1.0/24'],
-        networkSecurityGroupId: '/subscriptions/test/resourceGroups/net/providers/Microsoft.Network/networkSecurityGroups/app',
-        networkSecurityGroupName: 'app-nsg',
-        routeTableId: null,
-        natGateway: null,
-        delegations: [],
-        serviceEndpoints: [],
-        privateEndpoints: [],
-        networkInterfaces: [],
-        loadBalancers: [],
-        gateways: []
-      }]
-    });
+    fixture.componentRef.setInput('topology', topologyWithTwoPeerings(topology));
     fixture.detectChanges();
     const activate = spyOn(component, 'activateRelationship').and.callThrough();
     const summary = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
@@ -118,10 +192,15 @@ describe('VnetGraphComponent', () => {
     const relationship = (fixture.nativeElement as HTMLElement)
       .querySelector<HTMLButtonElement>('.keyboard-relationships button')!;
 
-    expect(relationship.textContent).toContain('app is associated with app-nsg');
+    expect(relationship.textContent).toContain('hub contains to-hub');
     relationship.click();
+    fixture.detectChanges();
 
     expect(activate).toHaveBeenCalledWith(component.graph.edges[0].id);
+    expect(component.highlightedEdgeIds.size).toBe(1);
+    expect(component.highlightedNodeIds.size).toBe(2);
+    expect((fixture.nativeElement as HTMLElement)
+      .querySelector('.graph-node[aria-label*="to-spoke"]')?.classList).toContain('is-dimmed');
   });
 
   it('keeps subnet cards compact while exposing full metadata accessibly', () => {
@@ -155,4 +234,75 @@ describe('VnetGraphComponent', () => {
     expect(subnetCard.getAttribute('aria-label')).toContain('Delegations: Microsoft.Web/serverFarms');
     expect(subnetCard.querySelector('app-resource-type-icon')).not.toBeNull();
   });
+
+  it('shows an explicit address fallback when a subnet only has delegations', () => {
+    const node = {
+      id: 'resource:subnet',
+      resourceId: `${topology.id}/subnets/delegated`,
+      label: 'delegated',
+      kind: 'subnet' as const,
+      resourceType: 'Microsoft.Network/virtualNetworks/subnets',
+      summary: 'Delegations: Microsoft.Web/serverFarms\nService endpoints: Microsoft.Storage',
+      unresolved: false
+    };
+
+    expect(component.visibleSummary(node)).toBe('Address range not configured');
+  });
 });
+
+function topologyWithTwoPeerings(baseTopology: NetworkTopology): NetworkTopology {
+  const firstPeeringId = `${baseTopology.id}/virtualNetworkPeerings/to-spoke`;
+  const secondPeeringId = `${baseTopology.id}/virtualNetworkPeerings/to-hub`;
+  return {
+    ...baseTopology,
+    peerings: [
+      {
+        name: 'to-spoke',
+        resource: {
+          id: firstPeeringId,
+          name: 'to-spoke',
+          type: 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings'
+        },
+        remoteVirtualNetworkId: '/subscriptions/test/resourceGroups/net/providers/Microsoft.Network/virtualNetworks/spoke',
+        remoteVirtualNetworkName: 'spoke',
+        peeringState: 'Connected'
+      },
+      {
+        name: 'to-hub',
+        resource: {
+          id: secondPeeringId,
+          name: 'to-hub',
+          type: 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings'
+        },
+        remoteVirtualNetworkId: '/subscriptions/test/resourceGroups/net/providers/Microsoft.Network/virtualNetworks/hub2',
+        remoteVirtualNetworkName: 'hub2',
+        peeringState: 'Connected'
+      }
+    ]
+  };
+}
+
+function topologyWithSharedNat(baseTopology: NetworkTopology): NetworkTopology {
+  const natGatewayId = '/subscriptions/test/resourceGroups/net/providers/Microsoft.Network/natGateways/shared-nat';
+  return {
+    ...baseTopology,
+    subnets: Array.from({ length: 3 }, (_, index) => ({
+      name: `nat-subnet-${index + 1}`,
+      resource: {
+        id: `${baseTopology.id}/subnets/nat-subnet-${index + 1}`,
+        name: `nat-subnet-${index + 1}`,
+        type: 'Microsoft.Network/virtualNetworks/subnets'
+      },
+      addressPrefixes: [`10.0.${index + 10}.0/24`],
+      networkSecurityGroupId: null,
+      routeTableId: null,
+      natGateway: { id: natGatewayId, name: 'shared-nat', resourceGroup: 'net' },
+      delegations: [],
+      serviceEndpoints: [],
+      privateEndpoints: [],
+      networkInterfaces: [],
+      loadBalancers: [],
+      gateways: []
+    }))
+  };
+}

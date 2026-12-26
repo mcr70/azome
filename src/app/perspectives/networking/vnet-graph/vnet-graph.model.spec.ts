@@ -108,18 +108,14 @@ describe('VNet graph model', () => {
     }
   ];
 
-  it('keeps peerings and remote VNet references explicit', () => {
+  it('keeps peering metadata while omitting peer target VNets from the graph', () => {
     const graph = buildVnetGraph(topology, inventory);
     const peering = graph.nodes.find((node) => node.resourceId === peeringId);
     const remote = graph.nodes.find((node) => node.resourceId === remoteVnetId);
 
     expect(peering?.summary).toContain('State: Connected');
-    expect(remote?.kind).toBe('vnet');
-    expect(graph.edges).toContain(jasmine.objectContaining({
-      source: peering?.id,
-      target: remote?.id,
-      kind: 'peers-with'
-    }));
+    expect(remote).toBeUndefined();
+    expect(graph.edges.some((edge) => edge.kind === 'peers-with')).toBeFalse();
   });
 
   it('keeps a shared resource as one node with an edge from each subnet', () => {
@@ -134,6 +130,44 @@ describe('VNet graph model', () => {
       `resource:${subnetAId.toLowerCase()}`,
       `resource:${subnetBId.toLowerCase()}`
     ]));
+  });
+
+  it('keeps one shared NAT Gateway node connected to all three subnets', () => {
+    const natGatewayId = '/subscriptions/test/resourceGroups/net/providers/Microsoft.Network/natGateways/shared';
+    const subnets = Array.from({ length: 3 }, (_, index) => ({
+      ...topology.subnets[0],
+      name: `nat-subnet-${index + 1}`,
+      resource: {
+        ...topology.subnets[0].resource,
+        id: `${vnetId}/subnets/nat-subnet-${index + 1}`,
+        name: `nat-subnet-${index + 1}`
+      },
+      addressPrefixes: [`10.0.${index + 10}.0/24`],
+      networkSecurityGroupId: null,
+      networkSecurityGroupName: null,
+      natGateway: {
+        id: natGatewayId,
+        name: 'shared-nat',
+        resourceGroup: 'net'
+      }
+    }));
+    const graph = buildVnetGraph({ ...topology, subnets }, [
+      ...inventory,
+      {
+        id: natGatewayId,
+        name: 'shared-nat',
+        type: 'Microsoft.Network/natGateways',
+        resourceGroup: 'net'
+      }
+    ]);
+    const natNodes = graph.nodes.filter((node) => node.resourceId === natGatewayId);
+    const natEdges = graph.edges.filter((edge) => edge.target === natNodes[0]?.id);
+    const layout = buildVnetGraphLayout(graph);
+
+    expect(natNodes.length).toBe(1);
+    expect(natEdges.length).toBe(3);
+    expect(new Set(natEdges.map((edge) => edge.source)).size).toBe(3);
+    expect(layout.nodes.filter((node) => node.resourceId === natGatewayId).length).toBe(1);
   });
 
   it('marks a missing supported association as unresolved and keeps its ARM ID', () => {
@@ -181,6 +215,57 @@ describe('VNet graph model', () => {
     expect(app.y).toBeLessThan(layout.busY);
     expect(nsg.y).toBeLessThan(layout.busY);
     expect(Math.abs(nsg.y - layout.busY)).toBeGreaterThan(Math.abs(app.y - layout.busY));
+  });
+
+  it('places peerings to the left of the VNet and stacks multiple peerings vertically', () => {
+    const secondPeeringId = `${vnetId}/virtualNetworkPeerings/to-hub`;
+    const graph = buildVnetGraph({
+      ...topology,
+      peerings: [
+        ...topology.peerings,
+        {
+          name: 'to-hub',
+          resource: {
+            id: secondPeeringId,
+            name: 'to-hub',
+            type: 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings',
+            properties: { peeringState: 'Connected' }
+          },
+          remoteVirtualNetworkId: '/subscriptions/test/resourceGroups/net/providers/Microsoft.Network/virtualNetworks/other',
+          remoteVirtualNetworkName: 'other',
+          peeringState: 'Connected'
+        }
+      ]
+    }, inventory);
+    const layout = buildVnetGraphLayout(graph);
+    const vnet = layout.nodes.find((node) => node.kind === 'vnet')!;
+    const peerings = layout.nodes.filter((node) => node.kind === 'peering');
+
+    expect(peerings.length).toBe(2);
+    expect(peerings.every((node) => node.x + node.width / 2 < vnet.x - vnet.width / 2)).toBeTrue();
+    expect(peerings[0].y).not.toBe(peerings[1].y);
+    expect(layout.busStartX).toBe(vnet.x + vnet.width / 2);
+    expect(graph.nodes.some((node) => node.resourceId.endsWith('/other'))).toBeFalse();
+  });
+
+  it('sizes subnet cards from visible address content rather than hidden metadata', () => {
+    const withMetadata = buildVnetGraph(topology, inventory);
+    const withoutMetadata = buildVnetGraph({
+      ...topology,
+      subnets: topology.subnets.map((subnet) => ({
+        ...subnet,
+        delegations: [],
+        serviceEndpoints: []
+      }))
+    }, inventory);
+    const subnetAWithMetadata = buildVnetGraphLayout(withMetadata).nodes.find(
+      (node) => node.resourceId === subnetAId
+    );
+    const subnetAWithoutMetadata = buildVnetGraphLayout(withoutMetadata).nodes.find(
+      (node) => node.resourceId === subnetAId
+    );
+
+    expect(subnetAWithMetadata?.height).toBe(subnetAWithoutMetadata?.height);
   });
 
   it('expands a large graph canvas and keeps every card inside its scroll dimensions', () => {

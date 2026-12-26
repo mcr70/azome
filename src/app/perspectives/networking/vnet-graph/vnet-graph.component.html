@@ -73,35 +73,53 @@
         [style.width.px]="layout.busEndX - layout.busStartX">
       </div>
       @for (lane of layout.lanes; track lane.subnetId) {
-        <div
+        <button
+          type="button"
           class="subnet-bus-branch"
-          aria-hidden="true"
+          [class.is-highlighted]="highlightedEdgeIds.has(subnetRelationshipId(lane.subnetId))"
+          [class.is-dimmed]="highlightedEdgeIds.size > 0
+            && !highlightedEdgeIds.has(subnetRelationshipId(lane.subnetId))"
+          [attr.aria-label]="'Highlight VNet contains subnet ' + subnetLabel(lane.subnetId)"
           [style.left.px]="lane.x"
           [style.top.px]="lane.branchTop"
-          [style.height.px]="lane.branchHeight">
-        </div>
+          [style.height.px]="lane.branchHeight"
+          (click)="activateSubnetRelationship(lane.subnetId)">
+        </button>
       }
       <div #canvas class="edge-canvas" aria-hidden="true"></div>
       @for (node of layout.nodes; track node.id) {
-        <button
-          type="button"
+        <div
           class="graph-node"
+          role="group"
           [class.vnet-node]="node.kind === 'vnet'"
           [class.subnet-node]="node.kind === 'subnet'"
           [class.unresolved]="node.unresolved"
+          [class.is-highlighted]="highlightedNodeIds.has(node.id)"
+          [class.is-dimmed]="highlightedNodeIds.size > 0 && !highlightedNodeIds.has(node.id)"
           [style.left.px]="node.x"
           [style.top.px]="node.y"
           [style.width.px]="node.width"
           [style.min-height.px]="node.height"
-          [attr.aria-label]="accessibleNodeName(node)"
-          [title]="accessibleNodeName(node)"
-          (click)="activateNode(node)">
-          <app-resource-type-icon [type]="node.resourceType" [size]="22"></app-resource-type-icon>
-          <span class="node-copy">
-            <strong>{{ node.label }}</strong>
-            <span>{{ visibleSummary(node) }}</span>
-          </span>
-        </button>
+          [attr.aria-label]="accessibleNodeName(node)">
+          <button
+            type="button"
+            class="graph-node-select"
+            [attr.aria-label]="'Highlight direct relationships for ' + node.label"
+            [title]="accessibleNodeName(node)"
+            (click)="activateNode(node)">
+            <app-resource-type-icon [type]="node.resourceType" [size]="22"></app-resource-type-icon>
+            <span class="node-copy">
+              <strong>{{ node.label }}</strong>
+              <span>{{ visibleSummary(node) }}</span>
+            </span>
+          </button>
+          <app-resource-details-action
+            class="graph-node-details"
+            [resourceId]="node.resourceId"
+            [resourceName]="node.label"
+            (detailsClick)="openNodeDetails($event.resourceId)">
+          </app-resource-details-action>
+        </div>
       }
     </div>
   </div>

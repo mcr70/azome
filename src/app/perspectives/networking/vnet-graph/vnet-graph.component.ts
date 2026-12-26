@@ -11,6 +11,7 @@ import {
   ViewChild
 } from '@angular/core';
 import { ResourceTypeIconComponent } from '@components/resource-card/resource-type-icon.component';
+import { ResourceDetailsActionComponent } from '@components/resource-card/actions/resource-details-action.component';
 import { AzureResourceDetail, NetworkTopology } from '@services/azure/resource-graph.service';
 import {
   buildVnetGraph,
@@ -34,7 +35,7 @@ interface VnetGraphRelationshipDescription {
 @Component({
   selector: 'app-vnet-graph',
   standalone: true,
-  imports: [ResourceTypeIconComponent],
+  imports: [ResourceTypeIconComponent, ResourceDetailsActionComponent],
   templateUrl: './vnet-graph.component.html',
   styleUrl: './vnet-graph.component.scss'
 })
@@ -64,6 +65,8 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
     lanes: []
   };
   public relationships: VnetGraphRelationshipDescription[] = [];
+  public highlightedNodeIds = new Set<string>();
+  public highlightedEdgeIds = new Set<string>();
   public readonly legend: VnetGraphLegendEntry[] = [
     { label: 'VNet', type: 'Microsoft.Network/virtualNetworks' },
     { label: 'Subnet', type: 'Microsoft.Network/virtualNetworks/subnets' },
@@ -91,6 +94,7 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
       this.graph = buildVnetGraph(this.topology, this.inventory);
       this.layout = buildVnetGraphLayout(this.graph);
       this.relationships = describeRelationships(this.graph);
+      this.clearHighlight();
       if (this.viewReady) {
         this.render();
       }
@@ -145,12 +149,30 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   /**
-   * Emits the ARM ID for both graph pointer activation and keyboard navigation.
+   * Highlights a resource and its immediate relationships without opening its details pane.
    *
    * @param node Graph resource node.
    */
   public activateNode(node: VnetGraphNode): void {
-    this.resourceSelected.emit(node.resourceId);
+    this.highlightedNodeIds = new Set([
+      node.id,
+      ...this.graph.edges.flatMap((edge) => edge.source === node.id
+        ? [edge.target]
+        : edge.target === node.id ? [edge.source] : [])
+    ]);
+    this.highlightedEdgeIds = new Set(this.graph.edges
+      .filter((edge) => edge.source === node.id || edge.target === node.id)
+      .map((edge) => edge.id));
+    this.renderer.highlightResource(node.id);
+  }
+
+  /**
+   * Opens resource details from the dedicated info control on a graph card.
+   *
+   * @param resourceId ARM resource ID.
+   */
+  public openNodeDetails(resourceId: string): void {
+    this.resourceSelected.emit(resourceId);
   }
 
   /**
@@ -160,9 +182,13 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
    * @returns Brief address text for subnets or the resource summary for other nodes.
    */
   public visibleSummary(node: VnetGraphNode): string {
-    return node.kind === 'subnet'
-      ? node.summary.split('\n')[0] || 'Address range not configured'
-      : node.summary;
+    if (node.kind !== 'subnet') {
+      return node.summary;
+    }
+
+    return node.summary.split('\n').find((line) =>
+      line && !line.startsWith('Delegations:') && !line.startsWith('Service endpoints:')
+    ) ?? 'Address range not configured';
   }
 
   /**
@@ -183,7 +209,44 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
    * @param edgeId Stable graph edge ID.
    */
   public activateRelationship(edgeId: string): void {
+    const edge = this.graph.edges.find((candidate) => candidate.id === edgeId);
+    this.highlightedEdgeIds = edge ? new Set([edge.id]) : new Set();
+    this.highlightedNodeIds = edge ? new Set([edge.source, edge.target]) : new Set();
     this.renderer.highlightRelationship(edgeId);
+  }
+
+  /**
+   * Selects the VNet-to-subnet relationship represented by a bus branch.
+   *
+   * @param subnetId Stable graph ID for the subnet.
+   */
+  public activateSubnetRelationship(subnetId: string): void {
+    const edgeId = this.subnetRelationshipId(subnetId);
+    if (edgeId) {
+      this.activateRelationship(edgeId);
+    }
+  }
+
+  /**
+   * Finds the contains edge drawn as a subnet bus branch.
+   *
+   * @param subnetId Stable graph ID for the subnet.
+   * @returns Stable relationship ID, or an empty string when no edge exists.
+   */
+  public subnetRelationshipId(subnetId: string): string {
+    return this.graph.edges.find((edge) => edge.source === this.graph.rootId
+      && edge.target === subnetId
+      && edge.kind === 'contains')?.id ?? '';
+  }
+
+  /**
+   * Returns a subnet label for the accessible bus branch name.
+   *
+   * @param subnetId Stable graph ID for the subnet.
+   * @returns Subnet name or a generic fallback.
+   */
+  public subnetLabel(subnetId: string): string {
+    return this.graph.nodes.find((node) => node.id === subnetId)?.label ?? 'network';
   }
 
   /** Returns focus to the graph dialog after a shared details panel closes. */
@@ -198,7 +261,12 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
     }
     container.style.width = `${this.layout.width}px`;
     container.style.height = `${this.layout.height}px`;
-    this.renderer.render(container, this.layout);
+    this.renderer.render(
+      container,
+      this.layout,
+      (edgeId) => this.activateRelationship(edgeId),
+      () => this.clearHighlight()
+    );
     if (!this.busCentered) {
       this.busCentered = true;
       queueMicrotask(() => {
@@ -208,6 +276,13 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
         }
       });
     }
+  }
+
+  /** Clears card and edge highlighting. */
+  private clearHighlight(): void {
+    this.highlightedNodeIds = new Set();
+    this.highlightedEdgeIds = new Set();
+    this.renderer.clearHighlight();
   }
 }
 

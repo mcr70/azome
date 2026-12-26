@@ -209,21 +209,6 @@ export function buildVnetGraph(
       peering.resource.type
     );
     addEdge(vnetNode, peeringNode, 'contains');
-
-    if (peering.remoteVirtualNetworkId) {
-      const remote = resourcesById.get(normalizeId(peering.remoteVirtualNetworkId));
-      const remoteNode = remote
-        ? addNode(remote.id, remote.name, 'vnet', remote.location || remote.resourceGroup || '')
-        : addNode(
-          peering.remoteVirtualNetworkId,
-          peering.remoteVirtualNetworkName ?? lastIdSegment(peering.remoteVirtualNetworkId),
-          'unresolved',
-          `Unresolved remote VNet reference · ${peering.remoteVirtualNetworkId}`,
-          true,
-          'Microsoft.Network/virtualNetworks'
-        );
-      addEdge(peeringNode, remoteNode, 'peers-with');
-    }
   }
 
   for (const subnet of topology.subnets) {
@@ -344,15 +329,23 @@ export function buildVnetGraphLayout(graph: VnetGraph): VnetGraphLayout {
   }
 
   const width = Math.max(1180, 680 + subnets.length * 280);
-  const busStartX = 270;
+  const vnetX = 360;
+  const busStartX = vnetX + (vnet?.kind === 'vnet' ? 113 : 0);
   const busEndX = width - 350;
   const laneSpan = Math.max(0, busEndX - busStartX);
   const positioned = new Map<string, VnetGraphPosition>();
   const lanes: VnetGraphLane[] = [];
 
   if (vnet) {
-    positioned.set(vnet.id, positionNode(vnet, 140, 0, 0));
+    positioned.set(vnet.id, positionNode(vnet, vnetX, 0, 0));
   }
+
+  const peerings = graph.nodes.filter((node) => node.kind === 'peering').sort(compareNodes);
+  peerings.forEach((peering, index) => {
+    const gap = 122;
+    const y = (index - (peerings.length - 1) / 2) * gap;
+    positioned.set(peering.id, positionNode(peering, 125, y, 0));
+  });
 
   subnets.forEach((subnet, index) => {
     const side: -1 | 1 = index % 2 === 0 ? -1 : 1;
@@ -441,9 +434,16 @@ function positionNode(
 function nodeHeight(node: VnetGraphNode): number {
   const maxCharactersPerLine = 25;
   const labelLines = Math.max(1, Math.ceil(node.label.length / maxCharactersPerLine));
-  const summaryLines = node.summary.split('\n').reduce((total, line) =>
+  const visibleSummary = node.kind === 'subnet' ? subnetAddressSummary(node.summary) : node.summary;
+  const summaryLines = visibleSummary.split('\n').reduce((total, line) =>
     total + Math.max(1, Math.ceil(line.length / maxCharactersPerLine)), 0);
   return Math.max(92, 48 + (labelLines + summaryLines) * 18);
+}
+
+function subnetAddressSummary(summary: string): string {
+  return summary.split('\n').find((line) =>
+    line && !line.startsWith('Delegations:') && !line.startsWith('Service endpoints:')
+  ) ?? 'Address range not configured';
 }
 
 function resourceTypeFromId(resourceId: string): string | null {

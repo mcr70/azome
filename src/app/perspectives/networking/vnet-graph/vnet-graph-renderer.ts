@@ -10,10 +10,14 @@ export class VnetGraphRenderer {
    *
    * @param container DOM element used as the Cytoscape canvas.
    * @param graph Positioned nodes and association edges.
+   * @param relationshipSelected Called when a relationship is selected.
+   * @param backgroundSelected Called when the empty graph background is selected.
    */
   public render(
     container: HTMLElement,
-    graph: VnetGraphLayout
+    graph: VnetGraphLayout,
+    relationshipSelected: (edgeId: string) => void,
+    backgroundSelected: () => void
   ): void {
     this.destroy();
     const subnetIds = new Set(graph.lanes.map((lane) => lane.subnetId));
@@ -73,21 +77,38 @@ export class VnetGraphRenderer {
           style: { 'line-style': 'dashed', 'line-color': '#0f766e' }
         },
         {
+          selector: 'edge[kind = "associated-with"]',
+          style: { 'line-style': 'dashed', 'line-color': '#64748b' }
+        },
+        {
+          selector: 'edge[kind = "attached-to"]',
+          style: { 'line-style': 'dotted', 'line-color': '#475569' }
+        },
+        {
           selector: 'edge[kind = "backend-association"]',
           style: { 'line-style': 'dotted', 'line-color': '#7c3aed' }
         },
         {
-          selector: 'edge.keyboard-highlight',
-          style: { width: 4, 'line-color': '#0f766e', color: '#0f766e', 'z-index': 10 }
+          selector: 'edge.is-dimmed',
+          style: { opacity: 0.12 }
+        },
+        {
+          selector: 'edge.is-highlighted',
+          style: { width: 4, 'line-color': '#0f766e', opacity: 1, 'z-index': 10 }
         }
       ]
     });
 
-    this.cy.on('tap', 'edge', (event) => this.highlightRelationship(event.target.id()));
+    this.cy.on('tap', 'edge', (event) => relationshipSelected(event.target.id()));
+    this.cy.on('tap', (event) => {
+      if (event.target === this.cy) {
+        backgroundSelected();
+      }
+    });
   }
 
   /**
-   * Highlights a relationship selected from the keyboard-accessible relationship list.
+   * Highlights one relationship and its endpoints.
    *
    * @param edgeId Stable graph edge ID.
    */
@@ -95,8 +116,43 @@ export class VnetGraphRenderer {
     if (!this.cy) {
       return;
     }
-    this.cy.edges().removeClass('keyboard-highlight');
-    this.cy.getElementById(edgeId).addClass('keyboard-highlight');
+    const edge = this.cy.getElementById(edgeId);
+    if (edge.empty()) {
+      return;
+    }
+    this.dimAll();
+    edge.removeClass('is-dimmed').addClass('is-highlighted');
+    edge.source().removeClass('is-dimmed').addClass('is-highlighted');
+    edge.target().removeClass('is-dimmed').addClass('is-highlighted');
+  }
+
+  /**
+   * Highlights a resource and its immediate relationships and neighbors.
+   *
+   * @param nodeId Stable graph node ID.
+   */
+  public highlightResource(nodeId: string): void {
+    if (!this.cy) {
+      return;
+    }
+    const node = this.cy.getElementById(nodeId);
+    if (node.empty()) {
+      return;
+    }
+    this.dimAll();
+    const edges = node.connectedEdges();
+    edges.removeClass('is-dimmed').addClass('is-highlighted');
+    node.union(edges.connectedNodes()).removeClass('is-dimmed').addClass('is-highlighted');
+  }
+
+  /** Restores the default appearance of all graph elements. */
+  public clearHighlight(): void {
+    this.cy?.elements().removeClass('is-highlighted is-dimmed');
+  }
+
+  /** Dims all graph elements before applying a new focused selection. */
+  private dimAll(): void {
+    this.cy?.elements().removeClass('is-highlighted').addClass('is-dimmed');
   }
 
   /** Destroys the current Cytoscape instance. */
