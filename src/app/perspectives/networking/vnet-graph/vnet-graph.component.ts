@@ -18,6 +18,7 @@ import {
   buildVnetGraphLayout,
   VnetGraph,
   VnetGraphLayout,
+  VnetGraphPrivateEndpointGroupPosition,
   VnetGraphNode
 } from './vnet-graph.model';
 import { VnetGraphRenderer } from './vnet-graph-renderer';
@@ -49,6 +50,7 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Output() public close = new EventEmitter<void>();
 
   @ViewChild('canvas') private canvasRef?: ElementRef<HTMLDivElement>;
+  @ViewChild('canvasViewport') private canvasViewportRef?: ElementRef<HTMLDivElement>;
   @ViewChild('viewport') private viewportRef?: ElementRef<HTMLDivElement>;
   @ViewChild('closeButton') private closeButtonRef?: ElementRef<HTMLButtonElement>;
 
@@ -62,11 +64,16 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
     busY: 180,
     busStartX: 240,
     busEndX: 800,
-    lanes: []
+    lanes: [],
+    hiddenNodeIds: [],
+    privateEndpointGroups: []
   };
   public relationships: VnetGraphRelationshipDescription[] = [];
   public highlightedNodeIds = new Set<string>();
   public highlightedEdgeIds = new Set<string>();
+  public expandedPrivateEndpointSubnetIds = new Set<string>();
+  public viewportWidth = 0;
+  public viewportHeight = 0;
   public readonly legend: VnetGraphLegendEntry[] = [
     { label: 'VNet', type: 'Microsoft.Network/virtualNetworks' },
     { label: 'Subnet', type: 'Microsoft.Network/virtualNetworks/subnets' },
@@ -85,6 +92,7 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   ];
 
   private readonly renderer = new VnetGraphRenderer();
+  private viewportResizeObserver: ResizeObserver | null = null;
   private viewReady = false;
   private busCentered = false;
 
@@ -92,7 +100,8 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   public ngOnChanges(changes: SimpleChanges): void {
     if (changes['topology'] || changes['inventory']) {
       this.graph = buildVnetGraph(this.topology, this.inventory);
-      this.layout = buildVnetGraphLayout(this.graph);
+      this.expandedPrivateEndpointSubnetIds = new Set();
+      this.rebuildLayout();
       this.relationships = describeRelationships(this.graph);
       this.clearHighlight();
       if (this.viewReady) {
@@ -105,12 +114,37 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   public ngAfterViewInit(): void {
     this.viewReady = true;
     this.closeButtonRef?.nativeElement.focus();
+    this.observeViewportSize();
     this.render();
   }
 
   /** Destroys Cytoscape when the dialog is removed. */
   public ngOnDestroy(): void {
+    this.viewportResizeObserver?.disconnect();
     this.renderer.destroy();
+  }
+
+  /** Synchronizes Cytoscape's pan with viewport scroll offsets. */
+  public onViewportScroll(): void {
+    const viewport = this.viewportRef?.nativeElement;
+    if (viewport) {
+      this.renderer.syncScroll(viewport.scrollLeft, viewport.scrollTop);
+    }
+  }
+
+  /** Resizes the drawing surface after the scroll viewport changes dimensions. */
+  public onViewportResize(): void {
+    const viewport = this.viewportRef?.nativeElement;
+    if (!viewport || !this.viewReady) {
+      return;
+    }
+    this.updateViewportDimensions(viewport.clientWidth, viewport.clientHeight);
+    this.renderer.syncViewport(
+      this.viewportWidth,
+      this.viewportHeight,
+      viewport.scrollLeft,
+      viewport.scrollTop
+    );
   }
 
   /**
@@ -210,9 +244,57 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
    */
   public activateRelationship(edgeId: string): void {
     const edge = this.graph.edges.find((candidate) => candidate.id === edgeId);
+    if (!edge) {
+      return;
+    }
+    const changed = this.expandGroupsContaining([edge.source, edge.target]);
+    if (changed) {
+      const previousBusY = this.layout.busY;
+      this.rebuildLayout();
+      this.renderPreservingViewport(this.layout.busY - previousBusY);
+    }
     this.highlightedEdgeIds = edge ? new Set([edge.id]) : new Set();
     this.highlightedNodeIds = edge ? new Set([edge.source, edge.target]) : new Set();
     this.renderer.highlightRelationship(edgeId);
+  }
+
+  /**
+   * Expands or collapses a subnet's private endpoint group.
+   *
+   * @param subnetId Stable graph ID for the subnet that owns the group.
+   */
+  public togglePrivateEndpointGroup(subnetId: string): void {
+    const previousBusY = this.layout.busY;
+    if (this.expandedPrivateEndpointSubnetIds.has(subnetId)) {
+      this.expandedPrivateEndpointSubnetIds.delete(subnetId);
+    } else {
+      this.expandedPrivateEndpointSubnetIds.add(subnetId);
+    }
+    this.clearHighlight();
+    this.rebuildLayout();
+    this.renderPreservingViewport(this.layout.busY - previousBusY);
+  }
+
+  /**
+   * Checks whether a collapsed or expanded endpoint group touches the current selection.
+   *
+   * @param group View-only endpoint group position.
+   * @returns True when one group member is highlighted.
+   */
+  public groupContainsHighlightedNode(group: VnetGraphPrivateEndpointGroupPosition): boolean {
+    return group.memberNodeIds.some((nodeId) => this.highlightedNodeIds.has(nodeId));
+  }
+
+  /**
+   * Checks whether an endpoint group should be dimmed by the current selection.
+   *
+   * @param group View-only endpoint group position.
+   * @returns True when the group and its subnet are outside the selection.
+   */
+  public groupIsDimmed(group: VnetGraphPrivateEndpointGroupPosition): boolean {
+    return this.highlightedNodeIds.size > 0
+      && !this.groupContainsHighlightedNode(group)
+      && !this.highlightedNodeIds.has(group.subnetId);
   }
 
   /**
@@ -256,14 +338,20 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
 
   private render(): void {
     const container = this.canvasRef?.nativeElement;
-    if (!container) {
+    const viewport = this.viewportRef?.nativeElement;
+    if (!container || !viewport) {
       return;
     }
-    container.style.width = `${this.layout.width}px`;
-    container.style.height = `${this.layout.height}px`;
+    this.updateViewportDimensions(viewport.clientWidth, viewport.clientHeight);
+    container.style.width = `${this.viewportWidth}px`;
+    container.style.height = `${this.viewportHeight}px`;
     this.renderer.render(
       container,
       this.layout,
+      this.viewportWidth,
+      this.viewportHeight,
+      viewport.scrollLeft,
+      viewport.scrollTop,
       (edgeId) => this.activateRelationship(edgeId),
       () => this.clearHighlight()
     );
@@ -273,8 +361,81 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
         const viewport = this.viewportRef?.nativeElement;
         if (viewport) {
           viewport.scrollTop = Math.max(0, this.layout.busY - viewport.clientHeight / 2);
+          this.renderer.syncScroll(viewport.scrollLeft, viewport.scrollTop);
         }
       });
+    }
+  }
+
+  /** Rebuilds the Cytoscape layer while restoring the user's current scroll position. */
+  private renderPreservingViewport(scrollTopAdjustment: number): void {
+    const viewport = this.viewportRef?.nativeElement;
+    const scrollLeft = viewport?.scrollLeft ?? 0;
+    const scrollTop = viewport?.scrollTop ?? 0;
+    this.render();
+    if (!viewport) {
+      return;
+    }
+    requestAnimationFrame(() => {
+      viewport.scrollLeft = scrollLeft;
+      viewport.scrollTop = Math.max(0, scrollTop + scrollTopAdjustment);
+      this.renderer.syncScroll(viewport.scrollLeft, viewport.scrollTop);
+    });
+  }
+
+  /** Rebuilds view positions using the current private endpoint group state. */
+  private rebuildLayout(): void {
+    const privateEndpointNodeIds = new Set(this.graph.nodes
+      .filter((node) => node.resourceType.toLowerCase() === 'microsoft.network/privateendpoints')
+      .map((node) => node.id));
+    const endpointCountBySubnet = new Map<string, number>();
+    for (const edge of this.graph.edges) {
+      if (edge.kind === 'associated-with' && privateEndpointNodeIds.has(edge.target)) {
+        endpointCountBySubnet.set(edge.source, (endpointCountBySubnet.get(edge.source) ?? 0) + 1);
+      }
+    }
+    const collapsedSubnetIds = new Set([...endpointCountBySubnet]
+      .filter(([subnetId, count]) => count > 1
+        && !this.expandedPrivateEndpointSubnetIds.has(subnetId))
+      .map(([subnetId]) => subnetId));
+    this.layout = buildVnetGraphLayout(this.graph, collapsedSubnetIds);
+  }
+
+  /** Expands collapsed groups that contain either endpoint of a selected relationship. */
+  private expandGroupsContaining(nodeIds: readonly string[]): boolean {
+    let changed = false;
+    for (const group of this.layout.privateEndpointGroups) {
+      if (group.collapsed && nodeIds.some((nodeId) => group.memberNodeIds.includes(nodeId))) {
+        this.expandedPrivateEndpointSubnetIds.add(group.subnetId);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  /** Observes viewport size changes and updates the canvas drawing surface. */
+  private observeViewportSize(): void {
+    const viewport = this.viewportRef?.nativeElement;
+    if (!viewport || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    this.viewportResizeObserver = new ResizeObserver((entries) => {
+      if (entries.length > 0) {
+        this.onViewportResize();
+      }
+    });
+    this.viewportResizeObserver.observe(viewport);
+  }
+
+  /** Applies bounded viewport dimensions to both the overlay and renderer. */
+  private updateViewportDimensions(width: number, height: number): void {
+    this.viewportWidth = Math.max(1, Math.floor(width));
+    this.viewportHeight = Math.max(1, Math.floor(height));
+    const canvasViewport = this.canvasViewportRef?.nativeElement;
+    if (canvasViewport) {
+      canvasViewport.style.width = `${this.viewportWidth}px`;
+      canvasViewport.style.height = `${this.viewportHeight}px`;
+      canvasViewport.style.marginBottom = `${-this.viewportHeight}px`;
     }
   }
 

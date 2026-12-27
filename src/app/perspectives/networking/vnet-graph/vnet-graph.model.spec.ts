@@ -268,6 +268,48 @@ describe('VNet graph model', () => {
     expect(subnetAWithMetadata?.height).toBe(subnetAWithoutMetadata?.height);
   });
 
+  it('collapses only the private endpoint view while preserving graph resources and relationships', () => {
+    const secondEndpointId = '/subscriptions/test/resourceGroups/private/providers/Microsoft.Network/privateEndpoints/queue';
+    const groupedTopology = {
+      ...topology,
+      subnets: topology.subnets.map((subnet) => subnet.name !== 'data' ? subnet : {
+        ...subnet,
+        privateEndpoints: [
+          ...subnet.privateEndpoints,
+          {
+            id: secondEndpointId,
+            name: 'queue',
+            resourceGroup: 'private',
+            networkInterfaces: []
+          }
+        ]
+      })
+    };
+    const graph = buildVnetGraph(groupedTopology, [
+      ...inventory,
+      {
+        id: secondEndpointId,
+        name: 'queue',
+        type: 'Microsoft.Network/privateEndpoints',
+        resourceGroup: 'private'
+      }
+    ]);
+    const dataSubnetId = graph.nodes.find((node) => node.label === 'data')!.id;
+    const expandedLayout = buildVnetGraphLayout(graph);
+    const collapsedLayout = buildVnetGraphLayout(graph, new Set([dataSubnetId]));
+    const group = collapsedLayout.privateEndpointGroups.find((candidate) =>
+      candidate.subnetId === dataSubnetId
+    );
+
+    expect(group?.count).toBe(2);
+    expect(group?.collapsed).toBeTrue();
+    const secondEndpointNodeId = graph.nodes.find((node) => node.resourceId === secondEndpointId)!.id;
+    expect(collapsedLayout.hiddenNodeIds).toContain(secondEndpointNodeId);
+    expect(graph.nodes.some((node) => node.resourceId === secondEndpointId)).toBeTrue();
+    expect(collapsedLayout.edges).toEqual(graph.edges);
+    expect(collapsedLayout.height).toBeLessThan(expandedLayout.height);
+  });
+
   it('expands a large graph canvas and keeps every card inside its scroll dimensions', () => {
     const subnets = Array.from({ length: 12 }, (_, index) => ({
       ...topology.subnets[0],

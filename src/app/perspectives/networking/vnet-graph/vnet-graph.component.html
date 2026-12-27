@@ -60,7 +60,13 @@
       This VNet has no subnets or supported associations in the loaded topology.
     </p>
   }
-  <div #viewport class="graph-viewport" role="region" aria-label="Scrollable VNet association graph" tabindex="0">
+  <div
+    #viewport
+    class="graph-viewport"
+    role="region"
+    aria-label="Scrollable VNet association graph"
+    tabindex="0"
+    (scroll)="onViewportScroll()">
     <div
       class="graph-stage"
       [style.width.px]="layout.width"
@@ -86,13 +92,35 @@
           (click)="activateSubnetRelationship(lane.subnetId)">
         </button>
       }
-      <div #canvas class="edge-canvas" aria-hidden="true"></div>
+      @for (group of layout.privateEndpointGroups; track group.subnetId) {
+        <button
+          type="button"
+          class="private-endpoint-group"
+          [class.is-highlighted]="groupContainsHighlightedNode(group)"
+          [class.is-dimmed]="groupIsDimmed(group)"
+          [style.left.px]="group.x"
+          [style.top.px]="group.y"
+          [style.width.px]="group.width"
+          [style.height.px]="group.height"
+          [attr.aria-expanded]="!group.collapsed"
+          [attr.aria-label]="'Private endpoints (' + group.count + ') in subnet '
+            + subnetLabel(group.subnetId) + (group.collapsed ? ', collapsed' : ', expanded')"
+          (click)="togglePrivateEndpointGroup(group.subnetId)">
+          <strong>Private endpoints ({{ group.count }})</strong>
+          <span>{{ group.collapsed ? 'Show endpoints' : 'Hide endpoints' }}</span>
+        </button>
+      }
+      <div #canvasViewport class="edge-canvas-viewport">
+        <div #canvas class="edge-canvas" aria-hidden="true"></div>
+      </div>
       @for (node of layout.nodes; track node.id) {
-        <div
+        @if (!layout.hiddenNodeIds.includes(node.id)) {
+          <div
           class="graph-node"
           role="group"
           [class.vnet-node]="node.kind === 'vnet'"
           [class.subnet-node]="node.kind === 'subnet'"
+          [class.private-endpoint-node]="node.kind === 'privateEndpoint'"
           [class.unresolved]="node.unresolved"
           [class.is-highlighted]="highlightedNodeIds.has(node.id)"
           [class.is-dimmed]="highlightedNodeIds.size > 0 && !highlightedNodeIds.has(node.id)"
@@ -119,7 +147,8 @@
             [resourceName]="node.label"
             (detailsClick)="openNodeDetails($event.resourceId)">
           </app-resource-details-action>
-        </div>
+          </div>
+        }
       }
     </div>
   </div>

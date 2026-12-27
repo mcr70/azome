@@ -69,6 +69,18 @@ export interface VnetGraphLane {
   branchHeight: number;
 }
 
+export interface VnetGraphPrivateEndpointGroupPosition {
+  subnetId: string;
+  collapsed: boolean;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  count: number;
+  resourceIds: string[];
+  memberNodeIds: string[];
+}
+
 export interface VnetGraphLayout {
   rootId: string;
   nodes: VnetGraphPosition[];
@@ -79,6 +91,8 @@ export interface VnetGraphLayout {
   busStartX: number;
   busEndX: number;
   lanes: VnetGraphLane[];
+  hiddenNodeIds: string[];
+  privateEndpointGroups: VnetGraphPrivateEndpointGroupPosition[];
 }
 
 const SUPPORTED_RESOURCE_KINDS: Record<string, VnetGraphNodeKind> = {
@@ -310,7 +324,10 @@ export function buildVnetGraph(
  * @param graph Typed graph to position.
  * @returns Positioned graph dimensions for a scrollable viewport.
  */
-export function buildVnetGraphLayout(graph: VnetGraph): VnetGraphLayout {
+export function buildVnetGraphLayout(
+  graph: VnetGraph,
+  collapsedPrivateEndpointSubnetIds: ReadonlySet<string> = new Set()
+): VnetGraphLayout {
   const vnet = graph.nodes.find((node) => node.id === graph.rootId);
   const subnets = graph.nodes.filter((node) => node.kind === 'subnet').sort(compareNodes);
   const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
@@ -335,6 +352,8 @@ export function buildVnetGraphLayout(graph: VnetGraph): VnetGraphLayout {
   const laneSpan = Math.max(0, busEndX - busStartX);
   const positioned = new Map<string, VnetGraphPosition>();
   const lanes: VnetGraphLane[] = [];
+  const hiddenNodeIds = new Set<string>();
+  const privateEndpointGroups: VnetGraphPrivateEndpointGroupPosition[] = [];
 
   if (vnet) {
     positioned.set(vnet.id, positionNode(vnet, vnetX, 0, 0));
@@ -354,9 +373,42 @@ export function buildVnetGraphLayout(graph: VnetGraph): VnetGraphLayout {
     lanes.push({ subnetId: subnet.id, x, y, side, branchTop: 0, branchHeight: 0 });
     positioned.set(subnet.id, positionNode(subnet, x, y, side));
 
-    const queue = [...(outgoing.get(subnet.id) ?? [])];
+    const endpointNodes = (outgoing.get(subnet.id) ?? [])
+      .filter(isPrivateEndpointNode);
+    const hasGroup = endpointNodes.length > 1;
+    const isCollapsed = hasGroup && collapsedPrivateEndpointSubnetIds.has(subnet.id);
+    const groupMemberIds = hasGroup ? privateEndpointGroupMembers(graph, endpointNodes) : new Set<string>();
+    const queue = (outgoing.get(subnet.id) ?? []).filter((node) =>
+      !isCollapsed || !groupMemberIds.has(node.id));
     const visited = new Set<string>([subnet.id]);
     let outwardDistance = 185 + nodeHeight(subnet) / 2 + 38;
+    if (hasGroup) {
+      const groupHeight = 76;
+      const groupY = side * (outwardDistance + groupHeight / 2);
+      if (isCollapsed) {
+        const groupMemberNodes = graph.nodes.filter((node) => groupMemberIds.has(node.id));
+        for (const member of groupMemberNodes) {
+          hiddenNodeIds.add(member.id);
+          positioned.set(member.id, {
+            ...positionNode(member, x, groupY, side),
+            width: 1,
+            height: 1
+          });
+        }
+      }
+      privateEndpointGroups.push({
+        subnetId: subnet.id,
+        collapsed: isCollapsed,
+        x,
+        y: groupY,
+        width: 204,
+        height: groupHeight,
+        count: endpointNodes.length,
+        resourceIds: endpointNodes.map((node) => node.resourceId),
+        memberNodeIds: [...groupMemberIds]
+      });
+      outwardDistance += groupHeight + 34;
+    }
     while (queue.length > 0) {
       const resource = queue.shift()!;
       if (visited.has(resource.id)) {
@@ -395,8 +447,11 @@ export function buildVnetGraphLayout(graph: VnetGraph): VnetGraphLayout {
   const allPositions = [...positioned.values()];
   const minY = Math.min(0, ...allPositions.map((node) => node.y - node.height / 2));
   const maxY = Math.max(0, ...allPositions.map((node) => node.y + node.height / 2));
+  const minGroupY = Math.min(0, ...privateEndpointGroups.map((group) => group.y - group.height / 2));
+  const maxGroupY = Math.max(0, ...privateEndpointGroups.map((group) => group.y + group.height / 2));
   const verticalPadding = 130;
-  const busY = Math.max(Math.abs(minY), Math.abs(maxY)) + verticalPadding;
+  const busY = Math.max(Math.abs(minY), Math.abs(maxY), Math.abs(minGroupY), Math.abs(maxGroupY))
+    + verticalPadding;
   const height = busY * 2;
   const shiftedNodes = allPositions.map((node) => ({ ...node, y: node.y + busY }));
   const shiftedLanes = lanes.map((lane) => {
@@ -408,6 +463,10 @@ export function buildVnetGraphLayout(graph: VnetGraph): VnetGraphLayout {
       branchHeight: Math.abs(busY - y)
     };
   });
+  const shiftedGroups = privateEndpointGroups.map((group) => ({
+    ...group,
+    y: group.y + busY
+  }));
 
   return {
     rootId: graph.rootId,
@@ -418,8 +477,49 @@ export function buildVnetGraphLayout(graph: VnetGraph): VnetGraphLayout {
     busY,
     busStartX,
     busEndX,
-    lanes: shiftedLanes
+    lanes: shiftedLanes,
+    hiddenNodeIds: [...hiddenNodeIds],
+    privateEndpointGroups: shiftedGroups
   };
+}
+
+function privateEndpointGroupMembers(
+  graph: VnetGraph,
+  endpointNodes: readonly VnetGraphNode[]
+): Set<string> {
+  const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
+  const incoming = new Map<string, string[]>();
+  const outgoing = new Map<string, string[]>();
+  for (const edge of graph.edges) {
+    incoming.set(edge.target, [...(incoming.get(edge.target) ?? []), edge.source]);
+    outgoing.set(edge.source, [...(outgoing.get(edge.source) ?? []), edge.target]);
+  }
+
+  const members = new Set(endpointNodes.map((node) => node.id));
+  const queue = [...members];
+  while (queue.length > 0) {
+    const sourceId = queue.shift()!;
+    for (const targetId of outgoing.get(sourceId) ?? []) {
+      const target = nodesById.get(targetId);
+      if (!target || (target.kind !== 'networkInterface' && target.kind !== 'vmReference')) {
+        continue;
+      }
+      const parents = incoming.get(targetId) ?? [];
+      if (parents.some((parentId) => !members.has(parentId))) {
+        continue;
+      }
+      if (!members.has(targetId)) {
+        members.add(targetId);
+        queue.push(targetId);
+      }
+    }
+  }
+  return members;
+}
+
+function isPrivateEndpointNode(node: VnetGraphNode): boolean {
+  return node.kind === 'privateEndpoint'
+    || node.resourceType.toLowerCase() === 'microsoft.network/privateendpoints';
 }
 
 function positionNode(

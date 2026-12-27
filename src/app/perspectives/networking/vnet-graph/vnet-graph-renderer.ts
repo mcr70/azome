@@ -10,12 +10,20 @@ export class VnetGraphRenderer {
    *
    * @param container DOM element used as the Cytoscape canvas.
    * @param graph Positioned nodes and association edges.
+   * @param width Visible viewport width in CSS pixels.
+   * @param height Visible viewport height in CSS pixels.
+   * @param scrollLeft Current horizontal scroll offset.
+   * @param scrollTop Current vertical scroll offset.
    * @param relationshipSelected Called when a relationship is selected.
    * @param backgroundSelected Called when the empty graph background is selected.
    */
   public render(
     container: HTMLElement,
     graph: VnetGraphLayout,
+    width: number,
+    height: number,
+    scrollLeft: number,
+    scrollTop: number,
     relationshipSelected: (edgeId: string) => void,
     backgroundSelected: () => void
   ): void {
@@ -42,6 +50,7 @@ export class VnetGraphRenderer {
     this.cy = cytoscape({
       container,
       elements,
+      pixelRatio: 'auto',
       layout: { name: 'preset', fit: false, padding: 28 },
       minZoom: 1,
       maxZoom: 1,
@@ -105,6 +114,26 @@ export class VnetGraphRenderer {
         backgroundSelected();
       }
     });
+    this.syncViewport(width, height, scrollLeft, scrollTop);
+  }
+
+  /** Resizes the visible drawing surface and follows the graph scroll offset. */
+  public syncViewport(width: number, height: number, scrollLeft: number, scrollTop: number): void {
+    if (!this.cy) {
+      return;
+    }
+    const container = this.cy.container();
+    if (container) {
+      container.style.width = `${Math.max(1, width)}px`;
+      container.style.height = `${Math.max(1, height)}px`;
+    }
+    this.cy.resize();
+    this.cy.pan({ x: -scrollLeft, y: -scrollTop });
+  }
+
+  /** Applies a scroll-only transform without reallocating the canvas buffers. */
+  public syncScroll(scrollLeft: number, scrollTop: number): void {
+    this.cy?.pan({ x: -scrollLeft, y: -scrollTop });
   }
 
   /**

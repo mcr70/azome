@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ResourceCatalogService } from '@services/azome/resource-catalog.service';
-import { NetworkTopology } from '@services/azure/resource-graph.service';
+import { AzureResourceDetail, NetworkTopology } from '@services/azure/resource-graph.service';
 import { VnetGraphComponent } from './vnet-graph.component';
 
 describe('VnetGraphComponent', () => {
@@ -154,6 +154,145 @@ describe('VnetGraphComponent', () => {
     expect(element.querySelector('.subnet-bus-branch.is-highlighted, .subnet-bus-branch.is-dimmed')).toBeNull();
   });
 
+  it('collapses multiple private endpoints into a toggleable group by default', () => {
+    const data = topologyWithPrivateEndpoints(topology, 3);
+    fixture.componentRef.setInput('topology', data.topology);
+    fixture.componentRef.setInput('inventory', data.inventory);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const group = element.querySelector<HTMLButtonElement>('.private-endpoint-group')!;
+
+    expect(group.textContent).toContain('Private endpoints (3)');
+    expect(group.getAttribute('aria-expanded')).toBe('false');
+    expect(element.querySelectorAll('.private-endpoint-node').length).toBe(0);
+
+    group.click();
+    fixture.detectChanges();
+
+    expect(group.getAttribute('aria-expanded')).toBe('true');
+    expect(element.querySelectorAll('.private-endpoint-node').length).toBe(3);
+
+    group.click();
+    fixture.detectChanges();
+
+    expect(group.getAttribute('aria-expanded')).toBe('false');
+    expect(element.querySelectorAll('.private-endpoint-node').length).toBe(0);
+  });
+
+  it('keeps a single private endpoint as a normal resource card', () => {
+    const data = topologyWithPrivateEndpoints(topology, 1);
+    fixture.componentRef.setInput('topology', data.topology);
+    fixture.componentRef.setInput('inventory', data.inventory);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.private-endpoint-group')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.private-endpoint-node').length).toBe(1);
+  });
+
+  it('opens a collapsed endpoint group when a Graph relationships row selects its edge', () => {
+    const data = topologyWithPrivateEndpoints(topology, 3);
+    fixture.componentRef.setInput('topology', data.topology);
+    fixture.componentRef.setInput('inventory', data.inventory);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const relationshipList = element.querySelector<HTMLDetailsElement>('.keyboard-relationships')!;
+
+    expect(relationshipList.open).toBeFalse();
+    relationshipList.querySelector('summary')!.click();
+    fixture.detectChanges();
+    const endpointRelation = [...relationshipList.querySelectorAll<HTMLButtonElement>('button')]
+      .find((button) => button.textContent?.includes('app is associated with endpoint-2'))!;
+    endpointRelation.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('.private-endpoint-group')?.getAttribute('aria-expanded')).toBe('true');
+    expect(element.querySelector('.private-endpoint-node[aria-label*="endpoint-2"]')?.classList)
+      .toContain('is-highlighted');
+    expect(element.querySelectorAll('.private-endpoint-node').length).toBe(3);
+  });
+
+  it('keeps the private endpoint group at the same screen position while opening it', async () => {
+    const data = topologyWithPrivateEndpoints(topology, 12);
+    fixture.componentRef.setInput('topology', data.topology);
+    fixture.componentRef.setInput('inventory', data.inventory);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const viewport = element.querySelector<HTMLElement>('.graph-viewport')!;
+    const maxScroll = viewport.scrollHeight - viewport.clientHeight;
+    expect(maxScroll).toBeGreaterThan(0);
+
+    viewport.scrollTop = Math.max(0, maxScroll - 24);
+    viewport.dispatchEvent(new Event('scroll'));
+    const scrollTopBeforeExpand = viewport.scrollTop;
+    const group = element.querySelector<HTMLButtonElement>('.private-endpoint-group')!;
+    const groupScreenTopBeforeExpand = group.getBoundingClientRect().top;
+    const busYBeforeExpand = component.layout.busY;
+    group.click();
+    fixture.detectChanges();
+    const busYAfterExpand = component.layout.busY;
+
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    fixture.detectChanges();
+
+    expect(viewport.scrollTop).toBe(scrollTopBeforeExpand + busYAfterExpand - busYBeforeExpand);
+    expect(group.getBoundingClientRect().top).toBeCloseTo(groupScreenTopBeforeExpand, 0);
+    expect(component['renderer']['cy']!.pan().y).toBe(-viewport.scrollTop);
+  });
+
+  it('keeps the high-DPI canvas viewport-sized and syncs two-axis scroll and resize', () => {
+    const originalPixelRatio = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+    Object.defineProperty(window, 'devicePixelRatio', {
+      configurable: true,
+      value: 2
+    });
+
+    try {
+      fixture.componentRef.setInput('topology', topologyWithLargeGraph(topology, 20, 12));
+      fixture.detectChanges();
+      const element = fixture.nativeElement as HTMLElement;
+      const viewport = element.querySelector<HTMLElement>('.graph-viewport')!;
+      const stage = element.querySelector<HTMLElement>('.graph-stage')!;
+      const cy = component['renderer']['cy']!;
+      const canvas = cy.container()!.querySelector('canvas')!;
+
+      expect(Number.parseFloat(cy.container()!.style.width))
+        .toBeLessThan(viewport.clientWidth * 2);
+      expect(Number.parseFloat(cy.container()!.style.height))
+        .toBeLessThan(viewport.clientHeight * 2);
+      expect(Number.parseFloat(stage.style.width)).toBeGreaterThan(viewport.clientWidth * 5);
+      expect(canvas.width).toBeLessThanOrEqual(viewport.clientWidth * 2 + 2);
+      expect(canvas.height).toBeLessThanOrEqual(viewport.clientHeight * 2 + 2);
+
+      viewport.scrollLeft = 260;
+      viewport.scrollTop = 320;
+      viewport.dispatchEvent(new Event('scroll'));
+      fixture.detectChanges();
+
+      expect(cy.pan()).toEqual({ x: -viewport.scrollLeft, y: -viewport.scrollTop });
+      const edge = cy.edges()[0];
+      edge.emit('tap');
+      fixture.detectChanges();
+      expect(component.highlightedEdgeIds.has(edge.id())).toBeTrue();
+      expect(edge.hasClass('is-highlighted')).toBeTrue();
+
+      viewport.scrollLeft = 0;
+      viewport.scrollTop = 0;
+      viewport.dispatchEvent(new Event('scroll'));
+      viewport.style.width = '360px';
+      viewport.style.height = '320px';
+      component.onViewportResize();
+
+      expect(cy.pan().x).toBe(0);
+      expect(cy.pan().y).toBe(0);
+      expect(Number.parseFloat(cy.container()!.style.width)).toBe(viewport.clientWidth);
+      expect(Number.parseFloat(cy.container()!.style.height)).toBe(viewport.clientHeight);
+    } finally {
+      if (originalPixelRatio) {
+        Object.defineProperty(window, 'devicePixelRatio', originalPixelRatio);
+      }
+    }
+  });
+
   it('focuses the close control and emits close on Escape', () => {
     const close = jasmine.createSpy('close');
     component.close.subscribe(close);
@@ -301,6 +440,86 @@ function topologyWithSharedNat(baseTopology: NetworkTopology): NetworkTopology {
       serviceEndpoints: [],
       privateEndpoints: [],
       networkInterfaces: [],
+      loadBalancers: [],
+      gateways: []
+    }))
+  };
+}
+
+function topologyWithPrivateEndpoints(
+  baseTopology: NetworkTopology,
+  count: number
+): { topology: NetworkTopology; inventory: AzureResourceDetail[] } {
+  const privateEndpoints = Array.from({ length: count }, (_, index) => {
+    const name = `endpoint-${index + 1}`;
+    return {
+      id: `/subscriptions/test/resourceGroups/private/providers/Microsoft.Network/privateEndpoints/${name}`,
+      name,
+      resourceGroup: 'private',
+      networkInterfaces: []
+    };
+  });
+  const inventory = privateEndpoints.map((endpoint) => ({
+    id: endpoint.id,
+    name: endpoint.name,
+    type: 'Microsoft.Network/privateEndpoints',
+    resourceGroup: endpoint.resourceGroup
+  }));
+
+  return {
+    topology: {
+      ...baseTopology,
+      subnets: [{
+        name: 'app',
+        resource: {
+          id: `${baseTopology.id}/subnets/app`,
+          name: 'app',
+          type: 'Microsoft.Network/virtualNetworks/subnets'
+        },
+        addressPrefixes: ['10.0.1.0/24'],
+        networkSecurityGroupId: null,
+        routeTableId: null,
+        natGateway: null,
+        delegations: [],
+        serviceEndpoints: [],
+        privateEndpoints,
+        networkInterfaces: [],
+        loadBalancers: [],
+        gateways: []
+      }]
+    },
+    inventory
+  };
+}
+
+function topologyWithLargeGraph(
+  baseTopology: NetworkTopology,
+  subnetCount: number,
+  interfacesPerSubnet: number
+): NetworkTopology {
+  return {
+    ...baseTopology,
+    subnets: Array.from({ length: subnetCount }, (_, subnetIndex) => ({
+      name: `large-subnet-${subnetIndex}`,
+      resource: {
+        id: `${baseTopology.id}/subnets/large-subnet-${subnetIndex}`,
+        name: `large-subnet-${subnetIndex}`,
+        type: 'Microsoft.Network/virtualNetworks/subnets'
+      },
+      addressPrefixes: [`10.${subnetIndex}.0.0/16`],
+      networkSecurityGroupId: null,
+      routeTableId: null,
+      natGateway: null,
+      delegations: [],
+      serviceEndpoints: [],
+      privateEndpoints: [],
+      networkInterfaces: Array.from({ length: interfacesPerSubnet }, (_, interfaceIndex) => ({
+        id: `/subscriptions/test/resourceGroups/compute/providers/Microsoft.Network/networkInterfaces/nic-${subnetIndex}-${interfaceIndex}`,
+        name: `nic-${subnetIndex}-${interfaceIndex}`,
+        resourceGroup: 'compute',
+        virtualMachine: null,
+        privateIpAddresses: [`10.${subnetIndex}.${interfaceIndex}.4`]
+      })),
       loadBalancers: [],
       gateways: []
     }))
