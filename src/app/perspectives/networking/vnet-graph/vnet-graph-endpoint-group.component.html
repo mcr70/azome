@@ -1,0 +1,56 @@
+<div
+  class="private-endpoint-group-card"
+  [class.is-expanded]="expanded"
+  [class.is-highlighted]="highlighted"
+  [class.is-dimmed]="dimmed"
+  [style.left.px]="group.x"
+  [style.top.px]="group.y"
+  [style.width.px]="group.width"
+  [style.height.px]="group.height">
+  <button
+    type="button"
+    class="private-endpoint-group-toggle"
+    [attr.aria-expanded]="expanded"
+    [attr.aria-label]="'Private endpoints (' + group.count + ') in subnet '
+      + subnetLabel + (expanded ? ', expanded' : ', collapsed')"
+    (click)="toggle.emit(group.subnetId)">
+    <strong>Private endpoints ({{ group.count }})</strong>
+    <span>{{ expanded ? 'Hide list' : 'Show list' }}</span>
+  </button>
+
+  @if (expanded) {
+    <div class="private-endpoint-list" role="group" aria-label="Private endpoints">
+      <ul>
+        @for (endpoint of group.endpoints; track endpoint.nodeId) {
+          <li
+            class="private-endpoint-row"
+            [class.is-highlighted]="highlightedEndpointNodeId === endpoint.nodeId"
+            [attr.data-endpoint-node-id]="endpoint.nodeId">
+            <button
+              type="button"
+              class="endpoint-row-select"
+              [attr.aria-label]="'Select private endpoint ' + endpoint.name
+                + (endpoint.target ? ', target ' + endpoint.target : '')"
+              (click)="selectEndpoint.emit(endpoint)">
+              <span class="endpoint-name">{{ endpoint.name }}</span>
+              @if (endpoint.target || endpoint.status) {
+                <span class="endpoint-meta">
+                  {{ endpoint.target || 'Target unavailable' }}
+                  @if (endpoint.status) {
+                    &middot; {{ endpoint.status }}
+                  }
+                </span>
+              }
+            </button>
+            <app-resource-details-action
+              class="endpoint-row-details"
+              [resourceId]="endpoint.resourceId"
+              [resourceName]="endpoint.name"
+              (detailsClick)="openDetails.emit($event.resourceId)">
+            </app-resource-details-action>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</div>

@@ -1,0 +1,63 @@
+<div class="graph-toolbar">
+  <details class="legend">
+    <summary>Legend and filters ({{ legend.length }} resource kinds)</summary>
+    <div class="legend-content">
+      <h3>Resource kinds in current scope</h3>
+      <p class="legend-hint">Toggle a resource kind to hide or show it without changing graph data.</p>
+      <ul class="kind-legend-list">
+        @for (entry of legend; track entry.kind) {
+          <li>
+            <button
+              type="button"
+              class="kind-toggle"
+              [class.is-inactive]="isKindHidden(entry.kind)"
+              [attr.aria-pressed]="!isKindHidden(entry.kind)"
+              [attr.aria-label]="(isKindHidden(entry.kind) ? 'Show ' : 'Hide ') + entry.label"
+              (click)="toggleKind.emit(entry.kind)">
+              <app-resource-type-icon [type]="entry.type" [size]="20"></app-resource-type-icon>
+              <span class="kind-label">{{ entry.label }}</span>
+              <span class="kind-count">{{ entry.count }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+
+      <div class="relationship-key">
+        <h3>Relationship key</h3>
+        <div class="relationship-legend" aria-label="Relationship labels">
+          <span class="rel-solid">contains</span>
+          <span class="rel-dashed">associated with</span>
+          <span class="rel-peering">peers with (both VNets in scope)</span>
+          <span class="rel-backend">backend association</span>
+          <span class="rel-dotted">VM reference</span>
+        </div>
+      </div>
+
+      <p class="unresolved-notice">
+        Dashed warning cards identify supported references that were not present in the loaded inventory.
+      </p>
+    </div>
+  </details>
+
+  <div class="zoom-controls" role="group" aria-label="Graph zoom controls">
+    <button
+      type="button"
+      class="zoom-button"
+      [disabled]="!canZoomOut"
+      aria-label="Zoom out"
+      (click)="zoomOut.emit()">
+      &minus;
+    </button>
+    <span class="zoom-level" aria-live="polite">{{ zoomPercent }}%</span>
+    <button
+      type="button"
+      class="zoom-button"
+      [disabled]="!canZoomIn"
+      aria-label="Zoom in"
+      (click)="zoomIn.emit()">
+      +
+    </button>
+    <button type="button" class="zoom-action" (click)="fitToView.emit()">Fit to view</button>
+    <button type="button" class="zoom-action" (click)="resetZoom.emit()">Reset</button>
+  </div>
+</div>

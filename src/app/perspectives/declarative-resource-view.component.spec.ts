@@ -158,6 +158,31 @@ describe('DeclarativeResourceViewComponent actions', () => {
     expect(emit).toHaveBeenCalledWith(jasmine.objectContaining({ action: 'browseData' }));
   });
 
+  it('renders the VNet graph action only when requested and declared in catalog actions', () => {
+    catalog.getEntry.and.returnValue(of({
+      icon: 'network',
+      category: 'Networking',
+      actions: ['vnetGraph'],
+      capabilities: { metrics: false, logs: false }
+    }));
+    const vnet: AzureResource = {
+      id: '/subscriptions/test/resourceGroups/net/providers/Microsoft.Network/virtualNetworks/hub',
+      name: 'hub',
+      type: 'Microsoft.Network/virtualNetworks',
+      resourceGroup: 'net'
+    };
+
+    let element = render(['details'], vnet);
+    expect(element.querySelector('app-resource-vnet-graph-action')).toBeNull();
+
+    element = render(['vnetGraph', 'details'], vnet);
+    const button = element.querySelector<HTMLButtonElement>('app-resource-vnet-graph-action button')!;
+    expect(button).not.toBeNull();
+    const emit = spyOn(fixture.componentInstance.resourceAction, 'emit');
+    button.click();
+    expect(emit).toHaveBeenCalledWith(jasmine.objectContaining({ action: 'vnetGraph', resource: vnet }));
+  });
+
   it('reports catalog loading errors instead of showing unsupported actions', () => {
     spyOn(console, 'error');
     catalog.getEntry.and.callFake((type) => type === 'microsoft.web/sites'

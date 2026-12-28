@@ -139,7 +139,7 @@ describe('NetworkingPerspectiveComponent', () => {
             { by: 'resource-field', field: 'category', kindLabel: 'Network layer' },
             { by: 'resource-field', field: 'type' }
           ] },
-          card: { actions: ['details'], metadata: ['resourceGroup', 'location'] },
+          card: { actions: ['vnetGraph', 'details'], metadata: ['resourceGroup', 'location'] },
           emptyStates: { noData: 'No network resources', noMatches: 'No matches' }
         },
         { id: 'topology', label: 'Topology', kind: 'custom', component: 'topology' },
@@ -150,9 +150,10 @@ describe('NetworkingPerspectiveComponent', () => {
       'ResourceCatalogService', ['getDisplayName', 'getEntry']
     );
     catalog.getDisplayName.and.returnValue(of('Virtual networks'));
-    catalog.getEntry.and.returnValue(of({
+    catalog.getEntry.and.callFake((type) => of({
       icon: 'network',
       category: 'Networking',
+      actions: type?.toLowerCase() === 'microsoft.network/virtualnetworks' ? ['vnetGraph'] : undefined,
       capabilities: { metrics: false, logs: false }
     }));
 
@@ -657,7 +658,7 @@ describe('NetworkingPerspectiveComponent', () => {
     expect(component.detailsError).toContain('unavailable');
   });
 
-  it('opens the scoped graph from a VNet category card and restores focus on Escape', () => {
+  it('opens the full-page graph from a VNet category card and returns to categories', async () => {
     const element = fixture.nativeElement as HTMLElement;
     const graphButton = element.querySelector<HTMLButtonElement>('.vnet-graph-action')!;
 
@@ -665,13 +666,14 @@ describe('NetworkingPerspectiveComponent', () => {
     graphButton.click();
     fixture.detectChanges();
 
+    expect(component.activeTab).toBe('graph');
     expect(element.querySelector('app-vnet-graph')).not.toBeNull();
-    expect(element.querySelector('#vnet-graph-title')?.textContent).toContain('hub');
+    expect(element.querySelector('#vnet-graph-title')?.textContent).toContain('Single VNet: hub');
     expect(element.querySelector('.graph-viewport')?.getAttribute('aria-label'))
       .toBe('Scrollable VNet association graph');
 
     const resourceButton = element.querySelector<HTMLButtonElement>(
-      '.graph-node[aria-label^="hub. Microsoft.Network/virtualNetworks."] .graph-node-details button'
+      '.graph-node[aria-label*="hub. Microsoft.Network/virtualNetworks."] .graph-node-details button'
     )!;
     resourceButton.click();
     expect(panels.openPanel).toHaveBeenCalledWith(jasmine.objectContaining({
@@ -679,15 +681,85 @@ describe('NetworkingPerspectiveComponent', () => {
       type: 'Microsoft.Network/virtualNetworks'
     }));
 
-    element.querySelector<HTMLElement>('[role="dialog"]')!
-      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    element.querySelector<HTMLButtonElement>('.back-button')!.click();
     fixture.detectChanges();
+    await Promise.resolve();
 
+    expect(component.activeTab).toBe('categories');
     expect(element.querySelector('app-vnet-graph')).toBeNull();
-    expect(document.activeElement).toBe(graphButton);
   });
 
-  it('keeps graph dialog and pinned resource panels present together', () => {
+  it('derives graph scope from mixed selections, supports explicit all-VNet scope, and keeps empty selection empty', () => {
+    const selection = TestBed.inject(ResourceSelectionService);
+    selection.clear();
+    component.selectTab('graph');
+    fixture.detectChanges();
+
+    expect(component.graphTopologies.length).toBe(0);
+    expect(component.graphScopeLabel).toBe('No VNets selected');
+
+    selection.select({
+      id: vnetId,
+      type: 'Microsoft.Network/virtualNetworks',
+      name: 'hub',
+      resourceGroup: 'network'
+    });
+    selection.select({
+      id: '/pe/storage',
+      type: 'Microsoft.Network/privateEndpoints',
+      name: 'storage-pe',
+      resourceGroup: 'private'
+    });
+    fixture.detectChanges();
+
+    expect(component.graphTopologies.map((item) => item.id)).toEqual([vnetId]);
+    expect(component.graphScopeLabel).toBe('1 selected VNet');
+    expect(component.graphScopeNote).toContain('Ignoring 1 selected non-VNet resource');
+
+    component.showAllVnetsInGraph();
+    fixture.detectChanges();
+    expect(component.graphScopeMode).toBe('all');
+    expect(component.graphScopeLabel).toBe('All VNets (1)');
+    selection.clear();
+  });
+
+  it('opens the graph from the topology VNet header and returns to topology', () => {
+    component.selectTab('topology');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const headerAction = element.querySelector<HTMLButtonElement>('.network-header .vnet-graph-action')!;
+
+    headerAction.click();
+    fixture.detectChanges();
+
+    expect(component.activeTab).toBe('graph');
+    expect(element.querySelector('.back-button')?.textContent).toContain('Back to Topology');
+
+    element.querySelector<HTMLButtonElement>('.back-button')!.click();
+    fixture.detectChanges();
+    expect(component.activeTab).toBe('topology');
+  });
+
+  it('resets return view after returning so reopening the graph tab targets the latest tab', () => {
+    component.selectTab('graph');
+    fixture.detectChanges();
+    expect(component.graphBackLabel).toBe('Back to Categories');
+
+    component.returnFromVnetGraph();
+    fixture.detectChanges();
+    expect(component.activeTab).toBe('categories');
+
+    component.selectTab('topology');
+    component.selectTab('graph');
+    fixture.detectChanges();
+    expect(component.graphBackLabel).toBe('Back to Topology');
+
+    component.returnFromVnetGraph();
+    fixture.detectChanges();
+    expect(component.activeTab).toBe('topology');
+  });
+
+  it('keeps the full-page graph and pinned resource panels present together', () => {
     panelState.next([{
       id: 'pinned-panel',
       resource: { id: vnetId, name: 'hub', type: 'Microsoft.Network/virtualNetworks' },
@@ -699,33 +771,7 @@ describe('NetworkingPerspectiveComponent', () => {
     element.querySelector<HTMLButtonElement>('.vnet-graph-action')!.click();
     fixture.detectChanges();
 
-    expect(element.querySelector('.vnet-graph-backdrop.has-one-pinned-panel')).not.toBeNull();
     expect(element.querySelector('app-vnet-graph')).not.toBeNull();
     expect(element.querySelector('.pinned-panel-slots app-resource-detail-pane')).not.toBeNull();
-    expect(element.querySelector('[role="dialog"].vnet-graph-dialog')?.getAttribute('aria-modal')).toBeNull();
-  });
-
-  it('releases modal focus containment while a floating resource panel is open', async () => {
-    const element = fixture.nativeElement as HTMLElement;
-    element.querySelector<HTMLButtonElement>('.vnet-graph-action')!.click();
-    fixture.detectChanges();
-    panelState.next([{
-      id: 'floating-panel',
-      resource: { id: vnetId, name: 'hub', type: 'Microsoft.Network/virtualNetworks' },
-      pinned: false,
-      createdAt: 1
-    }]);
-    fixture.detectChanges();
-
-    const dialog = element.querySelector<HTMLElement>('[role="dialog"].vnet-graph-dialog')!;
-    expect(dialog.getAttribute('aria-modal')).toBeNull();
-    expect(element.querySelector('app-resource-detail-pane')).not.toBeNull();
-
-    panelState.next([]);
-    fixture.detectChanges();
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
-
-    expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(document.activeElement).toBe(element.querySelector('.vnet-graph-dialog .close-button'));
   });
 });

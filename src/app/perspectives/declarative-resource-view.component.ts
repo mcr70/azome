@@ -7,7 +7,8 @@ import {
   ResourceBrowseActionComponent,
   ResourceDetailsActionComponent,
   ResourceLogsActionComponent,
-  ResourceMetricsActionComponent
+  ResourceMetricsActionComponent,
+  ResourceVnetGraphActionComponent
 } from '@app/components/resource-card/actions';
 import { AzureResource } from '@services/azure/resource-graph.service';
 import { ResourceCatalogService, resolveResourceBrowseUrl } from '@services/azome/resource-catalog.service';
@@ -39,6 +40,7 @@ type ActionState =
     ResourceMetricsActionComponent,
     ResourceLogsActionComponent,
     ResourceBrowseActionComponent,
+    ResourceVnetGraphActionComponent,
     LucideDynamicIcon,
     PerspectiveCategoryComponent,
     PerspectiveTypeComponent
@@ -159,7 +161,12 @@ export class DeclarativeResourceViewComponent implements OnChanges, OnDestroy {
       return { kind: 'available' };
     }
 
-    const capabilities = this.entries.get(resource.type.trim().toLowerCase())?.capabilities;
+    const entry = this.entries.get(resource.type.trim().toLowerCase());
+    if (action === 'vnetGraph') {
+      return { kind: entry?.actions?.includes('vnetGraph') ? 'available' : 'hidden' };
+    }
+
+    const capabilities = entry?.capabilities;
     if (!capabilities) {
       return { kind: 'hidden' };
     }
