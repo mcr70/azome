@@ -15,7 +15,7 @@
         </div>
       </div>
 
-      @if (activeTab === 'categories' || (!loading && !error && topologies.length > 0)) {
+      @if (activeTab === 'categories' || (activeTab === 'topology' && !loading && !error && topologies.length > 0)) {
         <app-text-filter
           [label]="activeTab === 'categories'
             ? 'Filter networking resources by category, type, group, name or location'
@@ -61,8 +61,7 @@
             [filterQuery]="filterQuery"
             [loading]="resourceLoading"
             [error]="resourceError"
-            [additionalCardActions]="vnetGraphAction"
-            (resourceAction)="handleResourceAction($event.action, $event.resource.id)">
+            (resourceAction)="handleResourceAction($event.action, $event.resource.id, $event.event)">
           </app-declarative-resource-view>
         </div>
       }
@@ -106,6 +105,11 @@
                     [resources]="subnetSelectionResources(topology)"
                     [label]="topology.name + ' subnets'">
                   </app-resource-grid-selection>
+                  <app-resource-vnet-graph-action
+                    [resourceId]="topology.id"
+                    [resourceName]="topology.name"
+                    (graphClick)="openVnetGraph($event.resourceId, $event.event)">
+                  </app-resource-vnet-graph-action>
                   <app-resource-details-action
                     [resourceId]="topology.id"
                     [resourceName]="topology.name"
@@ -173,10 +177,23 @@
 
       @if (!loading && !error && activeTab === 'graph') {
         <div id="graph-panel" role="tabpanel" aria-labelledby="graph-tab">
-          <app-network-graph
-            [topologies]="filteredTopologies"
-            (resourceSelected)="openResourceDetails($event)">
-          </app-network-graph>
+          <app-vnet-graph
+            [topologies]="graphTopologies"
+            [inventory]="vnetGraphInventory"
+            [inventoryError]="resourceError"
+            [scopeLabel]="graphScopeLabel"
+            [scopeNote]="graphScopeNote"
+            [backLabel]="graphBackLabel"
+            [showBackAction]="true"
+            [showUseSelectedAction]="canUseSelectedVnets"
+            [selectedVnetCount]="selectedVnetIds.length"
+            [showAllVnetsAction]="canShowAllVnets"
+            [totalVnetCount]="topologies.length"
+            (resourceSelected)="openResourceDetails($event)"
+            (back)="returnFromVnetGraph()"
+            (useSelectedVnets)="useSelectedVnetsInGraph()"
+            (showAllVnets)="showAllVnetsInGraph()">
+          </app-vnet-graph>
         </div>
       }
 
@@ -195,24 +212,6 @@
               (recordDetails)="openDnsRecordDetails($event)">
             </app-dns-view>
           }
-        </div>
-      }
-
-      @if (selectedVnetGraph; as topology) {
-        <div
-          class="vnet-graph-backdrop"
-          [class.non-modal]="!!floatingPanel || pinnedPanels.length > 0"
-          [class.has-one-pinned-panel]="pinnedPanels.length === 1"
-          [class.has-two-pinned-panels]="pinnedPanels.length === 2"
-          (click)="onVnetGraphBackdropClick($event)">
-          <app-vnet-graph
-            [topology]="topology"
-            [inventory]="vnetGraphInventory"
-            [inventoryError]="resourceError"
-            [modal]="!floatingPanel && pinnedPanels.length === 0"
-            (resourceSelected)="openResourceDetails($event)"
-            (close)="closeVnetGraph()">
-          </app-vnet-graph>
         </div>
       }
 
@@ -241,16 +240,3 @@
   }
 
 </section>
-
-<ng-template #vnetGraphAction let-resource>
-  @if (resource.type.toLowerCase() === 'microsoft.network/virtualnetworks') {
-    <button
-      type="button"
-      class="resource-action vnet-graph-action"
-      [attr.aria-label]="'Open graph for ' + resource.name"
-      [title]="'Open graph for ' + resource.name"
-      (click)="$event.stopPropagation(); openVnetGraph(resource.id, $event)">
-      <svg [lucideIcon]="vnetGraphIcon" [size]="18" aria-hidden="true"></svg>
-    </button>
-  }
-</ng-template>

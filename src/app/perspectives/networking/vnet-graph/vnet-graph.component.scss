@@ -1,23 +1,28 @@
 :host {
   display: block;
-  width: min(1120px, calc(100vw - 48px));
-  max-height: min(92vh, 960px);
-  overflow: auto;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 24px 70px rgb(15 23 42 / 28%);
+  width: 100%;
 }
 
-.vnet-graph-dialog {
-  padding: 22px;
-}
-
-.dialog-header {
+.vnet-graph-view {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.graph-header {
+  display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.graph-heading {
+  min-width: 240px;
 }
 
 .eyebrow {
@@ -30,126 +35,64 @@
 }
 
 h2 {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   color: #172033;
+  font-size: 1.25rem;
 }
 
-.close-button {
-  flex: 0 0 auto;
-  min-height: 40px;
-  padding: 8px 14px;
+.graph-summary {
+  margin: 4px 0 0;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.scope-note {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 0.8125rem;
+}
+
+.graph-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar-button {
+  min-height: 36px;
+  padding: 6px 12px;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   background: #ffffff;
   color: #172033;
   cursor: pointer;
   font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
-.close-button:hover,
-.close-button:focus-visible {
+.toolbar-button:hover,
+.toolbar-button:focus-visible {
   border-color: #0f766e;
   background: #f0fdfa;
   outline: 2px solid #0f766e;
   outline-offset: 2px;
 }
 
-.graph-scope {
-  margin: 12px 0;
-  color: #475569;
-  font-size: 0.875rem;
+.primary-action {
+  border-color: #0f766e;
+  background: #0f766e;
+  color: #ffffff;
 }
 
-.legend {
-  margin-bottom: 8px;
-  border: 1px solid #dbe3ee;
-  border-radius: 8px;
-  background: #f8fafc;
-}
-
-.legend > summary {
-  padding: 10px 14px;
-  color: #334155;
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.legend > summary:focus-visible {
-  outline: 2px solid #0f766e;
-  outline-offset: 2px;
-}
-
-.legend-content {
-  padding: 0 14px 14px;
-}
-
-.legend-content h3 {
-  margin: 10px 0;
-  color: #334155;
-  font-size: 0.875rem;
-}
-
-.legend-content ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 7px 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.legend-content li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  color: #334155;
-  font-size: 0.8125rem;
-}
-
-.legend-content app-resource-type-icon {
-  flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
-}
-
-.omitted-notice,
-.unresolved-notice {
-  margin: 8px 0;
-  padding: 8px 10px;
-  font-size: 0.8125rem;
-}
-
-.omitted-notice {
-  border-left: 3px solid #64748b;
-  background: #f1f5f9;
-  color: #334155;
-}
-
-.unresolved-notice {
-  border-left: 3px dashed #c2410c;
-  background: #fff7ed;
-  color: #7c2d12;
-}
-
-.relationship-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.relationship-legend span {
-  padding: 4px 8px;
-  border: 1px solid #cbd5e1;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #475569;
-  font-size: 0.75rem;
+.primary-action:hover,
+.primary-action:focus-visible {
+  background: #115e59;
+  color: #ffffff;
 }
 
 .inventory-error {
-  margin: 8px 0;
   padding: 10px 12px;
   border: 1px solid #fecaca;
   border-radius: 6px;
@@ -158,12 +101,34 @@ h2 {
   font-size: 0.8125rem;
 }
 
+.empty-scope {
+  padding: 28px 20px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #334155;
+  text-align: center;
+}
+
+.empty-scope p {
+  margin: 0 0 8px;
+}
+
+.empty-scope-hint {
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.empty-state {
+  margin: 0;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
 .graph-viewport {
   position: relative;
-  max-width: 100%;
-  height: min(460px, 58vh);
-  min-height: 280px;
-  margin-top: 12px;
+  width: 100%;
+  height: clamp(460px, 68vh, 920px);
   overflow: auto;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
@@ -184,10 +149,55 @@ h2 {
   isolation: isolate;
 }
 
+.edge-canvas-viewport {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+}
+
+.edge-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+}
+
+.graph-scene {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.vnet-cluster-box {
+  position: absolute;
+  z-index: 0;
+  border: 1px dashed #94a3b8;
+  border-radius: 12px;
+  background: rgb(248 250 252 / 45%);
+  pointer-events: none;
+}
+
+.vnet-cluster-label {
+  display: inline-block;
+  margin: 8px 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #0f172a;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .vnet-bus-line,
 .subnet-bus-branch {
   position: absolute;
-  z-index: 0;
+  z-index: 1;
   background: #64748b;
 }
 
@@ -197,6 +207,7 @@ h2 {
   border-radius: 999px;
   background: #ccfbf1;
   transform: translateY(-50%);
+  pointer-events: none;
 }
 
 .subnet-bus-branch {
@@ -207,6 +218,7 @@ h2 {
   border: 0;
   background: transparent;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 .subnet-bus-branch::before {
@@ -232,26 +244,6 @@ h2 {
   outline-offset: 1px;
 }
 
-.edge-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: auto;
-}
-
-.edge-canvas-viewport {
-  position: sticky;
-  z-index: 1;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-}
-
-.edge-canvas-viewport .edge-canvas {
-  pointer-events: auto;
-}
-
 .graph-node {
   position: absolute;
   z-index: 2;
@@ -264,42 +256,7 @@ h2 {
   box-shadow: 0 2px 6px rgb(15 23 42 / 8%);
   color: #172033;
   transform: translate(-50%, -50%);
-}
-
-.private-endpoint-group {
-  position: absolute;
-  z-index: 2;
-  display: grid;
-  align-content: center;
-  gap: 7px;
-  padding: 10px 12px;
-  border: 1px solid #7c3aed;
-  border-radius: 8px;
-  background: #f5f3ff;
-  box-shadow: 0 2px 6px rgb(15 23 42 / 8%);
-  color: #312e81;
-  text-align: left;
-  cursor: pointer;
-  font: inherit;
-  transform: translate(-50%, -50%);
-}
-
-.private-endpoint-group span {
-  color: #6d28d9;
-  font-size: 0.75rem;
-}
-
-.private-endpoint-group:hover,
-.private-endpoint-group:focus-visible,
-.private-endpoint-group.is-highlighted {
-  border-color: #5b21b6;
-  box-shadow: 0 0 0 3px rgb(124 58 237 / 20%);
-  outline: 2px solid #6d28d9;
-  outline-offset: 1px;
-}
-
-.private-endpoint-group.is-dimmed {
-  opacity: 0.24;
+  pointer-events: auto;
 }
 
 .graph-node-select {
@@ -321,9 +278,16 @@ h2 {
 .graph-node:has(.graph-node-select:hover),
 .graph-node:has(.graph-node-select:focus-visible),
 .graph-node.is-highlighted {
-  z-index: 3;
+  z-index: 4;
   border-color: #0f766e;
   box-shadow: 0 0 0 3px rgb(15 118 110 / 20%);
+}
+
+.graph-node.is-shared-peer {
+  z-index: 3;
+  border-style: dashed;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgb(2 132 199 / 18%);
 }
 
 .graph-node-select:focus-visible {
@@ -394,6 +358,19 @@ h2 {
   white-space: pre-line;
 }
 
+.shared-badge {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 2px;
+  padding: 2px 6px;
+  border: 1px solid #bae6fd;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
 .graph-node.vnet-node {
   border: 2px solid #0f766e;
   background: #f0fdfa;
@@ -411,14 +388,13 @@ h2 {
 }
 
 .keyboard-relationships {
-  margin-top: 14px;
   border-top: 1px solid #dbe3ee;
   color: #334155;
 }
 
 .keyboard-relationships summary {
   width: fit-content;
-  padding: 10px 0;
+  padding: 8px 0;
   cursor: pointer;
   font-size: 0.875rem;
   font-weight: 600;
@@ -431,11 +407,11 @@ h2 {
 
 .keyboard-relationships ul {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   max-height: 220px;
   overflow: auto;
   margin: 0;
-  padding: 0 0 0 18px;
+  padding: 0 0 0 12px;
   list-style: none;
 }
 
@@ -451,6 +427,16 @@ h2 {
   font-size: 0.8125rem;
 }
 
+.keyboard-relationships button.is-filtered-out {
+  color: #64748b;
+  font-style: italic;
+}
+
+.filtered-badge {
+  margin-left: 4px;
+  font-size: 0.75rem;
+}
+
 .keyboard-relationships button:hover,
 .keyboard-relationships button:focus-visible {
   border-color: #99f6e4;
@@ -461,20 +447,12 @@ h2 {
 }
 
 @media (max-width: 680px) {
-  :host {
-    width: calc(100vw - 20px);
-  }
-
-  .vnet-graph-dialog {
-    padding: 14px;
-  }
-
-  .dialog-header {
-    align-items: flex-start;
+  .vnet-graph-view {
+    padding: 12px;
   }
 
   .graph-viewport {
-    height: min(400px, 52vh);
-    min-height: 240px;
+    height: min(460px, 60vh);
+    min-height: 280px;
   }
 }

@@ -1,4 +1,10 @@
-export type PerspectiveCardAction = 'metrics' | 'logs' | 'browseUrl' | 'browseData' | 'details';
+export type PerspectiveCardAction =
+  | 'metrics'
+  | 'logs'
+  | 'browseUrl'
+  | 'browseData'
+  | 'vnetGraph'
+  | 'details';
 export type PerspectiveCardMetadata = 'resourceGroup' | 'location' | 'type';
 
 export type GroupingLevel =

@@ -11,6 +11,7 @@ export interface ResourceCatalogEntry {
   shortName?: string | null;
   icon: string;
   category: string;
+  actions?: string[];
   capabilities: ResourceCapabilities;
 }
 

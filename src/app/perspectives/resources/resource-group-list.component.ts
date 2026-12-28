@@ -1,4 +1,5 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { TextFilterComponent } from '@components/text-filter/text-filter.component';
 import { KqlComponent } from '@components/kql/kql.component';
 import { ResourceWorkspaceQueryActionComponent } from '@app/components/resource-card/actions';
@@ -39,7 +40,8 @@ export class ResourceGroupListComponent implements OnInit, OnDestroy {
   constructor(
     private readonly graph: ResourceGraphService,
     private readonly configService: PerspectiveConfigService,
-    private readonly panelService: ResourceDetailPanelService
+    private readonly panelService: ResourceDetailPanelService,
+    private readonly router: Router
   ) {}
 
   public ngOnInit(): void {
@@ -98,10 +100,26 @@ export class ResourceGroupListComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Opens the details panel for the resource action emitted by the shared list. */
+  /**
+   * Handles card actions emitted by the shared resource list.
+   *
+   * @param action Action identifier emitted from the card.
+   * @param resourceId ARM resource ID of the target resource.
+   */
   public handleResourceAction(action: string, resourceId: string): void {
     if (action === 'details') {
       this.selectResourceById(resourceId);
+      return;
+    }
+
+    if (action === 'vnetGraph') {
+      void this.router.navigate(['/networking'], {
+        queryParams: {
+          tab: 'graph',
+          vnet: resourceId,
+          returnTo: '/rg'
+        }
+      });
     }
   }
 

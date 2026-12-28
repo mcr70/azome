@@ -14,49 +14,82 @@ import { ResourceTypeIconComponent } from '@components/resource-card/resource-ty
 import { ResourceDetailsActionComponent } from '@components/resource-card/actions/resource-details-action.component';
 import { AzureResourceDetail, NetworkTopology } from '@services/azure/resource-graph.service';
 import {
-  buildVnetGraph,
+  buildMultiVnetGraph,
   buildVnetGraphLayout,
+  normalizeResourceId,
   VnetGraph,
   VnetGraphLayout,
+  VnetGraphNode,
+  VnetGraphNodeKind,
   VnetGraphPrivateEndpointGroupPosition,
-  VnetGraphNode
+  VnetGraphPrivateEndpointItem,
+  vnetGraphKindIconType,
+  vnetGraphKindLegendLabel
 } from './vnet-graph.model';
 import { VnetGraphRenderer } from './vnet-graph-renderer';
-
-interface VnetGraphLegendEntry {
-  label: string;
-  type: string;
-}
+import {
+  VnetGraphLegendEntry,
+  VnetGraphToolbarComponent
+} from './vnet-graph-toolbar.component';
+import { VnetGraphEndpointGroupComponent } from './vnet-graph-endpoint-group.component';
 
 interface VnetGraphRelationshipDescription {
   id: string;
   description: string;
+  hiddenByFilter: boolean;
+  clusterName?: string;
 }
+
+const ZOOM_STEPS: readonly number[] = [0.4, 0.5, 0.6, 0.75, 0.85, 1, 1.25, 1.5, 2];
 
 @Component({
   selector: 'app-vnet-graph',
   standalone: true,
-  imports: [ResourceTypeIconComponent, ResourceDetailsActionComponent],
+  imports: [
+    ResourceTypeIconComponent,
+    ResourceDetailsActionComponent,
+    VnetGraphToolbarComponent,
+    VnetGraphEndpointGroupComponent
+  ],
   templateUrl: './vnet-graph.component.html',
   styleUrl: './vnet-graph.component.scss'
 })
 export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @Input({ required: true }) public topology!: NetworkTopology;
+  @Input() public topologies: NetworkTopology[] = [];
+  @Input() public topology?: NetworkTopology;
   @Input() public inventory: AzureResourceDetail[] = [];
   @Input() public inventoryError: string | null = null;
-  @Input() public modal = true;
+  @Input() public scopeLabel = '';
+  @Input() public scopeNote: string | null = null;
+  @Input() public backLabel = 'Back';
+  @Input() public showBackAction = true;
+  @Input() public showUseSelectedAction = false;
+  @Input() public selectedVnetCount = 0;
+  @Input() public showAllVnetsAction = false;
+  @Input() public totalVnetCount = 0;
 
   @Output() public resourceSelected = new EventEmitter<string>();
-  @Output() public close = new EventEmitter<void>();
+  @Output() public back = new EventEmitter<void>();
+  @Output() public useSelectedVnets = new EventEmitter<void>();
+  @Output() public showAllVnets = new EventEmitter<void>();
 
   @ViewChild('canvas') private canvasRef?: ElementRef<HTMLDivElement>;
   @ViewChild('canvasViewport') private canvasViewportRef?: ElementRef<HTMLDivElement>;
   @ViewChild('viewport') private viewportRef?: ElementRef<HTMLDivElement>;
-  @ViewChild('closeButton') private closeButtonRef?: ElementRef<HTMLButtonElement>;
+  @ViewChild('backButton') private backButtonRef?: ElementRef<HTMLButtonElement>;
 
-  public graph: VnetGraph = { rootId: '', nodes: [], edges: [] };
+  public graph: VnetGraph = {
+    rootId: '',
+    rootIds: [],
+    clusters: [],
+    nodes: [],
+    edges: [],
+    uniqueResourceCount: 0,
+    presentKinds: []
+  };
   public layout: VnetGraphLayout = {
     rootId: '',
+    clusters: [],
     nodes: [],
     edges: [],
     width: 900,
@@ -68,60 +101,87 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
     hiddenNodeIds: [],
     privateEndpointGroups: []
   };
+  public legend: VnetGraphLegendEntry[] = [];
   public relationships: VnetGraphRelationshipDescription[] = [];
+  public hiddenKinds = new Set<VnetGraphNodeKind>();
   public highlightedNodeIds = new Set<string>();
+  public sharedPeerNodeIds = new Set<string>();
   public highlightedEdgeIds = new Set<string>();
+  public highlightedGroupIds = new Set<string>();
+  public highlightedEndpointNodeId: string | null = null;
   public expandedPrivateEndpointSubnetIds = new Set<string>();
   public viewportWidth = 0;
   public viewportHeight = 0;
-  public readonly legend: VnetGraphLegendEntry[] = [
-    { label: 'VNet', type: 'Microsoft.Network/virtualNetworks' },
-    { label: 'Subnet', type: 'Microsoft.Network/virtualNetworks/subnets' },
-    { label: 'NSG', type: 'Microsoft.Network/networkSecurityGroups' },
-    { label: 'Route table', type: 'Microsoft.Network/routeTables' },
-    { label: 'NAT Gateway', type: 'Microsoft.Network/natGateways' },
-    { label: 'Private endpoint', type: 'Microsoft.Network/privateEndpoints' },
-    { label: 'NIC', type: 'Microsoft.Network/networkInterfaces' },
-    { label: 'VM reference', type: 'Microsoft.Compute/virtualMachines' },
-    { label: 'Load balancer', type: 'Microsoft.Network/loadBalancers' },
-    { label: 'Virtual network gateway', type: 'Microsoft.Network/virtualNetworkGateways' },
-    { label: 'Application gateway', type: 'Microsoft.Network/applicationGateways' },
-    { label: 'Azure Firewall', type: 'Microsoft.Network/azureFirewalls' },
-    { label: 'Bastion', type: 'Microsoft.Network/bastionHosts' },
-    { label: 'VNet peering', type: 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings' }
-  ];
+  public zoom = 1;
+  public readonly zoomSteps = ZOOM_STEPS;
 
   private readonly renderer = new VnetGraphRenderer();
   private viewportResizeObserver: ResizeObserver | null = null;
   private viewReady = false;
-  private busCentered = false;
+  private initialScrollApplied = false;
+  private groupedMemberIds = new Set<string>();
+  private layoutHiddenNodeIds = new Set<string>();
+  private nodesById = new Map<string, VnetGraphNode>();
 
-  /** Rebuilds the typed graph whenever the selected VNet or inventory changes. */
+  /** Rebuilds the typed graph whenever the active topologies or inventory change. */
   public ngOnChanges(changes: SimpleChanges): void {
-    if (changes['topology'] || changes['inventory']) {
-      this.graph = buildVnetGraph(this.topology, this.inventory);
-      this.expandedPrivateEndpointSubnetIds = new Set();
-      this.rebuildLayout();
-      this.relationships = describeRelationships(this.graph);
-      this.clearHighlight();
+    if (changes['topologies'] || changes['topology'] || changes['inventory']) {
+      this.rebuildGraphState();
       if (this.viewReady) {
         this.render();
       }
     }
   }
 
-  /** Focuses the close control and creates the graph after its canvas is attached. */
+  /** Initializes viewport tracking and renders the graph once DOM refs are ready. */
   public ngAfterViewInit(): void {
     this.viewReady = true;
-    this.closeButtonRef?.nativeElement.focus();
     this.observeViewportSize();
     this.render();
   }
 
-  /** Destroys Cytoscape when the dialog is removed. */
+  /** Destroys Cytoscape and disconnects resize observers on teardown. */
   public ngOnDestroy(): void {
     this.viewportResizeObserver?.disconnect();
     this.renderer.destroy();
+  }
+
+  /** Returns the effective list of topologies supplied via either input. */
+  public get effectiveTopologies(): NetworkTopology[] {
+    if (this.topologies.length > 0) {
+      return this.topologies;
+    }
+    return this.topology ? [this.topology] : [];
+  }
+
+  /** Heading text describing the active graph scope. */
+  public get displayTitle(): string {
+    if (this.scopeLabel.trim()) {
+      return this.scopeLabel;
+    }
+    const list = this.effectiveTopologies;
+    if (list.length === 1) {
+      return list[0].name;
+    }
+    if (list.length > 1) {
+      return `${list.length} VNets`;
+    }
+    return 'VNet graph';
+  }
+
+  /** Returns the formatted zoom percentage for display. */
+  public get zoomPercent(): number {
+    return Math.round(this.zoom * 100);
+  }
+
+  /** Whether the user can zoom further out. */
+  public get canZoomOut(): boolean {
+    return this.zoom > ZOOM_STEPS[0] + 0.001;
+  }
+
+  /** Whether the user can zoom further in. */
+  public get canZoomIn(): boolean {
+    return this.zoom < ZOOM_STEPS[ZOOM_STEPS.length - 1] - 0.001;
   }
 
   /** Synchronizes Cytoscape's pan with viewport scroll offsets. */
@@ -132,7 +192,7 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
     }
   }
 
-  /** Resizes the drawing surface after the scroll viewport changes dimensions. */
+  /** Resizes the bounded drawing surface after the viewport changes dimensions. */
   public onViewportResize(): void {
     const viewport = this.viewportRef?.nativeElement;
     if (!viewport || !this.viewReady) {
@@ -143,65 +203,197 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
       this.viewportWidth,
       this.viewportHeight,
       viewport.scrollLeft,
-      viewport.scrollTop
+      viewport.scrollTop,
+      this.zoom
     );
   }
 
-  /**
-   * Routes Escape and focus traversal within the graph dialog.
-   *
-   * @param event Keyboard event from the dialog.
-   */
-  public onDialogKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.close.emit();
-      return;
-    }
-    if (!this.modal || event.key !== 'Tab') {
-      return;
-    }
-
-    const dialog = event.currentTarget as HTMLElement;
-    const controls = [...dialog.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [tabindex="0"], summary'
-    )].filter((element) => !element.closest('details:not([open])') || element.matches('summary'));
-    const first = controls[0];
-    const last = controls.at(-1);
-    if (!first || !last) {
-      event.preventDefault();
-      dialog.focus();
-      return;
-    }
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
+  /** Steps to the next smaller zoom level while keeping the viewport center anchored. */
+  public zoomOut(): void {
+    const next = [...ZOOM_STEPS].reverse().find((step) => step < this.zoom - 0.001);
+    if (next !== undefined) {
+      this.applyZoom(next);
     }
   }
 
+  /** Steps to the next larger zoom level while keeping the viewport center anchored. */
+  public zoomIn(): void {
+    const next = ZOOM_STEPS.find((step) => step > this.zoom + 0.001);
+    if (next !== undefined) {
+      this.applyZoom(next);
+    }
+  }
+
+  /** Resets zoom to 100% and aligns the top of the first VNet bus in view. */
+  public resetZoom(): void {
+    this.applyZoom(1);
+  }
+
+  /** Fits the entire graph layout inside the visible viewport within zoom bounds. */
+  public fitToView(): void {
+    const viewport = this.viewportRef?.nativeElement;
+    if (!viewport || this.layout.width <= 0 || this.layout.height <= 0) {
+      return;
+    }
+    const widthRatio = viewport.clientWidth / this.layout.width;
+    const heightRatio = viewport.clientHeight / this.layout.height;
+    const rawScale = Math.min(widthRatio, heightRatio, 1);
+    const clamped = Math.max(ZOOM_STEPS[0], Math.min(ZOOM_STEPS[ZOOM_STEPS.length - 1], rawScale));
+    const rounded = Math.round(clamped * 100) / 100;
+    this.zoom = rounded;
+    this.renderer.syncTransform(this.zoom, 0, 0);
+    queueMicrotask(() => {
+      const currentViewport = this.viewportRef?.nativeElement;
+      if (currentViewport) {
+        currentViewport.scrollLeft = 0;
+        currentViewport.scrollTop = 0;
+        this.renderer.syncTransform(this.zoom, 0, 0);
+      }
+    });
+  }
+
   /**
-   * Highlights a resource and its immediate relationships without opening its details pane.
+   * Toggles visibility of one resource kind in the legend without mutating graph data.
+   *
+   * @param kind Resource kind to toggle.
+   */
+  public toggleKindFilter(kind: VnetGraphNodeKind): void {
+    if (this.hiddenKinds.has(kind)) {
+      this.hiddenKinds.delete(kind);
+    } else {
+      this.hiddenKinds.add(kind);
+    }
+    this.syncFilterState();
+  }
+
+  /**
+   * Checks whether a resource kind is currently hidden by the legend toggle.
+   *
+   * @param kind Resource kind to check.
+   * @returns True when the kind is hidden.
+   */
+  public isKindHidden(kind: VnetGraphNodeKind): boolean {
+    return this.hiddenKinds.has(kind);
+  }
+
+  /**
+   * Checks whether a rendered graph card is hidden by layout grouping or legend filter.
    *
    * @param node Graph resource node.
+   * @returns True when the node card should not be rendered.
    */
-  public activateNode(node: VnetGraphNode): void {
-    this.highlightedNodeIds = new Set([
-      node.id,
-      ...this.graph.edges.flatMap((edge) => edge.source === node.id
-        ? [edge.target]
-        : edge.target === node.id ? [edge.source] : [])
-    ]);
-    this.highlightedEdgeIds = new Set(this.graph.edges
-      .filter((edge) => edge.source === node.id || edge.target === node.id)
-      .map((edge) => edge.id));
-    this.renderer.highlightResource(node.id);
+  public isNodeHidden(node: VnetGraphNode): boolean {
+    return this.layoutHiddenNodeIds.has(node.id) || this.hiddenKinds.has(node.kind);
   }
 
   /**
-   * Opens resource details from the dedicated info control on a graph card.
+   * Checks whether a private endpoint group card is hidden because its kind or subnet is hidden.
+   *
+   * @param group Private endpoint group position.
+   * @returns True when the group card should be hidden.
+   */
+  public isGroupHidden(group: VnetGraphPrivateEndpointGroupPosition): boolean {
+    const subnetNode = this.nodesById.get(group.subnetId);
+    return this.hiddenKinds.has('privateEndpoint')
+      || (subnetNode ? this.hiddenKinds.has(subnetNode.kind) : false);
+  }
+
+  /**
+   * Checks whether a subnet bus branch should be hidden by the legend filter.
+   *
+   * @param cluster Cluster containing the subnet.
+   * @param subnetId Subnet node ID.
+   * @returns True when either the VNet or subnet kind is hidden.
+   */
+  public isBranchHidden(clusterVnetNodeId: string, subnetId: string): boolean {
+    const vnetNode = this.nodesById.get(clusterVnetNodeId);
+    const subnetNode = this.nodesById.get(subnetId);
+    return (vnetNode ? this.hiddenKinds.has(vnetNode.kind) : false)
+      || (subnetNode ? this.hiddenKinds.has(subnetNode.kind) : false);
+  }
+
+  /**
+   * Highlights a resource, its local neighbors, and peer occurrences of the same shared Azure resource.
+   *
+   * @param node Graph resource occurrence node.
+   */
+  public activateNode(node: VnetGraphNode): void {
+    const peerNodeIds = this.peerOccurrenceIds(node.id, node.resourceId);
+    const neighborIds = this.graph.edges.flatMap((edge) => {
+      if (this.groupedMemberIds.has(edge.source) || this.groupedMemberIds.has(edge.target)) {
+        return [];
+      }
+      if (edge.source === node.id) {
+        return [edge.target];
+      }
+      if (edge.target === node.id) {
+        return [edge.source];
+      }
+      return [];
+    });
+    const visibleNeighbors = neighborIds.filter((id) => !this.isNodeHiddenById(id));
+    this.highlightedGroupIds = new Set();
+    this.highlightedEndpointNodeId = null;
+    this.highlightedNodeIds = new Set([node.id, ...visibleNeighbors]);
+    this.sharedPeerNodeIds = new Set(peerNodeIds.filter((id) => !this.isNodeHiddenById(id)));
+    this.highlightedEdgeIds = new Set(this.graph.edges
+      .filter((edge) => (edge.source === node.id || edge.target === node.id)
+        && !this.groupedMemberIds.has(edge.source)
+        && !this.groupedMemberIds.has(edge.target)
+        && !this.isNodeHiddenById(edge.source)
+        && !this.isNodeHiddenById(edge.target))
+      .map((edge) => edge.id));
+
+    // If this subnet owns a PE group, highlight its connector and group card too.
+    for (const group of this.layout.privateEndpointGroups) {
+      if (group.subnetId === node.id && !this.isGroupHidden(group)) {
+        this.highlightedGroupIds.add(group.id);
+        this.highlightedEdgeIds.add(group.edgeId);
+      }
+    }
+
+    this.renderer.highlightResource(node.id, [...this.sharedPeerNodeIds]);
+  }
+
+  /**
+   * Highlights the subnet and endpoint group represented by a group connector.
+   *
+   * @param groupId Stable PE group ID.
+   */
+  public activatePrivateEndpointGroupConnector(groupId: string): void {
+    const group = this.layout.privateEndpointGroups.find((candidate) => candidate.id === groupId);
+    if (!group || this.isGroupHidden(group)) {
+      return;
+    }
+    this.highlightedEndpointNodeId = null;
+    this.sharedPeerNodeIds = new Set();
+    this.highlightedNodeIds = new Set([group.subnetId]);
+    this.highlightedGroupIds = new Set([group.id]);
+    this.highlightedEdgeIds = new Set([group.edgeId]);
+    this.renderer.highlightRelationship(group.edgeId);
+  }
+
+  /**
+   * Highlights one specific private endpoint row inside a group card.
+   *
+   * @param group Parent PE group.
+   * @param item Selected endpoint item inside the group.
+   */
+  public activatePrivateEndpointRow(
+    group: VnetGraphPrivateEndpointGroupPosition,
+    item: VnetGraphPrivateEndpointItem
+  ): void {
+    this.ensureKindsVisibleForNodes([group.subnetId, item.nodeId]);
+    this.highlightedEndpointNodeId = item.nodeId;
+    this.sharedPeerNodeIds = new Set();
+    this.highlightedNodeIds = new Set([group.subnetId, item.nodeId]);
+    this.highlightedGroupIds = new Set([group.id]);
+    this.highlightedEdgeIds = new Set([group.edgeId]);
+    this.renderer.highlightRelationship(group.edgeId);
+  }
+
+  /**
+   * Opens resource details from the dedicated info control on a card or endpoint row.
    *
    * @param resourceId ARM resource ID.
    */
@@ -210,7 +402,7 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   /**
-   * Builds concise visible text for a node while retaining its full details in its accessible name.
+   * Builds concise visible text for a node while keeping full details in its accessible name.
    *
    * @param node Graph resource node.
    * @returns Brief address text for subnets or the resource summary for other nodes.
@@ -219,7 +411,6 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
     if (node.kind !== 'subnet') {
       return node.summary;
     }
-
     return node.summary.split('\n').find((line) =>
       line && !line.startsWith('Delegations:') && !line.startsWith('Service endpoints:')
     ) ?? 'Address range not configured';
@@ -229,16 +420,36 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
    * Creates the full accessible name for a resource card.
    *
    * @param node Graph resource node.
-   * @returns Resource name, type, and available summary.
+   * @returns Resource name, type, sharing context, and summary.
    */
   public accessibleNodeName(node: VnetGraphNode): string {
     const state = node.unresolved ? 'Unresolved reference. ' : '';
-    const subnetContext = node.kind === 'subnet' ? `Subnet of ${this.topology.name}. ` : '';
-    return `${state}${subnetContext}${node.label}. ${node.resourceType}. ${node.summary}`;
+    const cluster = this.graph.clusters.find((candidate) => candidate.id === node.clusterId);
+    const subnetContext = node.kind === 'subnet' && cluster ? `Subnet of ${cluster.name}. ` : '';
+    const sharedContext = (node.sharedVnetCount ?? 0) > 1
+      ? `Shared across ${node.sharedVnetCount} VNets`
+        + `${node.sharedVnetNames?.length ? ` (also in ${node.sharedVnetNames.join(', ')})` : ''}. `
+      : '';
+    return `${state}${subnetContext}${sharedContext}${node.label}. ${node.resourceType}. ${node.summary}`;
   }
 
   /**
-   * Highlights a relationship selected from the keyboard-accessible relationship list.
+   * Creates the tooltip text describing where else a shared resource appears.
+   *
+   * @param node Graph resource node.
+   * @returns Tooltip text listing the other VNets using this resource.
+   */
+  public sharedBadgeTitle(node: VnetGraphNode): string {
+    const others = node.sharedVnetNames ?? [];
+    if (others.length === 0) {
+      return `Shared across ${node.sharedVnetCount ?? 2} VNets in this graph.`;
+    }
+    return `Same Azure resource also used in ${others.join(', ')}.`;
+  }
+
+  /**
+   * Highlights a relationship selected from the graph canvas or keyboard-accessible list.
+   * Restores legend-hidden kinds and expands/scrolls PE group rows when needed.
    *
    * @param edgeId Stable graph edge ID.
    */
@@ -247,42 +458,68 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
     if (!edge) {
       return;
     }
-    const changed = this.expandGroupsContaining([edge.source, edge.target]);
-    if (changed) {
-      const previousBusY = this.layout.busY;
-      this.rebuildLayout();
-      this.renderPreservingViewport(this.layout.busY - previousBusY);
+
+    const restored = this.ensureKindsVisibleForNodes([edge.source, edge.target]);
+    if (restored) {
+      this.syncFilterState();
     }
-    this.highlightedEdgeIds = edge ? new Set([edge.id]) : new Set();
-    this.highlightedNodeIds = edge ? new Set([edge.source, edge.target]) : new Set();
-    this.renderer.highlightRelationship(edgeId);
+
+    const groupMatch = this.findGroupContainingNodes([edge.source, edge.target]);
+    if (groupMatch) {
+      this.expandedPrivateEndpointSubnetIds.add(groupMatch.group.subnetId);
+      const targetEndpointId = groupMatch.endpointNodeId;
+      this.highlightedEndpointNodeId = targetEndpointId;
+      this.sharedPeerNodeIds = new Set();
+      this.highlightedNodeIds = new Set([groupMatch.group.subnetId, ...(targetEndpointId ? [targetEndpointId] : [])]);
+      this.highlightedGroupIds = new Set([groupMatch.group.id]);
+      this.highlightedEdgeIds = new Set([groupMatch.group.edgeId]);
+      this.renderer.highlightRelationship(groupMatch.group.edgeId);
+      if (targetEndpointId) {
+        this.scrollEndpointRowIntoView(targetEndpointId);
+      }
+      return;
+    }
+
+    this.highlightedEndpointNodeId = null;
+    this.highlightedGroupIds = new Set();
+    this.sharedPeerNodeIds = new Set();
+    this.highlightedEdgeIds = new Set([edge.id]);
+    this.highlightedNodeIds = new Set([edge.source, edge.target]);
+    this.renderer.highlightRelationship(edge.id);
   }
 
   /**
-   * Expands or collapses a subnet's private endpoint group.
+   * Expands or collapses a subnet's private endpoint group without moving any cluster.
    *
-   * @param subnetId Stable graph ID for the subnet that owns the group.
+   * @param subnetId Stable graph node ID for the subnet owning the group.
    */
   public togglePrivateEndpointGroup(subnetId: string): void {
-    const previousBusY = this.layout.busY;
     if (this.expandedPrivateEndpointSubnetIds.has(subnetId)) {
       this.expandedPrivateEndpointSubnetIds.delete(subnetId);
     } else {
       this.expandedPrivateEndpointSubnetIds.add(subnetId);
     }
-    this.clearHighlight();
-    this.rebuildLayout();
-    this.renderPreservingViewport(this.layout.busY - previousBusY);
   }
 
   /**
-   * Checks whether a collapsed or expanded endpoint group touches the current selection.
+   * Checks whether a PE group is currently expanded.
+   *
+   * @param group Private endpoint group position.
+   * @returns True when the group rows are shown.
+   */
+  public isGroupExpanded(group: VnetGraphPrivateEndpointGroupPosition): boolean {
+    return this.expandedPrivateEndpointSubnetIds.has(group.subnetId);
+  }
+
+  /**
+   * Checks whether a PE group card should be highlighted.
    *
    * @param group View-only endpoint group position.
-   * @returns True when one group member is highlighted.
+   * @returns True when the group or one of its rows is highlighted.
    */
   public groupContainsHighlightedNode(group: VnetGraphPrivateEndpointGroupPosition): boolean {
-    return group.memberNodeIds.some((nodeId) => this.highlightedNodeIds.has(nodeId));
+    return this.highlightedGroupIds.has(group.id)
+      || group.memberNodeIds.some((nodeId) => this.highlightedNodeIds.has(nodeId));
   }
 
   /**
@@ -316,7 +553,8 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
    * @returns Stable relationship ID, or an empty string when no edge exists.
    */
   public subnetRelationshipId(subnetId: string): string {
-    return this.graph.edges.find((edge) => edge.source === this.graph.rootId
+    const rootIds = new Set(this.graph.rootIds);
+    return this.graph.edges.find((edge) => rootIds.has(edge.source)
       && edge.target === subnetId
       && edge.kind === 'contains')?.id ?? '';
   }
@@ -328,12 +566,188 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
    * @returns Subnet name or a generic fallback.
    */
   public subnetLabel(subnetId: string): string {
-    return this.graph.nodes.find((node) => node.id === subnetId)?.label ?? 'network';
+    return this.nodesById.get(subnetId)?.label ?? 'network';
   }
 
-  /** Returns focus to the graph dialog after a shared details panel closes. */
-  public focusDialog(): void {
-    this.closeButtonRef?.nativeElement.focus();
+  /**
+   * Returns whether any highlight selection is active.
+   *
+   * @returns True when nodes or edges are highlighted.
+   */
+  public get hasSelection(): boolean {
+    return this.highlightedNodeIds.size > 0 || this.highlightedEdgeIds.size > 0;
+  }
+
+  /** Restores focus to the back action after a side panel closes. */
+  public focusBackButton(): void {
+    this.backButtonRef?.nativeElement.focus();
+  }
+
+  /** Clears card, group, shared-peer, and edge highlights. */
+  public clearHighlight(): void {
+    this.highlightedNodeIds = new Set();
+    this.sharedPeerNodeIds = new Set();
+    this.highlightedEdgeIds = new Set();
+    this.highlightedGroupIds = new Set();
+    this.highlightedEndpointNodeId = null;
+    this.renderer.clearHighlight();
+  }
+
+  private rebuildGraphState(): void {
+    this.graph = buildMultiVnetGraph(this.effectiveTopologies, this.inventory);
+    this.nodesById = new Map(this.graph.nodes.map((node) => [node.id, node]));
+    this.expandedPrivateEndpointSubnetIds = new Set();
+    this.hiddenKinds = new Set([...this.hiddenKinds].filter((kind) =>
+      this.graph.presentKinds.includes(kind)
+    ));
+    this.layout = buildVnetGraphLayout(this.graph, new Set());
+    this.layoutHiddenNodeIds = new Set(this.layout.hiddenNodeIds);
+    this.groupedMemberIds = new Set(this.layout.privateEndpointGroups.flatMap((group) => group.memberNodeIds));
+    this.legend = this.buildLegend();
+    this.relationships = this.buildRelationshipDescriptions();
+    this.initialScrollApplied = false;
+    this.clearHighlight();
+  }
+
+  private buildLegend(): VnetGraphLegendEntry[] {
+    const countsByKind = new Map<VnetGraphNodeKind, Set<string>>();
+    for (const node of this.graph.nodes) {
+      const normalized = normalizeResourceId(node.resourceId);
+      const set = countsByKind.get(node.kind) ?? new Set<string>();
+      set.add(normalized);
+      countsByKind.set(node.kind, set);
+    }
+    return this.graph.presentKinds.map((kind) => ({
+      kind,
+      label: vnetGraphKindLegendLabel(kind),
+      type: vnetGraphKindIconType(kind),
+      count: countsByKind.get(kind)?.size ?? 0
+    }));
+  }
+
+  private buildRelationshipDescriptions(): VnetGraphRelationshipDescription[] {
+    const rootIds = new Set(this.graph.rootIds);
+    const clusterNameById = new Map(this.graph.clusters.map((cluster) => [cluster.id, cluster.name]));
+    const isMultiVnet = this.graph.clusters.length > 1;
+    return this.graph.edges
+      .filter((edge) => !(rootIds.has(edge.source)
+        && edge.kind === 'contains'
+        && this.nodesById.get(edge.target)?.kind === 'subnet'))
+      .map((edge) => {
+        const source = this.nodesById.get(edge.source);
+        const target = this.nodesById.get(edge.target);
+        const hiddenByFilter = this.isNodeHiddenById(edge.source) || this.isNodeHiddenById(edge.target);
+        const clusterName = isMultiVnet && source?.clusterId
+          ? clusterNameById.get(source.clusterId)
+          : undefined;
+        const prefix = clusterName && edge.kind !== 'peers-with' ? `[${clusterName}] ` : '';
+        return {
+          id: edge.id,
+          hiddenByFilter,
+          clusterName,
+          description: source && target
+            ? `${prefix}${source.label} ${relationshipLabel(edge.kind)} ${target.label}`
+            : 'Relationship with unresolved endpoint'
+        };
+      });
+  }
+
+  private computeRendererHiddenIds(): Set<string> {
+    const hidden = new Set<string>();
+    for (const node of this.graph.nodes) {
+      if (this.hiddenKinds.has(node.kind)) {
+        hidden.add(node.id);
+      }
+    }
+    for (const group of this.layout.privateEndpointGroups) {
+      if (this.isGroupHidden(group)) {
+        hidden.add(group.id);
+      }
+    }
+    return hidden;
+  }
+
+  private syncFilterState(): void {
+    this.relationships = this.buildRelationshipDescriptions();
+    this.renderer.applyVisibility(this.computeRendererHiddenIds());
+    if (this.hasSelection) {
+      this.clearHighlight();
+    }
+  }
+
+  private ensureKindsVisibleForNodes(nodeIds: readonly string[]): boolean {
+    let changed = false;
+    for (const id of nodeIds) {
+      const node = this.nodesById.get(id);
+      if (node && this.hiddenKinds.has(node.kind)) {
+        this.hiddenKinds.delete(node.kind);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  private isNodeHiddenById(nodeId: string): boolean {
+    const node = this.nodesById.get(nodeId);
+    return node ? this.hiddenKinds.has(node.kind) : false;
+  }
+
+  private peerOccurrenceIds(nodeId: string, resourceId: string): string[] {
+    const normalized = normalizeResourceId(resourceId);
+    return this.graph.nodes
+      .filter((candidate) => candidate.id !== nodeId
+        && normalizeResourceId(candidate.resourceId) === normalized)
+      .map((candidate) => candidate.id);
+  }
+
+  private findGroupContainingNodes(
+    nodeIds: readonly string[]
+  ): { group: VnetGraphPrivateEndpointGroupPosition; endpointNodeId: string | null } | null {
+    for (const group of this.layout.privateEndpointGroups) {
+      const matchedEndpoint = group.endpoints.find((item) => nodeIds.includes(item.nodeId));
+      if (matchedEndpoint) {
+        return { group, endpointNodeId: matchedEndpoint.nodeId };
+      }
+      if (nodeIds.some((id) => group.memberNodeIds.includes(id))) {
+        return { group, endpointNodeId: null };
+      }
+    }
+    return null;
+  }
+
+  private scrollEndpointRowIntoView(endpointNodeId: string): void {
+    queueMicrotask(() => {
+      const escaped = typeof CSS !== 'undefined' && CSS.escape
+        ? CSS.escape(endpointNodeId)
+        : endpointNodeId;
+      const row = this.viewportRef?.nativeElement.querySelector<HTMLElement>(
+        `[data-endpoint-node-id="${escaped}"]`
+      );
+      row?.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  private applyZoom(nextZoom: number): void {
+    const viewport = this.viewportRef?.nativeElement;
+    if (!viewport) {
+      this.zoom = nextZoom;
+      return;
+    }
+    const previousZoom = this.zoom;
+    const centerSceneX = (viewport.scrollLeft + viewport.clientWidth / 2) / previousZoom;
+    const centerSceneY = (viewport.scrollTop + viewport.clientHeight / 2) / previousZoom;
+    this.zoom = nextZoom;
+    const nextScrollLeft = Math.max(0, centerSceneX * nextZoom - viewport.clientWidth / 2);
+    const nextScrollTop = Math.max(0, centerSceneY * nextZoom - viewport.clientHeight / 2);
+    this.renderer.syncTransform(this.zoom, nextScrollLeft, nextScrollTop);
+    queueMicrotask(() => {
+      const currentViewport = this.viewportRef?.nativeElement;
+      if (currentViewport) {
+        currentViewport.scrollLeft = nextScrollLeft;
+        currentViewport.scrollTop = nextScrollTop;
+        this.renderer.syncTransform(this.zoom, currentViewport.scrollLeft, currentViewport.scrollTop);
+      }
+    });
   }
 
   private render(): void {
@@ -352,68 +766,31 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
       this.viewportHeight,
       viewport.scrollLeft,
       viewport.scrollTop,
-      (edgeId) => this.activateRelationship(edgeId),
+      this.zoom,
+      this.computeRendererHiddenIds(),
+      (edgeId, isGroupConnector, groupId) => {
+        if (isGroupConnector && groupId) {
+          this.activatePrivateEndpointGroupConnector(groupId);
+        } else {
+          this.activateRelationship(edgeId);
+        }
+      },
       () => this.clearHighlight()
     );
-    if (!this.busCentered) {
-      this.busCentered = true;
+
+    if (!this.initialScrollApplied && this.layout.clusters.length > 0) {
+      this.initialScrollApplied = true;
       queueMicrotask(() => {
-        const viewport = this.viewportRef?.nativeElement;
-        if (viewport) {
-          viewport.scrollTop = Math.max(0, this.layout.busY - viewport.clientHeight / 2);
-          this.renderer.syncScroll(viewport.scrollLeft, viewport.scrollTop);
+        const currentViewport = this.viewportRef?.nativeElement;
+        if (currentViewport) {
+          const targetTop = Math.max(0, this.layout.busY * this.zoom - currentViewport.clientHeight / 2);
+          currentViewport.scrollTop = targetTop;
+          this.renderer.syncTransform(this.zoom, currentViewport.scrollLeft, currentViewport.scrollTop);
         }
       });
     }
   }
 
-  /** Rebuilds the Cytoscape layer while restoring the user's current scroll position. */
-  private renderPreservingViewport(scrollTopAdjustment: number): void {
-    const viewport = this.viewportRef?.nativeElement;
-    const scrollLeft = viewport?.scrollLeft ?? 0;
-    const scrollTop = viewport?.scrollTop ?? 0;
-    this.render();
-    if (!viewport) {
-      return;
-    }
-    requestAnimationFrame(() => {
-      viewport.scrollLeft = scrollLeft;
-      viewport.scrollTop = Math.max(0, scrollTop + scrollTopAdjustment);
-      this.renderer.syncScroll(viewport.scrollLeft, viewport.scrollTop);
-    });
-  }
-
-  /** Rebuilds view positions using the current private endpoint group state. */
-  private rebuildLayout(): void {
-    const privateEndpointNodeIds = new Set(this.graph.nodes
-      .filter((node) => node.resourceType.toLowerCase() === 'microsoft.network/privateendpoints')
-      .map((node) => node.id));
-    const endpointCountBySubnet = new Map<string, number>();
-    for (const edge of this.graph.edges) {
-      if (edge.kind === 'associated-with' && privateEndpointNodeIds.has(edge.target)) {
-        endpointCountBySubnet.set(edge.source, (endpointCountBySubnet.get(edge.source) ?? 0) + 1);
-      }
-    }
-    const collapsedSubnetIds = new Set([...endpointCountBySubnet]
-      .filter(([subnetId, count]) => count > 1
-        && !this.expandedPrivateEndpointSubnetIds.has(subnetId))
-      .map(([subnetId]) => subnetId));
-    this.layout = buildVnetGraphLayout(this.graph, collapsedSubnetIds);
-  }
-
-  /** Expands collapsed groups that contain either endpoint of a selected relationship. */
-  private expandGroupsContaining(nodeIds: readonly string[]): boolean {
-    let changed = false;
-    for (const group of this.layout.privateEndpointGroups) {
-      if (group.collapsed && nodeIds.some((nodeId) => group.memberNodeIds.includes(nodeId))) {
-        this.expandedPrivateEndpointSubnetIds.add(group.subnetId);
-        changed = true;
-      }
-    }
-    return changed;
-  }
-
-  /** Observes viewport size changes and updates the canvas drawing surface. */
   private observeViewportSize(): void {
     const viewport = this.viewportRef?.nativeElement;
     if (!viewport || typeof ResizeObserver === 'undefined') {
@@ -427,7 +804,6 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
     this.viewportResizeObserver.observe(viewport);
   }
 
-  /** Applies bounded viewport dimensions to both the overlay and renderer. */
   private updateViewportDimensions(width: number, height: number): void {
     this.viewportWidth = Math.max(1, Math.floor(width));
     this.viewportHeight = Math.max(1, Math.floor(height));
@@ -437,13 +813,6 @@ export class VnetGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
       canvasViewport.style.height = `${this.viewportHeight}px`;
       canvasViewport.style.marginBottom = `${-this.viewportHeight}px`;
     }
-  }
-
-  /** Clears card and edge highlighting. */
-  private clearHighlight(): void {
-    this.highlightedNodeIds = new Set();
-    this.highlightedEdgeIds = new Set();
-    this.renderer.clearHighlight();
   }
 }
 
@@ -456,20 +825,4 @@ function relationshipLabel(kind: string): string {
     'attached-to': 'references VM'
   };
   return labels[kind] ?? kind;
-}
-
-function describeRelationships(graph: VnetGraph): VnetGraphRelationshipDescription[] {
-  const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
-  return graph.edges.filter((edge) => !(edge.source === graph.rootId
-    && edge.kind === 'contains'
-    && nodesById.get(edge.target)?.kind === 'subnet')).map((edge) => {
-    const source = nodesById.get(edge.source);
-    const target = nodesById.get(edge.target);
-    return {
-      id: edge.id,
-      description: source && target
-        ? `${source.label} ${relationshipLabel(edge.kind)} ${target.label}`
-        : 'Relationship with unresolved endpoint'
-    };
-  });
 }

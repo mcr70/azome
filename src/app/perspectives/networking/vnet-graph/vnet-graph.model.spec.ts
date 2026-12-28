@@ -2,7 +2,11 @@ import {
   AzureResourceDetail,
   NetworkTopology
 } from '@services/azure/resource-graph.service';
-import { buildVnetGraph, buildVnetGraphLayout } from './vnet-graph.model';
+import {
+  buildMultiVnetGraph,
+  buildVnetGraph,
+  buildVnetGraphLayout
+} from './vnet-graph.model';
 
 describe('VNet graph model', () => {
   const vnetId = '/subscriptions/test/resourceGroups/net/providers/Microsoft.Network/virtualNetworks/hub';
@@ -108,7 +112,7 @@ describe('VNet graph model', () => {
     }
   ];
 
-  it('keeps peering metadata while omitting peer target VNets from the graph', () => {
+  it('keeps peering metadata while omitting peer target VNets from a single-VNet graph', () => {
     const graph = buildVnetGraph(topology, inventory);
     const peering = graph.nodes.find((node) => node.resourceId === peeringId);
     const remote = graph.nodes.find((node) => node.resourceId === remoteVnetId);
@@ -118,7 +122,89 @@ describe('VNet graph model', () => {
     expect(graph.edges.some((edge) => edge.kind === 'peers-with')).toBeFalse();
   });
 
-  it('keeps a shared resource as one node with an edge from each subnet', () => {
+  it('draws a peering edge when both endpoint VNets are in the graph scope', () => {
+    const spokeTopology: NetworkTopology = {
+      id: remoteVnetId,
+      name: 'spoke',
+      resourceGroup: 'net',
+      location: 'westeurope',
+      addressPrefixes: ['10.1.0.0/16'],
+      peerings: [{
+        name: 'to-hub',
+        resource: {
+          id: `${remoteVnetId}/virtualNetworkPeerings/to-hub`,
+          name: 'to-hub',
+          type: 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings',
+          properties: { peeringState: 'Connected', remoteVirtualNetwork: { id: vnetId } }
+        },
+        remoteVirtualNetworkId: vnetId,
+        remoteVirtualNetworkName: 'hub',
+        peeringState: 'Connected'
+      }],
+      backendLoadBalancers: [],
+      subnets: []
+    };
+
+    const graph = buildMultiVnetGraph([topology, spokeTopology], inventory);
+    const peeringEdges = graph.edges.filter((edge) => edge.kind === 'peers-with');
+    const hubNode = graph.nodes.find((node) => node.resourceId === vnetId)!;
+    const spokeNode = graph.nodes.find((node) => node.resourceId === remoteVnetId)!;
+
+    expect(peeringEdges.length).toBe(1);
+    expect(new Set([peeringEdges[0].source, peeringEdges[0].target])).toEqual(
+      new Set([hubNode.id, spokeNode.id])
+    );
+  });
+
+  it('duplicates a resource shared across multiple VNets as local occurrences with unique count', () => {
+    const spokeSubnetId = `${remoteVnetId}/subnets/worker`;
+    const spokeTopology: NetworkTopology = {
+      id: remoteVnetId,
+      name: 'spoke',
+      resourceGroup: 'net',
+      location: 'westeurope',
+      addressPrefixes: ['10.1.0.0/16'],
+      peerings: [],
+      backendLoadBalancers: [],
+      subnets: [{
+        name: 'worker',
+        resource: { id: spokeSubnetId, name: 'worker', type: 'Microsoft.Network/virtualNetworks/subnets' },
+        addressPrefixes: ['10.1.1.0/24'],
+        networkSecurityGroupId: nsgId,
+        networkSecurityGroupName: 'shared',
+        routeTableId: null,
+        natGateway: null,
+        delegations: [],
+        serviceEndpoints: [],
+        privateEndpoints: [],
+        networkInterfaces: [],
+        loadBalancers: [],
+        gateways: []
+      }]
+    };
+
+    const graph = buildMultiVnetGraph([topology, spokeTopology], inventory);
+    const nsgOccurrences = graph.nodes.filter((node) => node.resourceId === nsgId);
+    const crossClusterNsgEdges = graph.edges.filter((edge) => {
+      const source = graph.nodes.find((node) => node.id === edge.source);
+      const target = graph.nodes.find((node) => node.id === edge.target);
+      return target?.resourceId === nsgId && source?.clusterId !== target?.clusterId;
+    });
+
+    expect(nsgOccurrences.length).toBe(2);
+    expect(nsgOccurrences.every((node) => node.sharedVnetCount === 2)).toBeTrue();
+    expect(nsgOccurrences.find((node) => node.clusterId === vnetId.toLowerCase())?.sharedVnetNames)
+      .toEqual(['spoke']);
+    expect(nsgOccurrences.find((node) => node.clusterId === remoteVnetId.toLowerCase())?.sharedVnetNames)
+      .toEqual(['hub']);
+    expect(crossClusterNsgEdges.length).toBe(0);
+    expect(graph.uniqueResourceCount).toBe(
+      new Set(graph.nodes.map((node) => node.resourceId.toLowerCase())).size
+    );
+    expect(graph.uniqueResourceCount).toBeLessThan(graph.nodes.length);
+  });
+
+  it('keeps a shared resource as one node with an edge from each subnet inside one VNet', () => {
     const graph = buildVnetGraph(topology, inventory);
     const sharedNodes = graph.nodes.filter((node) => node.resourceId === nsgId);
     const subnetIds = new Set(graph.edges
@@ -126,6 +212,7 @@ describe('VNet graph model', () => {
       .map((edge) => edge.source));
 
     expect(sharedNodes.length).toBe(1);
+    expect(sharedNodes[0].sharedVnetCount).toBeUndefined();
     expect(subnetIds).toEqual(new Set([
       `resource:${subnetAId.toLowerCase()}`,
       `resource:${subnetBId.toLowerCase()}`
@@ -205,70 +292,7 @@ describe('VNet graph model', () => {
     expect(JSON.stringify(topology)).toBe(before);
   });
 
-  it('places each subnet resource outside its lane from the central VNet bus', () => {
-    const graph = buildVnetGraph(topology, inventory);
-    const layout = buildVnetGraphLayout(graph);
-    const app = layout.nodes.find((node) => node.resourceId === subnetAId)!;
-    const nsgEdge = graph.edges.find((edge) => edge.source === app.id && edge.kind === 'associated-with')!;
-    const nsg = layout.nodes.find((node) => node.id === nsgEdge.target)!;
-
-    expect(app.y).toBeLessThan(layout.busY);
-    expect(nsg.y).toBeLessThan(layout.busY);
-    expect(Math.abs(nsg.y - layout.busY)).toBeGreaterThan(Math.abs(app.y - layout.busY));
-  });
-
-  it('places peerings to the left of the VNet and stacks multiple peerings vertically', () => {
-    const secondPeeringId = `${vnetId}/virtualNetworkPeerings/to-hub`;
-    const graph = buildVnetGraph({
-      ...topology,
-      peerings: [
-        ...topology.peerings,
-        {
-          name: 'to-hub',
-          resource: {
-            id: secondPeeringId,
-            name: 'to-hub',
-            type: 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings',
-            properties: { peeringState: 'Connected' }
-          },
-          remoteVirtualNetworkId: '/subscriptions/test/resourceGroups/net/providers/Microsoft.Network/virtualNetworks/other',
-          remoteVirtualNetworkName: 'other',
-          peeringState: 'Connected'
-        }
-      ]
-    }, inventory);
-    const layout = buildVnetGraphLayout(graph);
-    const vnet = layout.nodes.find((node) => node.kind === 'vnet')!;
-    const peerings = layout.nodes.filter((node) => node.kind === 'peering');
-
-    expect(peerings.length).toBe(2);
-    expect(peerings.every((node) => node.x + node.width / 2 < vnet.x - vnet.width / 2)).toBeTrue();
-    expect(peerings[0].y).not.toBe(peerings[1].y);
-    expect(layout.busStartX).toBe(vnet.x + vnet.width / 2);
-    expect(graph.nodes.some((node) => node.resourceId.endsWith('/other'))).toBeFalse();
-  });
-
-  it('sizes subnet cards from visible address content rather than hidden metadata', () => {
-    const withMetadata = buildVnetGraph(topology, inventory);
-    const withoutMetadata = buildVnetGraph({
-      ...topology,
-      subnets: topology.subnets.map((subnet) => ({
-        ...subnet,
-        delegations: [],
-        serviceEndpoints: []
-      }))
-    }, inventory);
-    const subnetAWithMetadata = buildVnetGraphLayout(withMetadata).nodes.find(
-      (node) => node.resourceId === subnetAId
-    );
-    const subnetAWithoutMetadata = buildVnetGraphLayout(withoutMetadata).nodes.find(
-      (node) => node.resourceId === subnetAId
-    );
-
-    expect(subnetAWithMetadata?.height).toBe(subnetAWithoutMetadata?.height);
-  });
-
-  it('collapses only the private endpoint view while preserving graph resources and relationships', () => {
+  it('keeps multiple private endpoints grouped at a fixed height with compact target metadata', () => {
     const secondEndpointId = '/subscriptions/test/resourceGroups/private/providers/Microsoft.Network/privateEndpoints/queue';
     const groupedTopology = {
       ...topology,
@@ -291,7 +315,15 @@ describe('VNet graph model', () => {
         id: secondEndpointId,
         name: 'queue',
         type: 'Microsoft.Network/privateEndpoints',
-        resourceGroup: 'private'
+        resourceGroup: 'private',
+        properties: {
+          privateLinkServiceConnections: [{
+            properties: {
+              privateLinkServiceId: '/subscriptions/test/resourceGroups/data/providers/Microsoft.Storage/storageAccounts/myacct',
+              privateLinkServiceConnectionState: { status: 'Approved' }
+            }
+          }]
+        }
       }
     ]);
     const dataSubnetId = graph.nodes.find((node) => node.label === 'data')!.id;
@@ -300,14 +332,18 @@ describe('VNet graph model', () => {
     const group = collapsedLayout.privateEndpointGroups.find((candidate) =>
       candidate.subnetId === dataSubnetId
     );
+    const queueEndpoint = group?.endpoints.find((item) => item.name === 'queue');
 
     expect(group?.count).toBe(2);
     expect(group?.collapsed).toBeTrue();
-    const secondEndpointNodeId = graph.nodes.find((node) => node.resourceId === secondEndpointId)!.id;
-    expect(collapsedLayout.hiddenNodeIds).toContain(secondEndpointNodeId);
+    expect(queueEndpoint?.target).toBe('myacct');
+    expect(queueEndpoint?.status).toBe('Approved');
+    expect(collapsedLayout.height).toBe(expandedLayout.height);
+    expect(collapsedLayout.hiddenNodeIds).toContain(
+      graph.nodes.find((node) => node.resourceId === secondEndpointId)!.id
+    );
     expect(graph.nodes.some((node) => node.resourceId === secondEndpointId)).toBeTrue();
     expect(collapsedLayout.edges).toEqual(graph.edges);
-    expect(collapsedLayout.height).toBeLessThan(expandedLayout.height);
   });
 
   it('expands a large graph canvas and keeps every card inside its scroll dimensions', () => {

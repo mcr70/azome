@@ -128,7 +128,7 @@
       ]
     },
     "card": {
-      "actions": ["metrics", "logs", "details"],
+      "actions": ["metrics", "logs", "vnetGraph", "details"],
       "metadata": ["type","location"]
     },
     "emptyStates": {
@@ -203,7 +203,7 @@
             { "by": "resource-field", "field": "type", "sortBy": "label", "collapsible": true, "defaultCollapsed": false }
           ]
         },
-        "card": { "actions": ["details"], "metadata": ["resourceGroup", "location"] },
+        "card": { "actions": ["vnetGraph", "details"], "metadata": ["resourceGroup", "location"] },
         "emptyStates": {
           "noData": "No supported networking resources were found in this subscription.",
           "noMatches": "No networking resources match this filter."

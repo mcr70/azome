@@ -286,6 +286,7 @@
     "shortName": "VNet",
     "icon": "chevrons-left-right-ellipsis",
     "category": "Networking",
+    "actions": ["vnetGraph"],
     "capabilities": {
       "metrics": false,
       "logs": false

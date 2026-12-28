@@ -48,6 +48,9 @@ export class ResourceCatalogService {
       return {
         ...defaultEntry,
         ...matched,
+        actions: matched.actions
+          ? [...matched.actions]
+          : (defaultEntry.actions ? [...defaultEntry.actions] : undefined),
         capabilities: { ...defaultEntry.capabilities, ...matched.capabilities }
       };
     }));
@@ -101,6 +104,7 @@ export class ResourceCatalogService {
   private cloneEntry(entry: ResourceCatalogEntry): ResourceCatalogEntry {
     return {
       ...entry,
+      actions: entry.actions ? [...entry.actions] : undefined,
       capabilities: { ...entry.capabilities }
     };
   }

@@ -1,7 +1,7 @@
 // src/app/perspectives/networking/networking-perspective.component.ts
 
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { LucideChartNetwork, LucideDynamicIcon } from '@lucide/angular';
+import { ActivatedRoute, Router } from '@angular/router';
 import { map, Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import {
@@ -11,17 +11,22 @@ import {
   NetworkTopology,
   ResourceGraphService
 } from '@services/azure/resource-graph.service';
-import { NetworkGraphComponent } from './network-graph.component';
 import { ResourceDetailPaneComponent } from '@components/resources/resource-detail-pane.component';
 import { ResourceDetailPanelService, ResourcePanelConfig } from '@services/azome/resource-detail-panel.service';
 import { ResourceTypeIconComponent } from '@components/resource-card/resource-type-icon.component';
 import { ResourceCardComponent } from '@components/resource-card/resource-card.component';
-import { ResourceDetailsActionComponent } from '@components/resource-card/actions';
+import {
+  ResourceDetailsActionComponent,
+  ResourceVnetGraphActionComponent
+} from '@components/resource-card/actions';
 import { ResourceGridSelectionComponent } from '@components/resource-grid-selection/resource-grid-selection.component';
 import { TextFilterComponent } from '@components/text-filter/text-filter.component';
 import { ResourceSelectionBarComponent } from '@components/resource-selection-bar.component';
 import { matchesTextFilter } from '@app/utils/text-filter';
-import { SelectedAzureResource } from '@services/azome/resource-selection.service';
+import {
+  ResourceSelectionService,
+  SelectedAzureResource
+} from '@services/azome/resource-selection.service';
 import {
   selectFloatingPanel,
   selectPinnedPanels,
@@ -40,6 +45,7 @@ import { SubnetGroupComponent } from './subnet-group.component';
 import { PerspectiveTypeComponent } from '../perspective-type.component';
 import { DnsViewComponent } from './dns-view.component';
 import { VnetGraphComponent } from './vnet-graph/vnet-graph.component';
+import { normalizeResourceId } from './vnet-graph/vnet-graph-metadata';
 import {
   DnsGraphResource,
   DnsGroup,
@@ -47,6 +53,14 @@ import {
   DnsResolverRelatedResource,
   DnsResource
 } from './dns-view.service';
+
+type GraphScopeMode = 'selected' | 'single' | 'all' | 'empty';
+
+type GraphReturnView =
+  | { type: 'tab'; tabId: string }
+  | { type: 'route'; route: string };
+
+const VNET_TYPE = 'microsoft.network/virtualnetworks';
 
 const GATEWAY_TYPE_NAMES: Record<string, string> = {
   'microsoft.network/applicationgateways': 'application gateway',
@@ -74,11 +88,11 @@ const DNS_RESOLVER_RELATED_TYPES = new Set([
   selector: 'app-networking-perspective',
   standalone: true,
   imports: [
-    NetworkGraphComponent,
     ResourceDetailPaneComponent,
     ResourceTypeIconComponent,
     ResourceCardComponent,
     ResourceDetailsActionComponent,
+    ResourceVnetGraphActionComponent,
     ResourceGridSelectionComponent,
     TextFilterComponent,
     ResourceSelectionBarComponent,
@@ -86,14 +100,12 @@ const DNS_RESOLVER_RELATED_TYPES = new Set([
     SubnetGroupComponent,
     PerspectiveTypeComponent,
     DnsViewComponent,
-    VnetGraphComponent,
-    LucideDynamicIcon
+    VnetGraphComponent
   ],
   templateUrl: './networking-perspective.component.html',
   styleUrls: ['../perspective-shared.scss', './networking-perspective.component.scss']
 })
 export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
-  public readonly vnetGraphIcon = LucideChartNetwork.icon;
   public config: PerspectiveConfig | null = null;
   public resources: NetworkingInventoryResource[] = [];
   public resourceLoading = false;
@@ -111,11 +123,18 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   public dnsResolverRelatedResources: DnsResolverRelatedResource[] = [];
   public dnsLoading = false;
   public dnsError: string | null = null;
-  public selectedVnetGraph: NetworkTopology | null = null;
   public vnetGraphInventory: AzureResourceDetail[] = [];
+  public graphTopologies: NetworkTopology[] = [];
+  public graphScopeMode: GraphScopeMode = 'empty';
+  public graphScopeLabel = '';
+  public graphScopeNote: string | null = null;
+  public graphInvokedVnetId: string | null = null;
+  public graphReturnView: GraphReturnView | null = null;
+  public selectedResources: SelectedAzureResource[] = [];
 
-  @ViewChild(VnetGraphComponent) private vnetGraphDialog?: VnetGraphComponent;
+  @ViewChild(VnetGraphComponent) private vnetGraphView?: VnetGraphComponent;
   private vnetGraphTrigger: HTMLElement | null = null;
+  private pendingTabFromRoute: string | null = null;
 
   private readonly destroy$ = new Subject<void>();
   private readonly inventoryById = new Map<string, AzureResourceDetail>();
@@ -126,28 +145,71 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
   constructor(
     private readonly resourceGraph: ResourceGraphService,
     private readonly panelService: ResourceDetailPanelService,
-    private readonly configService: PerspectiveConfigService
+    private readonly configService: PerspectiveConfigService,
+    private readonly selectionService: ResourceSelectionService,
+    private readonly route: ActivatedRoute,
+    private readonly router: Router
   ) {}
 
-  /** 
-   * Loads the network topologies and mirrors the shared panel state. 
+  /**
+   * Loads the network topologies, mirrors selection/panel state, and applies route intent.
    */
   public ngOnInit(): void {
+    this.route.queryParamMap
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((params) => {
+        const requestedTab = params.get('tab');
+        const requestedVnet = params.get('vnet');
+        const returnTo = params.get('returnTo');
+        if (requestedTab === 'graph') {
+          this.pendingTabFromRoute = 'graph';
+          this.activeTab = 'graph';
+          this.graphInvokedVnetId = requestedVnet;
+          if (returnTo && returnTo.startsWith('/')) {
+            this.graphReturnView = { type: 'route', route: returnTo };
+          }
+          this.graphScopeMode = this.selectedVnetIds.length > 0
+            ? 'selected'
+            : (this.graphInvokedVnetId ? 'single' : 'empty');
+          this.updateGraphScope();
+        }
+      });
+
+    this.selectionService.selectedResources$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((selected) => {
+        this.selectedResources = selected;
+        if (this.activeTab === 'graph' && this.graphScopeMode !== 'all') {
+          if (this.selectedVnetIds.length > 0) {
+            this.graphScopeMode = 'selected';
+          } else if (this.graphScopeMode === 'selected') {
+            this.graphScopeMode = this.graphInvokedVnetId ? 'single' : 'empty';
+          }
+        }
+        this.updateGraphScope();
+      });
+
     this.configService.getPerspective('networking')
       .pipe(takeUntil(this.destroy$))
       .subscribe((config) => {
         this.config = config;
-        this.activeTab = config?.defaultTab ?? 'categories';
+        if (this.pendingTabFromRoute) {
+          this.activeTab = this.pendingTabFromRoute;
+          this.pendingTabFromRoute = null;
+        } else {
+          this.activeTab = config?.defaultTab ?? 'categories';
+        }
         this.loadResources();
         this.loadDnsResources();
       });
+
     this.panelService.panels$
       .pipe(takeUntil(this.destroy$))
       .subscribe((panels) => {
         const hadPanels = this.panels.length > 0;
         this.panels = panels;
-        if (hadPanels && panels.length === 0 && this.selectedVnetGraph) {
-          queueMicrotask(() => this.vnetGraphDialog?.focusDialog());
+        if (hadPanels && panels.length === 0 && this.activeTab === 'graph') {
+          queueMicrotask(() => this.vnetGraphView?.focusBackButton());
         }
       });
   }
@@ -162,44 +224,107 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
     )))];
   }
 
+  /** Normalized IDs of currently selected virtual network resources. */
+  public get selectedVnetIds(): string[] {
+    return this.selectedResources
+      .filter((resource) => resource.type.toLowerCase() === VNET_TYPE)
+      .map((resource) => normalizeResourceId(resource.id));
+  }
+
+  /** Number of selected resources ignored by the VNet graph scope. */
+  public get ignoredSelectionCount(): number {
+    return this.selectedResources.filter((resource) =>
+      resource.type.toLowerCase() !== VNET_TYPE
+    ).length;
+  }
+
+  /** Label for the graph return control based on the view that opened it. */
+  public get graphBackLabel(): string {
+    if (this.graphReturnView?.type === 'route') {
+      if (this.graphReturnView.route === '/rg') {
+        return 'Back to Resources';
+      }
+      return 'Back';
+    }
+    if (this.graphReturnView?.type === 'tab') {
+      const returnTabId = this.graphReturnView.tabId;
+      const label = this.config?.tabs?.find((tab) => tab.id === returnTabId)?.label;
+      return label ? `Back to ${label}` : 'Back';
+    }
+    return 'Back to Categories';
+  }
+
+  /** Whether the graph view should offer switching to currently selected VNets. */
+  public get canUseSelectedVnets(): boolean {
+    return this.selectedVnetIds.length > 0 && this.graphScopeMode !== 'selected';
+  }
+
+  /** Whether the graph view should offer graphing all loaded VNets explicitly. */
+  public get canShowAllVnets(): boolean {
+    return this.topologies.length > 0 && this.graphScopeMode !== 'all';
+  }
+
   public selectTab(id: string): void {
     if (id === this.activeTab) {
       return;
+    }
+    if (id === 'graph') {
+      if (!this.graphReturnView && this.activeTab !== 'graph') {
+        this.graphReturnView = { type: 'tab', tabId: this.activeTab };
+      }
+      if (this.selectedVnetIds.length > 0) {
+        this.graphScopeMode = 'selected';
+      } else if (this.graphScopeMode !== 'all' && this.graphScopeMode !== 'single') {
+        this.graphScopeMode = 'empty';
+      }
+      this.updateGraphScope();
     }
     this.activeTab = id;
   }
 
   /**
-   * Opens the graph view for one virtual network from its category card.
+   * Opens the canonical full-page graph view from a VNet card or topology header.
    *
-   * @param resourceId ARM resource ID of the virtual network.
+   * @param resourceId ARM resource ID of the virtual network where the action was invoked.
+   * @param event Optional event used to restore opener focus when returning.
    */
   public openVnetGraph(resourceId: string, event?: Event): void {
-    this.selectedVnetGraph = this.topologies.find(
-      (topology) => topology.id.toLowerCase() === resourceId.toLowerCase()
-    ) ?? null;
+    if (this.activeTab !== 'graph') {
+      this.graphReturnView = { type: 'tab', tabId: this.activeTab };
+    }
     this.vnetGraphTrigger = event?.currentTarget instanceof HTMLElement
       ? event.currentTarget
       : null;
+    this.graphInvokedVnetId = resourceId;
+    this.graphScopeMode = this.selectedVnetIds.length > 0 ? 'selected' : 'single';
+    this.updateGraphScope();
+    this.activeTab = 'graph';
   }
 
-  /** Closes the selected virtual network graph view and restores its opener focus. */
-  public closeVnetGraph(): void {
-    this.selectedVnetGraph = null;
+  /** Switches the active graph scope to the currently selected virtual networks. */
+  public useSelectedVnetsInGraph(): void {
+    this.graphScopeMode = this.selectedVnetIds.length > 0 ? 'selected' : 'empty';
+    this.updateGraphScope();
+  }
+
+  /** Explicitly switches the active graph scope to all loaded virtual networks. */
+  public showAllVnetsInGraph(): void {
+    this.graphScopeMode = this.topologies.length > 0 ? 'all' : 'empty';
+    this.updateGraphScope();
+  }
+
+  /** Returns from the full-page graph view to the view that opened it. */
+  public returnFromVnetGraph(): void {
+    const returnView = this.graphReturnView;
     const trigger = this.vnetGraphTrigger;
+    this.graphReturnView = null;
     this.vnetGraphTrigger = null;
-    trigger?.focus();
-  }
-
-  /**
-   * Closes the modal graph when its backdrop is activated.
-   *
-   * @param event Click event from the graph backdrop.
-   */
-  public onVnetGraphBackdropClick(event: MouseEvent): void {
-    if (event.target === event.currentTarget && !this.floatingPanel && this.pinnedPanels.length === 0) {
-      this.closeVnetGraph();
+    if (returnView?.type === 'route') {
+      void this.router.navigateByUrl(returnView.route);
+      return;
     }
+    this.activeTab = returnView?.tabId ?? 'categories';
+    queueMicrotask(() => trigger?.focus());
   }
 
   /** Loads one paginated inventory for both categories and network topology. */
@@ -241,11 +366,7 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
           this.vnetGraphInventory = [...this.inventoryById.values()];
           this.resources = resources.filter((resource) => !!resource.category);
           this.topologies = topologies;
-          if (this.selectedVnetGraph) {
-            this.selectedVnetGraph = topologies.find(
-              (topology) => topology.id.toLowerCase() === this.selectedVnetGraph?.id.toLowerCase()
-            ) ?? null;
-          }
+          this.updateGraphScope();
           this.updateFilteredTopologies();
           this.resourceLoading = false;
           this.loading = false;
@@ -434,10 +555,20 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
     this.panelService.openPanel(resource);
   }
 
-  /** Opens a resource details pane for an action emitted by the declarative list. */
-  public handleResourceAction(action: PerspectiveCardAction, resourceId: string): void {
+  /**
+   * Handles card actions emitted by the declarative resource list.
+   *
+   * @param action Action identifier emitted from the card.
+   * @param resourceId ARM resource ID.
+   * @param event Optional triggering DOM event.
+   */
+  public handleResourceAction(action: PerspectiveCardAction, resourceId: string, event?: Event): void {
     if (action === 'details') {
       this.openResourceDetails(resourceId);
+      return;
+    }
+    if (action === 'vnetGraph') {
+      this.openVnetGraph(resourceId, event);
     }
   }
 
@@ -493,6 +624,47 @@ export class NetworkingPerspectiveComponent implements OnInit, OnDestroy {
    */
   public togglePanelPin(panelId: string): void {
     this.panelService.togglePin(panelId);
+  }
+
+  /** Recomputes active graph topologies, scope label, and ignored selection note. */
+  private updateGraphScope(): void {
+    const selectedVnetIdSet = new Set(this.selectedVnetIds);
+    const ignoredCount = this.ignoredSelectionCount;
+    const ignoredNote = ignoredCount > 0
+      ? `Ignoring ${ignoredCount} selected non-VNet ${ignoredCount === 1 ? 'resource' : 'resources'}.`
+      : null;
+
+    if (this.graphScopeMode === 'all') {
+      this.graphTopologies = this.topologies;
+      this.graphScopeLabel = `All VNets (${this.topologies.length})`;
+      this.graphScopeNote = ignoredNote;
+      return;
+    }
+
+    if (this.graphScopeMode === 'selected' && selectedVnetIdSet.size > 0) {
+      this.graphTopologies = this.topologies.filter((topology) =>
+        selectedVnetIdSet.has(normalizeResourceId(topology.id))
+      );
+      const count = this.graphTopologies.length;
+      this.graphScopeLabel = count === 1 ? '1 selected VNet' : `${count} selected VNets`;
+      this.graphScopeNote = ignoredNote;
+      return;
+    }
+
+    if (this.graphScopeMode === 'single' && this.graphInvokedVnetId) {
+      const normalizedInvoked = normalizeResourceId(this.graphInvokedVnetId);
+      const match = this.topologies.find((topology) =>
+        normalizeResourceId(topology.id) === normalizedInvoked
+      );
+      this.graphTopologies = match ? [match] : [];
+      this.graphScopeLabel = match ? `Single VNet: ${match.name}` : 'VNet not found';
+      this.graphScopeNote = ignoredNote;
+      return;
+    }
+
+    this.graphTopologies = [];
+    this.graphScopeLabel = 'No VNets selected';
+    this.graphScopeNote = ignoredNote;
   }
 
   /**
